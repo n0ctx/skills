@@ -13,7 +13,7 @@
 | character-creator | 可直接出演的 AI 角色扮演提示词与角色卡：人设、开场白、示例对话，含 SillyTavern / 角色卡 V2 / 世界书 |
 | dag-engineering | 大规模多会话工程的规划与控制 |
 | guard-ratchet | 给由 agent 维护的仓库装可执行质量守卫：自适应阈值、测试完整性、安全与供应链、接口与迁移检查、防篡改基线（skill 本身为英文） |
-| reader-first-writing | 任何给人读的文字的句子级可读性，不分文体和语言 |
+| reader-first-writing | 以读者为中心的写作与编辑：好懂，忠于作者原意，保留作者风格 |
 | software-architecture | 软件架构任务（边界、权衡、迁移、架构决策） |
 | software-engineering | 编码、调试、配置、测试、评审 |
 | tavern-aesthetic | 角色扮演 / 互动小说 / 叙事型网页的沉浸式界面设计 |

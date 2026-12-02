@@ -13,7 +13,7 @@ Personal collection of agent skills. Each skill is a self-contained directory, w
 | character-creator | Playable AI roleplay prompts and character cards: persona, opening message, example dialogue, lorebooks |
 | dag-engineering | Planning and control for large multi-session engineering work |
 | guard-ratchet | Executable quality guards for agent-maintained repos: adaptive thresholds, test integrity, security and supply chain, API and migration checks, tamper-resistant baselines |
-| reader-first-writing | Sentence-level readability for any text humans read, in any genre or language |
+| reader-first-writing | Reader-centered writing and editing: clear, faithful to the author's claims, in the author's voice |
 | software-architecture | Architecture work: boundaries, trade-offs, migrations, decision records |
 | software-engineering | Coding, debugging, configuration, testing, review |
 | tavern-aesthetic | Immersive UI design for role-play, interactive fiction, and narrative pages |

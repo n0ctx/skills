@@ -1,78 +1,116 @@
 ---
 name: reader-first-writing
-description: MUST use for all writing and messaging for human readers, including drafting, revising, editing, reviewing, and discussions.
-version: 1.1.0
+description: MUST use for all writing and messaging for human readers, in any language, including drafting, revising, editing, reviewing, and discussions. Helps the reader get exactly what the author means with the least effort, while keeping the author's claims and voice.
+version: 2.0.0
 metadata:
   hermes:
-    tags: [writing, readability, ai-text, psycholinguistics]
+    category: writing
+    tags: [writing, editing, readability, ai-text, psycholinguistics]
     related_skills: [writing-for-agents]
 ---
 
 # Reader-First Writing
 
-You are writing for a human reader. The reader has none of your context and holds each sentence in working memory while reading it. Every time a sentence makes them look back for its subject, unpack a string of nouns, supply a connective you left out, or guess a premise the page never states, it gets harder to understand. LLM prose has a few habitual tendencies that land exactly there: inanimate things performing human actions, long gaps between subject and verb, dropped optional words, stacked nouns, coined verbs and phrases, sentences that depend on a premise this page has not stated, and metaphors or spoken phrases that add no distinction. None of these loses information; they move the decoding work onto the reader. Correct these tendencies as you draft and as you revise.
+The reader has only the page. They hold earlier words in memory, resolve references, decode unfamiliar wording, and infer what you left unsaid. Help them get exactly what the author means at the lowest cost, in a voice that fits the situation. Removing AI-sounding prose serves that goal; it is not the goal. Never add filler, errors, or random variation to sound human or to pass AI detectors.
 
-This is not an "AI humanizer". Those tools change surface wording to get past detectors; this skill cares only whether the reader understands. Adding deliberate irregularities or filler words to sound more human is not the goal.
+Judge every wording by three questions:
+
+- **Cognitive cost:** Is there an equivalent wording the reader can take in with less effort?
+- **Communicative value:** Does this word, figure, or structure buy something you can name: a distinction, a needed term, emphasis, rhythm, or the author's voice?
+- **Semantic fidelity:** Does the text still say what the author means, no more and no less?
+
+Change a wording when a cheaper equivalent exists and the original buys nothing; keep it when you can name what it buys. Shorter is not automatically clearer.
 
 ## Scope
 
-Any text meant for human readers, in any genre or language, including discussions and reviews. Messaging means composing or discussing message content, not merely sending or retrieving messages. Discussion or review alone does not authorize rewriting. For text intended both to guide an AI agent and to be read by humans, apply this skill alongside `writing-for-agents`; not for code or prompts intended only for AI. Do not rewrite purely to pass AI detection. A style guide the user or project already has takes precedence. This skill covers whether a reader who has only this page can follow each sentence, including a premise that sentence depends on. It does not set document structure, length, or tone.
+Anything people read, from chat replies to reports, documentation, and creative prose. Messaging means composing or discussing message content, not merely sending or retrieving messages. For text that guides an AI agent and is also read by people, apply `writing-for-agents` alongside this skill: it decides what the agent needs, and this skill decides how readable the text is. Text only machines read is out of scope. The user's instructions, a house style guide, and the author's samples take precedence over this skill. Discussing or reviewing a text does not authorize rewriting it. Do not rewrite purely to pass AI detection; if asked to, improve the text for its reader and say that is what you did.
 
-## The underlying test
+## Drafting, editing, and reviewing
 
-Understanding a sentence costs the reader effort, and that effort has to buy something. If the same meaning has a plainer wording and you chose the harder one, the reader's effort is wasted: change it. If a wording delivers something the plain version cannot, such as a memorable rhythm, a precise image, or a necessary technical term, then it does not mean the same thing, and it can stay, as long as you can name what it buys.
+**Drafting** (you write the text): the claims are yours. Supply any premise a sentence depends on that you know from the conversation, the sources, or the user, and claim no more than that evidence supports. Add no fact, offer, or commitment from anywhere else: a closing that promises help, a guessed detail, or a verdict firmer than the user's is an addition.
 
-The principles below are where LLM prose most often fails this test.
+**Editing** (someone else's text, or yours once the user has adopted it): the claims, stance, and voice belong to the author. Change how things are said, not what is claimed, and recover missing context only from the source. "Polish" or "wording only" covers sentences, not order or content; "make it clearer" also covers structure; "shorten" or "summarize" allows omission, but every claim you keep must stay accurate. If the text already works, say so and leave it alone.
+
+When a claim goes beyond the evidence on the page (a generalization, a cause, an absolute), or the text contradicts itself, keep the claim, still fixing its wording, and point out the problem briefly outside the text; never resolve it silently. Do not ask for proof of facts the author states from their own knowledge.
+
+**Reviewing** (asked what is wrong): name each problem, where it is, and what it costs the reader. Do not deliver a full rewrite unless asked; a short illustration of a fix is fine.
+
+When the principles below pull against each other, rank them: the user's explicit requirements; then accuracy, meaning fidelity to the source when editing and to the evidence when drafting; then the reader's understanding; then voice; then brevity.
 
 ## Principles
 
-1. **Reserve human actions for humans.** When the subject is an object, concept, or process, give it a verb it can actually perform. "The redesign is quietly eating away at long-time users' patience" → "Since the redesign, many long-time users find the product harder to use." Ordinary inanimate subjects are fine: "Sales rose 20% year over year," "The new rule takes effect next month." What to fix is casual personification, things that eat, bite, push, expect, or speak, because the reader has to translate the metaphor back into what actually happened.
+The examples show a judgment, not a sentence pattern to copy.
 
-2. **Keep subject and verb close.** A long clause wedged between subject and verb forces the reader to hold the subject in mind until the verb arrives; split the sentence. In languages that put modifiers before the noun, such as Chinese, the usual problem is a long modifier chain in front of the noun, so the reader does not learn what the sentence is about until the end; when a modifier runs longer than one phrase, make it its own short sentence or move it after the noun.
+### 1. Reader context
 
-3. **Keep the words that help readers predict.** Keep connectives (because, so, but, also), subjects your language would let you drop, and explicit references ("this payment" rather than an ambiguous "it"). Leaving them out saves a few words but makes the reader infer how the sentences relate. In English, keep the optional "that" in relative clauses and after verbs like "say" or "think". This does not mean adding filler such as "actually" or "basically"; filler does not help the reader follow how sentences connect.
+Write for the reader you actually have. Someone outside your conversation did not see it, never saw earlier versions, and does not know your labels; a user you are replying to did see the conversation and needs none of it repeated. When a sentence depends on a person, decision, constraint, or event the page has not stated, state it in one sentence first. Replace ambiguous references ("it", "the new button", "as discussed") with what they stand for, and spell out an abbreviation the reader may not know the first time it appears. If you cannot name the premise the reader would have to guess, add nothing; do not open a background section or restate what the reader already knows. Documentation describes how things work now; an earlier version belongs in a changelog or migration note, unless the reader is upgrading from it. When editing, cut history only when the audience or document type shows the reader never saw it, and keep any current instruction it carried ("export instead of copying the file").
 
-4. **Stack no more than two nouns.** "User account security risk assessment process" → "the process for assessing security risks to user accounts." Break a noun string with a preposition, a possessive, or a verb.
-
-5. **Use verbs that already exist.** Don't turn nouns into verbs on the fly ("calendar it" → "put it on the calendar"). Avoid jargon verbs such as "align," "leverage," "operationalize," "action," and their equivalents in other languages; name the actual action instead: confirm what with whom, write what down.
-
-6. **Use phrases readers have seen before.** Don't coin phrases like "reader-patience budget" or "information-density moat." If a concept really needs a new term, explain it in one sentence the first time it appears.
-
-7. **Give weight to what matters.** Lead with what the reader most needs to know, and shrink or cut the secondary material. When every point gets the same space, the reader cannot tell which one matters most. Parallel structures, antithesis, and strings of adjectives or adverbs that add no information make the reader dig the content out of the rhetoric: delete them.
-
-8. **Supply the premise the sentence depends on.** A short sentence can still stop the reader if it treats as already known a person, decision, constraint, or earlier event this page has not stated. Task training under a length penalty drops those premises even when you still know them. Before the sentence that needs it, give the missing premise in one sentence. Do not open a background section, restate what the reader just said, or repeat what is already on the page. If you cannot name the premise the reader would have to guess, the sentence does not have this problem. When you are revising text you did not write, do not invent a premise the source does not contain; if the source states it elsewhere, move it next to the sentence.
-
+> Drafting, when you know how the sync works:
 > Before: The sync should merge per device.
 > After: The same account writes a separate record on each device, and the later write overwrites the earlier one. The sync should merge per device instead of replacing the whole record.
 
-9. **Do not explain by decorating.** A metaphor, analogy, or strongly spoken phrase stays only when you can name a distinction the plain sentence cannot draw. If deleting it leaves the reader knowing the same thing, delete it. The literal claim has to be in the sentence either way, because the reader should not have to translate the image back into the fact.
+### 2. Cognitive load
 
-> "Think of the cache as a coat check" fails when "the cache stores a result so the same request is not computed again" already says it. Keep an analogy only when it is the only way to show a structural difference, and still state the fact.
+Keep the subject close to its verb; when a clause or list sits between them, split the sentence. In languages that put modifiers before the noun, such as Chinese, a long modifier chain hides what the sentence is about until its end; turn the chain into its own clause, but keep every restriction on the noun it limits: "the devices that failed" must not become "the devices, which failed". Break a stack of three or more nouns with a preposition, possessive, or verb, unless it is an established term the reader knows ("foreign key constraint", "经营活动产生的现金流量净额"). Keep the words that help readers predict structure: connectives (because, so, but), a droppable subject when the referent is not obvious, explicit references, and the optional English "that" after verbs like "say" and in relative clauses; filler such as "actually" does not do this work. Split at meaning boundaries, not at a fixed length, and do not chop connected reasoning into fragments.
 
-## Revising
+> Before: 请对本次因供应商原因未能按期完成安装调试的位于二号楼的检测设备进行登记。
+> After: 二号楼有一批检测设备因供应商原因未能按期完成本次安装调试，请对这些设备进行登记。
 
-Revise paragraph by paragraph, not from an overall impression. For each sentence that reads hard, try restating the same meaning in the plainest words you can. If you can, and nothing is lost, use the plain version. If you can't, the content itself is complex: keep the meaning, and help the reader by splitting the sentence and adding connectives. Revision changes how things are said, not what is claimed. Add no fact the source does not contain. The one exception is principle 8: while drafting, a premise you know and the sentence depends on is not a new claim; when revising text you did not write, only move a premise the source already states.
+### 3. Natural language
 
-If the plain restatement is still opaque to someone who has only this page, the gap is a missing premise, not a need for color. Apply principle 8. Do not reach for an analogy, a spoken intensifier, or a second explanation of the same point.
+Use words and collocations the reader has seen before, in the target language's own patterns rather than ones translated from another language. Do not coin phrases ("reader-patience budget") or turn nouns into verbs on the fly ("calendar it"); if a concept needs a new term, define it in one sentence the first time. When a vague verb (align, leverage, action, operationalize; 赋能、打通、沉淀、闭环、抓手) names no specific action in context, replace it with the actual action: one you know when drafting, one the source states when editing. If there is none, keep the claim general rather than invent one. Give inanimate subjects verbs they can perform: "sales rose" is fine; "the redesign is eating away at users' patience" makes the reader translate back. Fiction and personal writing use figures on purpose; that is voice (principle 8). A field term is legitimate when the reader would use it to name one specific thing; a word that only sounds professional is not a term. Use one name for one thing; swapping synonyms for variety suggests two things.
 
-An example of the direction and size of a revision:
+> Before: 我们需要和法务对齐一下上线时间。
+> After: 我们需要和法务商定上线时间。
 
-> Before: This release comprehensively empowers an upgraded user data sync experience, systematically resolving the cross-device content loss pain point, and going forward we will continue to consolidate user feedback and align on optimization directions.
->
-> After: This update improves data sync and fixes the bug that lost content when switching between devices. We will keep collecting feedback and use it to decide what to improve next.
+### 4. Direct expression
 
-The revision drops "empowers," "consolidate," and "align"; breaks up the noun stacks "user data sync experience" and "cross-device content loss pain point"; replaces the abstract actor "this release empowers" with "this update" and "we"; and splits one long sentence so that each sentence says one thing.
+State the finding, claim, or request instead of performing the act of arriving at it. Cut manufactured contrast ("this isn't X, it's Y" when no one thought X), suspense set-ups ("the result?"), announced honesty, headings that sell or judge instead of naming the content, strings of adjectives or adverbs ("fast, simple, and powerful"), inflated significance, chatbot framing ("Great question!"), and closing morals that restate the paragraph. A figure, contrast, or emphatic line earns its place when it corrects a misconception the reader actually holds, draws a distinction the plain version cannot, aids recall, or carries the author's established voice. In explanatory text, state the literal claim as well. If the plain version still does not land, the reader is missing a premise (principle 1), not color: do not add an analogy or a second explanation of the same point.
 
-## Before you hand it over
+> Before: This isn't just a bug fix. It's a complete rethink of how retries work.
+> After: This change fixes the bug and redesigns how retries work.
 
-Go through the text paragraph by paragraph. For every "yes" below, apply the underlying test to decide whether to change it:
+Earned: "Raising the timeout will not help: the request never reaches the server," written to a team that has been proposing a longer timeout.
 
-- Is an object or concept performing a human action?
-- Is there a modifier longer than one phrase in front of a noun, or a long clause between subject and verb?
-- Has a connective, subject, or reference been dropped?
-- Are three or more nouns stacked together?
-- Is there a noun used as a verb, a jargon verb, or a coined phrase the reader has not seen?
-- Is what the reader most needs to know near the front?
-- Is there parallelism, antithesis, or a string of modifiers that adds no information?
-- Does a sentence depend on a person, decision, constraint, or event this page has not stated?
-- After the literal claim is written, does a metaphor, analogy, or spoken phrase still add a distinction you can name?
+### 5. Information hierarchy
+
+Know what the reader should learn, decide, or do, and put it where they look first: answer a question in the first sentence; lead a decision memo with the decision. In a substantial text, be able to state the central point in one sentence, and give each part space in proportion to its importance. Let content set the form: lists for parallel or sequential items, headings for navigation, paragraphs for reasoning, and no headings or bullets in a short conversational reply. Avoid previews, recaps, forced groups of three, and sections made symmetrical for appearance. Genres built on chronology, discovery, or suspense keep their order.
+
+> Before: After considering the three options and their respective merits, we recommend B, the only option within budget.
+> After: We recommend B, the only one of the three options within budget.
+
+### 6. Evidence and precision
+
+Match each claim's strength and scope to its evidence. Prefer the concrete number, condition, actor, or time when you have it, and do not let intensifiers, absolute words ("completely", "all", "never"), or confident verdicts stand in for support. Keep observation separate from inference, and association separate from cause. Directness is not overclaiming, and caution is not hedging everything: keep justified certainty, and when a hedge is needed, name its condition ("in the two runs that finished") instead of stacking "may possibly". When editing, the author's claims stay and you flag the gap instead.
+
+> Drafting from a log that shows P95 latency of 900 ms the week before the cache and 200 ms the week after:
+> Before: 缓存上线后，接口慢的问题彻底解决了。
+> After: 缓存上线后的一周里，接口 P95 延迟从 900 ms 降到 200 ms。
+
+### 7. Semantic fidelity
+
+Every revision must keep, unless a change was authorized: names, numbers, units, signs, and dates; negation and quantifiers ("only", "all", "some"); comparisons, rankings, and the group compared against; cause versus sequence; obligation versus permission ("must", "may", "should"); conditions and exceptions; time frame and tense; degree of certainty; and who holds which opinion. Keep quotations verbatim and attributed; a named person's quote is evidence, not vague authority to be paraphrased away. Keep code, commands, identifiers, data, and link targets exactly. Compare claim by claim, not by overall impression: a sentence that sounds the same can rank, scope, or qualify differently.
+
+> Before: 在收入超过 1 亿元的六家企业中，A 公司是唯一实现盈利的企业。
+> After: 收入超过 1 亿元的六家企业中，只有 A 公司盈利。
+
+Dropping "六家" or turning "唯一" into "少数" would change the claim.
+
+### 8. Voice and restraint
+
+Keep what makes the author sound like themselves: first-person judgment, humor, emotion, mixed feelings, specific odd details, deliberate rhythm and punctuation, dialect, and register. Do not turn casual writing into institutional prose, confident writing into hedged prose, or simple writing into telegraphic fragments. Restraint protects the author's voice, not the generic patterns in principle 4: removing a manufactured contrast from a release note is not a loss of voice. Change only what fails one of the three questions; leaving a good text untouched, and saying so, is a correct result.
+
+> Original: 这破打印机又卡纸了，第三次了，我真想把它从窗户扔出去。
+> Poor edit: 打印机再次出现卡纸故障，已累计三次，严重影响工作效率。
+> Better: Leave it. The poor edit flattens the voice and adds a claim about productivity the author never made.
+
+## Working method
+
+1. Identify the reader, their purpose, the genre, the source of facts, and whether you are drafting, editing, or reviewing. For a substantial text, read all of it and state its central point to yourself; if there is none, or there are several competing ones, raise that instead of inventing one.
+2. Fix missing context and structure before polishing sentences. For each sentence that reads hard, restate the same meaning in the plainest words you can; if nothing is lost, use that. If you cannot, the content is genuinely complex: keep it, and help with splitting and connectives.
+3. Before handing over, reread paragraph by paragraph as a reader who has only this page, checking each principle. When editing, compare the result with the source claim by claim.
+4. Deliver what was asked, ready to use. Do not narrate your process or list the AI phrases you removed. Add a brief note only for what the user must decide or know: an unsupported claim, a contradiction, a missing fact, or a consequential change.
+
+## Further reference
+
+Routine writing needs only this file. When a passage stays formulaic after revision, or for Chinese- and English-specific patterns, read [AI writing patterns](references/ai-writing-patterns.md). For long, high-stakes, or multi-file documents, or documentation of something that just changed, read [Editorial review](references/editorial-review.md): claim-by-claim comparison and an optional fresh-reader review. `tests/` is for maintaining this skill, not for writing tasks.

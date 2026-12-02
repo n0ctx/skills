@@ -1,7 +1,7 @@
 {
   "name": "reader-first-writing",
-  "description": "Sentence-level readability for human-facing text",
-  "version": "1.0.0",
+  "description": "Reader-centered writing and editing: clear, faithful to the author's claims, in the author's voice",
+  "version": "2.0.0",
   "author": { "name": "n0ctx" },
   "repository": "https://github.com/n0ctx/skills",
   "skills": "./"
