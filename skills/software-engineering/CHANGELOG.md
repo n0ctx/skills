@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.3 — 2026-12-03
+- Opening: resolve ambiguity from evidence first, surface assumptions that materially affect behavior or risk, and proceed on reasonable, reversible ones. No longer scoped to existing codebases only.
+- Rule 1: distinguish the requested outcome from a suggested implementation; prefer a simpler approach that meets the same requirements.
+- Rule 2: define observable success criteria before a nontrivial edit and pair milestones with checks that can fail.
+- Rule 3: every new abstraction, configuration option, or dependency must address a concrete requirement; handle failures from actual contracts and operating conditions, counting untrusted input at a trust boundary as actual.
+- Rule 9: continue until the success criteria are met or an evidenced blocker remains.
+- Rule 10: every substantive change must trace to the request, necessary integration, an invariant, cleanup caused by the work, or a rule-4 restructure; revert incidental edits and preserve unrelated code, comments, and formatting.
+
 ## 1.3.2 — 2026-11-09
 - Removed the assumption that SOUL owns objectives, approvals, and reporting; the skill now defers to task instructions, user authorization, and existing architectural decisions in any harness, and escalates only when authorization is insufficient, requirements conflict, or a material decision needs the user.
 - Rule 2: load `software-architecture` when the task requires a structural decision, including one found during implementation; skip it when the change fits existing boundaries. Replaces "raise the decision through SOUL".

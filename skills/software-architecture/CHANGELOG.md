@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4 — 2026-12-03
+- Rule 1: distinguish the intended outcome from the mechanism suggested to achieve it; respect explicit constraints and accepted decisions.
+- Rule 4: challenge a suggested mechanism when a simpler structure meets the same drivers and constraints.
+
 ## 1.1.3 — 2026-11-09
 - Load `software-engineering` whenever the task writes, modifies, or refactors code; apply both skills from the outset when a request needs structural decisions and code changes.
 - Description covers implementation tasks that restructure the system, and keeps "system structure" inside the part a 60-character skill index shows.

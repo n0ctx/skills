@@ -1,7 +1,7 @@
 ---
 name: software-architecture
 description: "MUST use for all software structure tasks and discussions, including design, review, and structural changes."
-version: 1.1.3
+version: 1.1.4
 metadata:
   hermes:
     category: development
@@ -21,19 +21,19 @@ An architecture question may end with a recommendation not to restructure.
 
 ## Decision discipline
 
-1. **Start from architectural drivers, not patterns.** Identify the few functional flows, constraints, and quality attributes that can change this decision (reliability, changeability, latency, security, cost, team capacity). When drivers conflict, rank them. State a consequential quality claim as a scenario: under what condition, what must happen, and what counts as success. If a number or requirement is not in the drivers or the repository, label it an assumption. Do not turn it into a requirement.
+1. **Start from architectural drivers, not patterns.** Identify the few functional flows, constraints, and quality attributes that can change this decision (reliability, changeability, latency, security, cost, team capacity). Distinguish the intended outcome from the mechanism suggested to achieve it; respect explicit constraints and accepted decisions. When drivers conflict, rank them. State a consequential quality claim as a scenario: under what condition, what must happen, and what counts as success. If a number or requirement is not in the drivers or the repository, label it an assumption. Do not turn it into a requirement.
+2. **Ground the current system.** In an existing codebase, inspect the relevant entry points, runtime and data flows, owners, real dependencies, deployment shape, and previous decisions before prescribing structure. Separate verified structure from documents, intended structure, and guesses. An old diagram is not proof.
 
-2. **Ground the current system.** In an existing codebase, inspect the relevant entry points, runtime and data flows, owners, real dependencies, deployment shape, and previous decisions before prescribing structure. Separate verified structure from documents, intended structure, and guesses. An old diagram is not proof. Code that grew through many generated changes may reflect accretion rather than any decision: do not infer intent from its current shape, and treat parallel implementations of one responsibility as evidence of a missing owner rather than a design to preserve. In greenfield work, identify the smallest deployable structure that meets the known drivers before adding optional surfaces.
-
+   Code that grew through many generated changes may reflect accretion rather than any decision: do not infer intent from its current shape, and treat parallel implementations of one responsibility as evidence of a missing owner rather than a design to preserve. In greenfield work, identify the smallest deployable structure that meets the known drivers before adding optional surfaces.
 3. **Draw boundaries around ownership and change.** For each proposed component or service, name its responsibility, authoritative state owner, inbound and outbound contracts, and allowed dependencies. Trace one important end-to-end flow and its failure path across those boundaries. Split by a coherent business or operational responsibility, not by folder size, pattern fashion, or imagined reuse. Keep related changes together unless a ranked driver requires separation.
+4. **Compare real alternatives against the same drivers.** Include retaining or strengthening the current structure when credible. Consider an in-process boundary before a separately deployed one. Challenge a suggested mechanism when a simpler structure meets the same drivers and constraints. Compare only plausible options on the dimensions that decide: correctness, coupling, operational burden, cost, migration risk, reversibility. State what is sacrificed, name the assumption that would flip the ranking, and recommend one approach.
 
-4. **Compare real alternatives against the same drivers.** Include retaining or strengthening the current structure when that option is credible. Consider an in-process boundary before a separately deployed one. Compare only plausible options, and only on the dimensions that decide: correctness, coupling, operational burden, cost, migration risk, reversibility. State what is sacrificed, name the assumption that would flip the ranking, and recommend one approach. Do not invent extra alternatives to fill a list. Do not claim that one structure maximizes every quality attribute.
-
+   Do not invent extra alternatives to fill a list. Do not claim that one structure maximizes every quality attribute.
 5. **Test the choice at its weak point.** Run the few scenarios that could reverse it: growth, failure, conflicting writes, a security boundary, or a future change, whichever the drivers make relevant. Check that ownership, recovery, and the critical contract still hold. If an assumption could reverse the ranking, name the cheapest check that could falsify it: a targeted prototype, a representative load test, a dependency check, or an independent review. A plausible diagram is not that check.
-
 6. **Treat evolution as a design constraint.** When changing a live system, account for compatibility, sequencing, cutover, data ownership during transition, rollback limits, and retirement of the old path. For a split, merge, rewrite, or migration, read [existing-system evolution](references/existing-system-evolution.md). A target structure without a feasible transition is incomplete.
+7. **Do not treat a proposal as an accepted decision.** If the task asks for a durable record, write it in the repository's existing decision location, with status proposed unless the decision-maker has accepted it. Make the record discoverable from where agents and new contributors load project context, for example a one-line pointer in the repository's existing agent instruction file, because a record nobody loads does not stop the next change from undoing the decision.
 
-7. **Do not treat a proposal as an accepted decision.** If the task asks for a durable record, write it in the repository's existing decision location, with status proposed unless the decision-maker has accepted it. Make the record discoverable from where agents and new contributors load project context, for example a one-line pointer in the repository's existing agent instruction file, because a record nobody loads does not stop the next change from undoing the decision. Add an enforceable check only when existing lint, types, tests, or CI can fail a specific boundary violation. Do not add a policy file or CI job to formalize a diagram. Read [decision records and fitness](references/decision-records-and-fitness.md) only for an ADR, a cross-session handoff, or an enforceable guardrail.
+   Add an enforceable check only when existing lint, types, tests, or CI can fail a specific boundary violation. Do not add a policy file or CI job to formalize a diagram. Read [decision records and fitness](references/decision-records-and-fitness.md) only for an ADR, a cross-session handoff, or an enforceable guardrail.
 
 ## Conditional depth
 
