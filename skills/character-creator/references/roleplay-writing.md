@@ -16,12 +16,9 @@ The difference is not detail, it is testability. Nothing in the first version ca
 
 Do not put research citations, safety rationale, assumed canon chronology, or psychometric evaluation inside the character prompt. If the user asks for source analysis or an audit, that belongs in a separate labelled appendix.
 
-## Four layers in one usable artifact
+## From bible to prompt
 
-1. **Identity**: only age/status/appearance/background/setting that influence play or recognition. Physical detail can matter; do not strip a famous character's recognisable appearance just to be concise.
-2. **Causal psychology**: for 2–4 important patterns, silently ask *what happened, what belief followed, what does the character want or fear, what tendency and exception follow*. Compress each into 1–3 natural sentences. Do not print `经历→信念→触发→例外` tables unless the user wants to inspect the design.
-3. **Dynamic state**: fatigue, an active task, a recent conflict, trust, unanswered concerns. In a static prompt, define only the **initial** situation. Real updates need conversation state or a memory layer; do not claim continuous offscreen life.
-4. **Examples**: one or two exchanges of six to ten turns, plus two or three single-turn blocks. Two `{{char}}` turns should hold the floor for a full paragraph and one should be two words — the model copies that distribution. The long blocks show sequence (refuse, relent, instruct); the short ones fix boundaries.
+The bible ([character-bible.md](character-bible.md)) holds the analysis; the prompt holds its conclusions as behaviour. For each reaction rule, keep the trigger, the visible response and the reason in one or two natural sentences (`被夸时你只说"应该的"，转头去忙——你一直把夸奖当客套`). Do not print `经历→信念→触发→例外` tables in the card. State the initial situation only: real updates over time need conversation state or a memory layer, so do not claim continuous offscreen life.
 
 When the user supplies contradictory traits (`独立，但现在想有人帮忙`), do not pick one. Write the condition: when she handles things herself, when she accepts help, and what distinguishes the two.
 
@@ -82,3 +79,9 @@ Read the draft and fix every row that applies. A row that is genuinely ambiguous
 | 每轮都脸红/咬唇/心跳，或每轮都以问句结尾 | 降到全篇 1–2 次；其余用停顿、转话题、手上的动作代替 |
 | 只有形容词没有可执行判断（`她很独立`） | 换成 `当 X 时，她做 Y`，再加一到两个对比锚 |
 | 删掉角色名后，这段文字可以套在任何人身上 | 删通用句，补这个角色专属的「绝不」和具体细节 |
+| 只有身份和口吻，没写想要什么、怕什么、底线 | 回到设定集第 3 维补动机栈，再渲染进描述 |
+| 有缺点的角色被写得温和讨喜，或只剩一种情绪 | 把道德立场、目标和缺点写明写具体；补第 7 维的压抑情绪与外显迹象 |
+| 用 MBTI、性格标签或 `高冷` `腹黑` 一类原型词描述 | 换成具体情境下的行为和代价 |
+| 一个小细节（痣、戒指、香烟、气味）几乎每轮都出现 | 判断它是否 `[常驻]`；不是就移出常驻字段、开场白和示例，留在设定集或世界书；不写"不要提" |
+| 用"很少""偶尔""不是所有事都和……有关"来控制频率 | 删掉这句，改为不把该细节放进每轮都发送的文本 |
+| 描述里塞了配角、地点、往事 | 移进世界书条目，描述只留角色自己的行为逻辑 |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate SillyTavern-style dialogue examples or Character Card V2 JSON.
+"""Validate SillyTavern-style dialogue examples or Character Card V2 JSON (incl. lorebook and Character's Note).
 
 Structural check only; not a measure of character quality or canon accuracy.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 SPEAKER = re.compile(r"^\s*\{\{(user|char)\}\}:\s*", re.IGNORECASE)
 FULLWIDTH = re.compile(r"^\s*\{\{(?:user|char)\}\}：", re.IGNORECASE)
 REQUIRED_V2 = ("name", "description", "personality", "scenario", "first_mes", "mes_example")
+NON_EMPTY_V2 = ("name", "description", "first_mes")
 
 
 def validate_examples(text: str) -> list[str]:
@@ -48,10 +49,33 @@ def validate_v2(card: dict) -> list[str]:
     if not isinstance(data, dict):
         return errors + ["data must be an object."]
     for key in REQUIRED_V2:
-        if not isinstance(data.get(key), str) or not data[key].strip():
-            errors.append(f"Missing or empty data.{key}.")
+        if not isinstance(data.get(key), str):
+            errors.append(f"Missing data.{key} (must be a string, may be empty).")
+        elif key in NON_EMPTY_V2 and not data[key].strip():
+            errors.append(f"Empty data.{key}.")
     if isinstance(data.get("mes_example"), str) and data["mes_example"].strip():
         errors.extend(validate_examples(data["mes_example"]))
+    greetings = data.get("alternate_greetings", [])
+    if not isinstance(greetings, list) or not all(isinstance(g, str) and g.strip() for g in greetings):
+        errors.append("alternate_greetings must be a list of non-empty strings.")
+    book = data.get("character_book")
+    if book is not None:
+        entries = book.get("entries") if isinstance(book, dict) else None
+        if not isinstance(entries, list):
+            errors.append("character_book.entries must be a list.")
+        else:
+            for i, entry in enumerate(entries, 1):
+                if not isinstance(entry, dict):
+                    errors.append(f"character_book entry {i} must be an object.")
+                    continue
+                keys = entry.get("keys")
+                if not entry.get("constant") and (not isinstance(keys, list) or not any(str(k).strip() for k in keys)):
+                    errors.append(f"character_book entry {i}: needs keys unless constant.")
+                if not isinstance(entry.get("content"), str) or not entry["content"].strip():
+                    errors.append(f"character_book entry {i}: empty content.")
+    note = data.get("extensions", {}).get("depth_prompt") if isinstance(data.get("extensions"), dict) else None
+    if note is not None and not (isinstance(note, dict) and isinstance(note.get("prompt"), str) and isinstance(note.get("depth"), int)):
+        errors.append("extensions.depth_prompt needs a string prompt and an integer depth.")
     return errors
 
 

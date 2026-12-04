@@ -10,7 +10,7 @@ Personal collection of agent skills. Each skill is a self-contained directory, w
 
 | Skill | Purpose |
 |---|---|
-| character-creator | Playable AI roleplay prompts and character cards: persona, opening message, example dialogue, lorebooks |
+| character-creator | Complete, playable AI roleplay characters: character bible, Character Card V2 with lorebook, openings, example dialogue, probe testing; original, canon and real-person routes |
 | dag-engineering | Planning and control for large multi-session engineering work |
 | guard-ratchet | Executable quality guards for agent-maintained repos: adaptive thresholds, test integrity, security and supply chain, API and migration checks, tamper-resistant baselines |
 | reader-first-writing | Reader-centered writing and editing: clear, faithful to the author's claims, in the author's voice |

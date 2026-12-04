@@ -1,14 +1,17 @@
 # character-creator
 
-An agent skill for building AI roleplay character cards: a persona prompt the model performs, an opening message, and example dialogue — as a SillyTavern / Character Card V2 import, an Ali:Chat-style block, or one plain prompt for a general assistant.
+An agent skill for building AI roleplay characters that are complete and hold up in play: a character bible, a Character Card V2 rendered from it (description, openings, example dialogue, lorebook, Character's Note), and a cheap probe run that checks the card before the user plays it. Also produces one plain prompt for a general assistant.
 
-It treats a card as a script, not an encyclopedia. Three ideas carry most of it:
+Four ideas carry most of it:
 
-- **The field decides the content.** Description, personality and scenario are sent every turn; the opening is sent once; examples are the first thing evicted as a chat fills. Behaviour belongs in the permanent fields, accent in the examples, and worldbuilding in a lorebook.
-- **Voice is decisions, not adjectives.** `她说话简短、克制` cannot be checked against anything. Rhythm, lexicon, moves and refusals can — and a generic prohibition such as `避免僵硬动作` applies to every card, so it steers none.
-- **Length is contagious.** The opening and the example turns set how long every later reply will be, more reliably than any instruction. A set of one-line examples produces a character who answers in one line forever.
+- **Completeness lives in the bible, playability in the card.** The bible covers thirteen dimensions — present circumstances, perceptual filter, motivations and moral limits, surface and truth, contradictions with their conditions, reactions under pressure, emotion, relationships, life outside the plot, voice, knowledge boundary, arc, appearance — each written as behaviour you could check against one reply. The card compresses it: what the character must never lose goes into fields sent every turn, depth that matters only in some scenes goes into the lorebook.
+- **Models lose motivation first and over-use every detail they are given.** Thin cards fail where role-play benchmarks find models weakest: values under pressure, emotion, knowledge boundaries, change over time. And every concrete detail in an always-sent field resurfaces turn after turn, so each detail is tagged by how often it should appear and placed accordingly.
+- **Voice is decisions, not adjectives, and length is contagious.** Rhythm, lexicon, moves and refusals can be checked; `高冷` cannot. The opening and the example turns set how long every later reply will be.
+- **Test it before the user does.** At most two subagent calls per card: a batch of probes (provocation, dilemma, flattery, an unknowable question, a false shared memory) and a ten-turn run checked for drift and detail recurrence.
 
-Ships with a worked card ([叶修 / 《全职高手》](references/worked-example.md)) annotated choice by choice, a repair checklist, and two scripts: `validate_examples.py` for import syntax, `lint_prompt.py` for mechanical defects — meta preface, `USER:` labels, `{{user}}` railroading, subject-bearing action beats.
+Three routes for gathering material: original characters (draft, then ask the user three to five questions), canon characters (time point and knowledge boundary), and real people including "distill me" (graded evidence, computed voice statistics, recorded contradictions, held-out blind test, the prompt-only ceiling stated plainly).
+
+Ships with a worked build for 叶修 (《全职高手》) from bible to lorebook, annotated choice by choice, and five scripts: `check_bible.py` (bible completeness), `lint_prompt.py` (meta preface, `{{user}}` railroading, stock phrasing in Chinese and English, archetype labels, frequency-rationing lines, a detail inventory), `validate_examples.py` (`mes_example` and V2 JSON incl. lorebook), `build_card.py` (card markdown → V2 JSON), `count_details.py` (detail recurrence in a transcript).
 
 ## Install
 

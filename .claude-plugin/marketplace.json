@@ -9,7 +9,7 @@
     {
       "name": "character-creator",
       "source": "./skills/character-creator",
-      "description": "Playable AI roleplay character cards: persona prompts, opening messages, dialogue examples"
+      "description": "Complete, playable AI roleplay characters: character bible, Character Card V2 with lorebook, opening messages, dialogue examples, probe testing"
     },
     {
       "name": "dag-engineering",

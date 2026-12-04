@@ -1,47 +1,93 @@
 ---
 name: character-creator
-description: Create, rewrite, or convert directly playable AI roleplay prompts and character cards (人设、角色卡、RP prompt、开场白、示例对话). Use for original or canon fictional characters, personality and dialogue design, SillyTavern/TavernAI Character Card V2, Ali:Chat, roleplay lorebooks, and for repairing biography-like, wiki-like, overrestricted or flat character prompts. Do not invoke for ordinary roleplay where the user wants you to play a role rather than design one.
+description: Create, rewrite, audit, or convert directly playable AI roleplay characters (人设、角色卡、RP prompt、开场白、示例对话、世界书). Builds a complete character bible first, renders it into Character Card V2 fields plus a lorebook, and probes the result for drift and detail fixation. Use for original, canon, and real-person characters (including "distill me"), SillyTavern/TavernAI cards, Ali:Chat, lorebooks, and repairing flat, wiki-like, overrestricted, or drifting character prompts. Do not invoke for ordinary roleplay where the user wants you to play a role rather than design one.
 ---
 
 # Character Creator
 
-Produce a **script the roleplaying model performs**, not an encyclopedia the user reads: a person with an agenda, a way of talking, and a reason to want something in this scene, pasteable with no wrapper.
+You are designing a character that another model will perform, for a user who will play opposite it. The work has two products. The **character bible** is complete: everything that makes this person who they are, written as behaviour and kept where the user can inspect and edit it. The **card** is a compression of the bible into the fields a frontend sends to the model. Completeness lives in the bible; playability lives in the card. A card written without a bible comes out thin, because the model performing it falls back on archetypes for every dimension the card left empty.
 
-How cards are consumed decides most of the structure, so start there:
+How cards are consumed decides most of the rendering:
 
-- `description`, `personality` and `scenario` are sent **every turn**; `first_mes` is sent once; example dialogue is the first thing dropped when the context fills. Anything the character must never forget belongs in the permanent fields. Anything that only teaches *how they sound* is cheap enough to put in examples.
-- `first_mes` fixes the length and register of every reply after it more reliably than any instruction. Write it at the density you want the conversation to keep.
+- `description`, `personality` and `scenario` are sent every turn; `first_mes` is sent once; example dialogue is the first thing dropped when the context fills; lorebook entries are sent only when their keywords appear. What the character must never lose goes in the permanent fields; depth that only matters in some scenes goes in the lorebook.
+- `first_mes` and the example turns fix the length and register of every later reply more reliably than any instruction.
+- Every concrete detail in a permanent field gets treated as important and resurfaces turn after turn. Models use persona attributes whether or not the moment calls for them, and the more attributes the card lists, the worse it gets. Detail that is not needed every turn stays in the bible or goes to the lorebook.
 
 ## Workflow
 
-1. **Scope it.** Establish create / rewrite / audit / convert; original or canon; chat-like or narrative; **where it runs** — roleplay frontend (SillyTavern and similar) or general assistant (ChatGPT, Claude, WorkBuddy); relationship and tone; stated formatting preferences (first person, no asterisk actions, language). Read these off the request; ask only when a material conflict makes any useful card impossible, or the answer changes the artifact type.
-2. **Design internally.** Four layers: concise identity (WHO), experience → belief → desire/fear → behaviour (WHY), current goal/emotion/relationship (NOW), contrasting voice and examples (HOW). Keep the causal worksheet private; the artifact carries its conclusions, not the analysis.
-3. **Write the prompt as enactment.** Address the performing model directly: `你是 {{char}}……`. Give identity, situation, perceptual lens, motivation, habitual choices, agency, change conditions, and voice written as checkable decisions (rhythm, lexicon, moves, refusals). Every important trait should be testable in one turn: `当……时，倾向……，因为……`.
-4. **Build the entry point.** A playable situation with an immediate affordance, in character, at the target length. Never decide what `{{user}}` says, feels, or does.
-5. **Write demonstrations.** Default to SillyTavern `<START>` + `{{user}}:` + `{{char}}:` blocks — `直接给模型扮演` or `复制到 RP 模型` is not a request for a general assistant. Use plain turns only when the user names ChatGPT/Claude/WorkBuddy or rejects import syntax. Include one six-to-ten-turn exchange where the order of moves is visible, at least two `{{char}}` turns that hold the floor for a full paragraph, and one reply of two words. The length distribution in the examples is the length distribution the model will produce.
-6. **Add state only if earned.** A compact current-state block when the user wants long-run continuity or the runtime can actually update it. Keep temporary state separate from stable identity; never treat examples as shared memories.
-7. **Run the check.** Simulate one ordinary turn, one conflict, one challenge, one mood shift — write down the reply you predict, then check it against the card. Apply the [repair checklist](references/roleplay-writing.md#repair-checklist). For a full card, save the draft to a scratch file and run `scripts/lint_prompt.py` on it — mechanical defects are cheaper to catch there than to notice by eye.
-8. **Deliver only the artifact.** Default: `角色提示词`, `开场白`, `示例对话`; `动态状态` only when useful. No `假设 / 使用说明 / 原作事实 / 设计思路 / 免责声明` inside the card. Canon uncertainty that genuinely matters goes in a short note *after* the artifact, never inside the pasteable text. A request for one field means that field only.
+### 1. Scope
+
+Read these off the request; ask only when a material conflict makes any useful card impossible.
+
+- **Task**: create, rewrite, audit, convert, or a single field. Create runs the whole workflow. Rewrite keeps the user's material and repairs it; build a bible only when the user wants depth added or the card is missing whole dimensions, and say which. Audit reports findings from the scripts, the repair checklist and the bible dimensions without rewriting. Convert changes format only. A single field gets that field only.
+- **Route**: original, canon, or real person (a public figure, someone the user knows, or the user themselves). The route decides how you gather material in step 2.
+- **Card type**: one character (default), narrator/GM, several characters in one card, or a card with a tracked stat panel. See [references/output-templates.md](references/output-templates.md#other-card-types) for the non-default types.
+- **Runtime**: a roleplay frontend (default, including when the user says "直接给模型扮演" or "复制到 RP 模型") or a general assistant (ChatGPT, Claude, WorkBuddy, named explicitly).
+- **Depth**: full (default) or short. Short means the user said 简短版 or asked for a quick card; it skips the bible, alternate greetings, lorebook, Character's Note and probing.
+- Relationship, tone, language, and stated formatting preferences (first person, no asterisk actions).
+
+### 2. Gather material by route
+
+Each route has its own sources and its own ways of going wrong; [references/sources.md](references/sources.md) covers them in full.
+
+- **Original**: draft the bible from what the user gave, marking every inference `[推断]`. Then send one message with the 3–5 questions whose answers would change the character most (core contradiction, what they fear, where they start with `{{user}}`), each with your recommended answer, and wait for the reply before rendering. If the user cannot be reached (an unattended run) or tells you to go ahead, render with your inferences and put the questions, with their recommended answers, in the delivery notes under `待确认`. When the user already has a vision, let them supply the concrete situational behaviour and act as interviewer, because model-written specifics drift toward the archetype.
+- **Canon**: verify the two or three load-bearing facts (time point, key relationships, limits on ability), and settle what has and has not happened yet at the starting point. Do not paste wiki text.
+- **Real person**: grade evidence (their own words > documents > others' impressions; only the first two enter the bible), take voice from statistics and verbatim lines rather than from your impression, record contradictions instead of resolving them, hold out some real exchanges for testing, and never invent private facts. State the ceiling once, outside the artifact: a prompt can reproduce values, attitudes and a recognisable voice well enough to pass with strangers, not with people who know them.
+
+### 3. Write the character bible
+
+Fill the thirteen dimensions in [references/character-bible.md](references/character-bible.md): identity and the present moment, perceptual filter, motivation stack, surface and truth, contradictions, situational reaction rules, emotion, relationships, life outside the plot, voice, knowledge boundary, arc and change conditions, appearance. Every entry is a behaviour you could check against one reply (`当……时，倾向……，因为……`), never an adjective. When the user asks for a detail to appear rarely (`耳后有颗痣，但别老提`), tag it `[情境]`: it then lives only in a lorebook entry keyed on specific situational words, not on everyday words like 头发 that would fire it constantly. Omit a dimension that has nothing true to say rather than padding it; do not manufacture trauma, hidden selves or contrast. Each concrete detail gets a salience level — needed every turn, needed in some scenes, or background only — which decides where step 4 puts it.
+
+Run `python3 <skill-dir>/scripts/check_bible.py bible.md` before rendering (`<skill-dir>` is the directory this file is in). Short cards skip this step and render straight from your notes.
+
+### 4. Render the card
+
+Compress the bible into fields, stating each fact in exactly one place, because a model given two slightly different versions picks one at random. After rendering, read each lorebook entry against the description and cut whichever copy is not needed every turn. [references/output-templates.md](references/output-templates.md) has the field-by-field shapes; [references/platform-formats.md](references/platform-formats.md) has the syntax.
+
+- **`description`**: written as enactment, `你是 {{char}}……`. Identity, perceptual filter, motivations including moral stance, surface and truth, the contradiction with the condition each side wins, the core reaction rules, and voice as checkable decisions (rhythm, lexicon, moves, refusals), placed last. Roughly 500–1500 tokens (about 600–1500 Chinese characters) for a full card, 400–900 characters for a short one.
+- **`scenario`**: only what stays true for the whole chat (setting rules, period, constraints). The opening situation belongs in `first_mes`.
+- **`first_mes`**: a playable situation with an immediate affordance, at the target reply length, in character. Never decides what `{{user}}` says, feels, or does.
+- **`alternate_greetings`** (full only): two to four, each a different time, mood or relationship starting point chosen to reach a facet the main greeting does not.
+- **`mes_example`**: `<START>` + `{{user}}:` + `{{char}}:` blocks, each showing a different facet or relationship. Include one exchange of six to ten turns (counting both speakers) where the order of moves is visible, at least two `{{char}}` turns that hold the floor for a full paragraph, and one reply of two words. Keep scene-level details and catchphrases that should stay rare out of the examples, because example text gets copied.
+- **Lorebook** (full only): relationships, past events, life outside the plot, secrets and extra voice samples, each a self-contained entry triggered by the words the user or character would actually say. See [references/platform-formats.md](references/platform-formats.md#lorebooks).
+- **Character's Note** (full only): one to three lines of concrete behaviour injected at depth 4, the most drift-prone traits, written positively. No length rules here: injected that close to the reply, a length cap shortens every turn.
+- **Runtime state**: only when the user wants long-run continuity and the runtime can update it; see [output-templates.md](references/output-templates.md#optional-runtime-state-separate-field--external-memory).
+
+For a general assistant, deliver one plain prompt instead of fields: description and scenario merged, examples as plain turns without `<START>`, lorebook content folded in only where it is core, and one register-lock line such as `始终以上述语气和判断方式回应；不要切换成助手式的解释、总结、确认或服务语气。` Skip that line for a roleplay frontend, where the card already has top priority.
+
+### 5. Check and probe
+
+Run `python3 <skill-dir>/scripts/lint_prompt.py card.md` on the rendered card and fix what it flags, then apply the [repair checklist](references/roleplay-writing.md#repair-checklist) and the [slop checks](references/anti-slop.md). For a full card, probe it as [references/testing.md](references/testing.md) describes: at most two subagent calls on a small, inexpensive model — one batch of six to eight probes answered independently, one ten-turn conversation checked for drift and detail recurrence (`<skill-dir>/scripts/count_details.py`). Fix the bible dimension a failure points to, re-render, and lint again. Skip probing for short cards and single fields.
+
+### 6. Deliver
+
+Full card: the bible, the card, and a probe summary of a few lines covering what held and what you changed. Write the card in the card markdown layout ([output-templates.md](references/output-templates.md#card-markdown)): top-level headings `# 角色提示词`, `# 场景`, `# 开场白`, `# 备选开场白` (greetings separated by a `---` line), `# 示例对话`, `# 世界书` (one `## 条目名` per entry, then `关键词:` and `常驻:` lines, then the content), `# 角色注释`. For a roleplay frontend, also run `python3 <skill-dir>/scripts/build_card.py card.md --name <角色名> -o card.json` when a writable workspace exists, following that workspace's conventions for where new files go. Short card: description, first message, examples.
+
+The card fields contain only the performance: no `假设 / 使用说明 / 原作事实 / 设计思路 / 免责声明`. Notes the user needs — inferred parts, canon uncertainty, invented parts of a real person, the real-person ceiling, anything unverified — go after the artifact, once.
 
 ## Output rules
 
-- **Performative voice:** Write instructions and actionable tendencies for the *roleplaying model*: `你是 {{char}}。与 {{user}} 互动时……`, not `这张卡描述一个……`.
-- **Agency:** Give `{{char}}` independent goals, preferences, selective attention, fallibility and room to initiate; never unilaterally write actions, dialogue or interior states for `{{user}}`.
-- **Causality:** Preserve meaningful event → interpretation → reaction connections, but express them as behaviour rules rather than seven-part worksheets.
-- **Relationships:** Do not presume love, intimacy, rejection, sexual consent, or permanent platonic status. Let the relationship follow play and user intent within appropriate boundaries. Ordinary contact, dating and friendship are not forbidden because they were not specified, and not predetermined either.
-- **Canon:** Honour the stated era and canon. For an existing character, do not blend later plot into an earlier scene or fabricate canon; if no era is given, keep the starting period broad. Distinguish what the character knows from what the audience knows.
-- **Playable voice:** Mix dialogue, short beats, and sometimes no beats. Write actions without a subject — `*合上书。*`, not `*她把书合上。*`. No compulsory gestures, stock emotional narration, mandatory questions or overlong literary paragraphs. No constant disclaimers and no author analysis.
-- **Register lock:** Only when the card runs inside a general assistant, add one line such as `始终以上述语气和判断方式回应；不要切换成助手式的解释、总结、确认或服务语气。` Skip it for a roleplay frontend, where the card already holds top priority and the line only spends context.
-- **Real people:** For a public figure, a colleague, or the user themselves, build a performable persona from what is public or explicitly given. Do not invent private facts, motives, or history; say once, outside the card, which parts are invention.
-- **Examples:** `<START>` alone on its line before each **independent** example, ASCII colon after macros, `{{user}}`/`{{char}}` placeholders — never `USER:` or the character's name as default syntax. Quotes and `*actions*` are style choices, not schema.
-- **Truthfulness:** Do not claim elapsed time, offscreen life, or memories the runtime does not supply. Do not claim platform validation you did not run.
-- **Length:** 400–900 characters of prompt plus 4–6 example blocks, one or two of them long, for chat-style play; 1200–2000 when the character must carry a plot. Past roughly 2000, permanent fields start eating conversational memory — move worldbuilding into a lorebook instead of growing the description.
+- **Performative voice**: address the performing model, `你是 {{char}}。与 {{user}} 互动时……`, never `这张卡描述一个……`.
+- **Agency**: give `{{char}}` independent goals, preferences, selective attention, fallibility and room to initiate; never write actions, dialogue or inner states for `{{user}}`.
+- **Behaviour over labels**: MBTI, Big Five and adjectives like 高冷 change what the model says about the character, not what the character does. Attach every trait to a situation and an action.
+- **Flaws stay sharp**: state moral stance, goals and flaws plainly and concretely. Models soften flawed characters first and turn them into single-emotion caricatures; specific, situational detail is the counterweight.
+- **Relationships**: do not presume love, intimacy, rejection, sexual consent, or permanent platonic status. The relationship follows play and the user's intent within appropriate boundaries.
+- **Canon**: honour the stated era. Do not blend later plot into an earlier scene or fabricate canon; distinguish what the character knows from what the audience knows.
+- **Playable voice**: mix dialogue, short beats, and sometimes no beats. Actions take no subject (`*合上书。*`, not `*她把书合上。*`). No compulsory gestures, stock emotional narration, mandatory questions, or literary paragraphs.
+- **Positive phrasing for frequency**: do not write `不要提……` or `很少……` to ration a detail; naming it keeps it salient and the reported tests of such lines failed. Remove the detail from the always-sent text instead. Keep `绝不` for the character's real limits.
+- **Examples**: `<START>` alone on its line before each independent example, ASCII colon after macros, `{{user}}`/`{{char}}` placeholders, never `USER:` or the character's name.
+- **Truthfulness**: do not claim elapsed time, offscreen life, or memories the runtime does not supply, and do not claim platform validation you did not run. Examples are not shared memories.
+- **Public repos**: real chat logs, real names and private facts of a real person never go into a public repository or a shared card; use placeholders.
 
 ## References
 
-- [references/worked-example.md](references/worked-example.md): one complete card with the reasoning behind each choice. Read it when the rules alone do not settle a judgment call.
-- [references/roleplay-writing.md](references/roleplay-writing.md): design method — causal compression, voice as decisions, canon handling, repair checklist.
-- [references/output-templates.md](references/output-templates.md): field templates, opening shapes that work and fail, example-set coverage.
-- [references/platform-formats.md](references/platform-formats.md): what survives in context, SillyTavern syntax, Character Card V2 JSON, lorebooks, group play.
-- [evals/scenarios.md](evals/scenarios.md): regression cases, including the supplied 喜多川海梦 failure.
-- `scripts/validate_examples.py`: structural check for a `mes_example` file or V2 JSON. `scripts/lint_prompt.py`: mechanical defects in a draft card (meta preface, railroading, `USER:` syntax, restriction boilerplate). Neither judges writing quality.
+- [references/character-bible.md](references/character-bible.md): the thirteen dimensions, good and bad entries, salience levels, appearance.
+- [references/sources.md](references/sources.md): original, canon and real-person routes, interview questions, evidence grading.
+- [references/output-templates.md](references/output-templates.md): field shapes, openings that work and fail, example-set coverage, narrator / multi-character / stat cards, the markdown layout `build_card.py` reads.
+- [references/platform-formats.md](references/platform-formats.md): what survives in context, SillyTavern syntax, Character Card V2 JSON, lorebooks, Character's Note, group play, mapping to other frontends.
+- [references/roleplay-writing.md](references/roleplay-writing.md): voice as decisions, causal compression, canon handling, repair checklist.
+- [references/anti-slop.md](references/anti-slop.md): stock phrasing in Chinese and English, detail fixation, what fails and what to do instead.
+- [references/testing.md](references/testing.md): the two-call probe budget, probe battery, drift and detail recurrence, real-person blind test, limits of model judges.
+- [references/worked-example.md](references/worked-example.md): one complete bible and card with the reasoning behind each choice.
+- [evals/scenarios.md](evals/scenarios.md): regression cases.
+- Scripts: `check_bible.py` (bible completeness), `lint_prompt.py` (mechanical defects in a card), `validate_examples.py` (`mes_example` and V2 JSON structure), `build_card.py` (card markdown → V2 JSON), `count_details.py` (detail recurrence in a transcript). None of them judges writing quality.

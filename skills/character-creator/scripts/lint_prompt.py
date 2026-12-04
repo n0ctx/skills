@@ -39,10 +39,26 @@ GENERIC = [
     (r"保持自然|符合角色(性格|设定)", "generic instruction with no testable behaviour"),
 ]
 
+SLOP_ZH = [
+    (r"不是[^。！？\n]{1,30}?(?:而是|只是)", "否定转折 `不是……而是……`"),
+    (r"这就够了|就够了。", "收尾套话 `这就够了`"),
+    (r"似乎|仿佛|宛如|如同", "比喻/含糊词 似乎·仿佛·宛如·如同"),
+    (r"嘴角(?:微微)?(?:弯|勾|上扬)|眨了眨眼|喉结(?:滚动|上下)|指尖(?:微微)?发白|稳稳(?:地)?接住", "微表情套话"),
+]
+SLOP_EN = re.compile(
+    r"shivers? (?:down|up) (?:her|his|their|my) spine|barely above a whisper|a mix(?:ture)? of \w+ and \w+|"
+    r"maybe, just maybe|smirk(?:ed|s)?|ozone|eyes sparkl\w+ with",
+    re.I,
+)
+ARCHETYPE = re.compile(r"高冷|冰山|腹黑|病娇|傲娇|天才|永远冷静|回避型|讨好型|\b[IE][NS][TF][JP]\b|MBTI|大五|Big ?Five")
+RATION = re.compile(r"(?:不要|别|切勿|避免)(?:总是|反复|频繁|经常|每次)?(?:提(?![供醒出示问前高拔])|描写|强调)|很少(?:提(?![供醒出示问前高拔])|描写)|偶尔(?:才)?提(?![供醒出示问前高拔])|不是所有[^。\n]{0,12}都")
+CHAR_IS = re.compile(r"\{\{char\}\}\s*(?:是|is)\s*\S", re.I)
+DETAIL_NOUN = re.compile(r"痣|疤|胎记|纹身|刺青|戒指|耳钉|耳环|项链|手链|香水|气味|(?<![烟])烟(?![花雨火囱尘波霞])|眼镜|发卡")
+SECTION = re.compile(r"^#\s+(\S.*?)\s*$")
 BLUSH = re.compile(r"脸红|羞红|心跳|颤抖|咬(了)?咬?(下)?唇")
 ACTION_SUBJECT = re.compile(r"\*(?:她|他|\{\{char\}\})[^\n*]{0,14}")
 SPEAKER_BAD = re.compile(r"(?m)^\s*(USER|CHAR|BOT)\s*:")
-FULLWIDTH = re.compile(r"\{\{(?:user|char)\}\}：")
+FULLWIDTH = re.compile(r"(?m)^\s*\{\{(?:user|char)\}\}：")
 
 
 def char_turn_lengths(text: str) -> list[int]:
@@ -56,11 +72,50 @@ def char_turn_lengths(text: str) -> list[int]:
     return lengths
 
 
+SCENE_SECTIONS = ("开场白", "备选开场白", "示例对话")
+PERMANENT_SECTIONS = ("角色提示词", "场景", "角色注释")
+
+
+def section_texts(text: str) -> dict[str, str]:
+    """Body of each top-level `# ` section of the card markdown, outside code fences."""
+    out: dict[str, str] = {}
+    current = None
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        m = None if in_fence else SECTION.match(line)
+        if m:
+            current = m.group(1)
+            out[current] = ""
+        elif current is not None:
+            out[current] += line + "\n"
+    return out
+
+
+def detail_inventory(text: str) -> dict[str, list[str]]:
+    """Concrete-detail nouns found in each top-level `# ` section of the card."""
+    spans = section_texts(text) or {"card": text}
+    out: dict[str, list[str]] = {}
+    for name, body in spans.items():
+        if name.startswith("世界书"):
+            continue
+        words = sorted(set(DETAIL_NOUN.findall(body)))
+        if words:
+            out[name] = words
+    return out
+
+
 def lint(text: str) -> list[tuple[str, str]]:
     """Return (level, message) pairs, level in ERROR / WARN / INFO."""
     issues: list[tuple[str, str]] = []
     body = "\n".join(text.splitlines())
     stripped = QUOTED.sub("", body)
+    sections = section_texts(body)
+    # In a sectioned card, 你 in the description means the character; railroading
+    # only happens where the text narrates a scene the user is in.
+    scene = "\n".join(t for name, t in sections.items() if name.startswith(SCENE_SECTIONS)) if sections else stripped
+    scene = QUOTED.sub("", scene)
 
     for pattern, why in META_ANYWHERE:
         if re.search(pattern, body):
@@ -72,7 +127,7 @@ def lint(text: str) -> list[tuple[str, str]]:
             issues.append(("ERROR", f"meta heading at the top: {line.strip()[:24]}…"))
 
     for pattern, why in RAILROAD:
-        for hit in sorted({m.group(0) for m in re.finditer(pattern, stripped)}):
+        for hit in sorted({m.group(0) for m in re.finditer(pattern, scene)}):
             issues.append(("WARN", f"{{{{user}}}} railroading ({hit}): {why}"))
 
     for pattern, why in RESTRICTION:
@@ -110,11 +165,37 @@ def lint(text: str) -> list[tuple[str, str]]:
     if re.search(r"(?m)^(scene|current_goal|current_emotion|relationship|unresolved_events)\s*:", body):
         issues.append(("INFO", "runtime state block present — confirm it was wanted"))
 
-    size = len(re.sub(r"\s", "", body))
+    permanent = "\n".join(t for name, t in sections.items() if name.startswith(PERMANENT_SECTIONS)) if sections else body
+    size = len(re.sub(r"\s", "", permanent))
     if size > 6000:
         issues.append(("WARN", f"{size} chars — permanent fields start displacing chat memory; move worldbuilding to a lorebook"))
     if size < 300 and "你是" in body:
         issues.append(("WARN", f"{size} chars — thin for a full card; behaviour may be underspecified"))
+
+    for pattern, why in SLOP_ZH:
+        hits = re.findall(pattern, body)
+        if len(hits) >= 2:
+            issues.append(("WARN", f"{why} ×{len(hits)} — see references/anti-slop.md"))
+        elif hits:
+            issues.append(("INFO", f"{why} ×1 — fine in a character's own speech, not in narration"))
+    en = sorted({m.group(0).lower() for m in SLOP_EN.finditer(body)})
+    if en:
+        issues.append(("WARN", f"stock English phrasing: {', '.join(en)}"))
+
+    arche = sorted(set(ARCHETYPE.findall(body)))
+    if arche:
+        issues.append(("WARN", f"archetype/label words ({'、'.join(arche)}) — write the behaviour and its cost instead"))
+
+    for hit in sorted({m.group(0) for m in RATION.finditer(stripped)}):
+        issues.append(("WARN", f"frequency-rationing line ({hit}) — naming a detail keeps it salient; remove the detail from always-sent text instead"))
+
+    if CHAR_IS.search(body):
+        issues.append(("INFO", "`{{char}} 是/is …` — state the facts directly in second person (`你是 {{char}}，…`)"))
+
+    details = detail_inventory(body)
+    if details:
+        issues.append(("INFO", "concrete details by section — anything always sent tends to recur; confirm each one in 角色提示词 is meant to, and that rare ones stay out of 开场白/示例: "
+                       + "; ".join(f"{sec}: {'、'.join(words)}" for sec, words in details.items())))
 
     turns = char_turn_lengths(body)
     if len(turns) >= 2 and max(turns) < 40:
