@@ -17,6 +17,11 @@
       "description": "Planning and control for large multi-session engineering work"
     },
     {
+      "name": "equity-research",
+      "source": "./skills/equity-research",
+      "description": "Independent equity research and investment decisions: mispricing, valuation, position sizing, offline interactive HTML reports"
+    },
+    {
       "name": "guard-ratchet",
       "source": "./skills/guard-ratchet",
       "description": "Executable quality guards that keep autonomous coding agents from making a repository worse"
