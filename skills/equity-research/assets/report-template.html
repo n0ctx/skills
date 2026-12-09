@@ -349,6 +349,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   <ol>
     <li><a href="#mispricing">市场错在哪里</a></li>
     <li><a href="#mechanism">现实机制</a></li>
+    <li><a href="#flows">资金结构</a></li>
     <li><a href="#boundary">决策边界</a></li>
     <li><a href="#catalysts">催化剂</a></li>
     <li><a href="#counter">最强反方</a></li>
@@ -423,6 +424,26 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     <p><span class="mk infer" aria-hidden="true"></span>如果新增供给如期投放，单位利润下降 8%，销量至少要增长约 9% 才能保住股东利润。</p>
   </section>
 
+  <!-- 模块：资金结构。适用于资金博弈可能影响结论的研究（题材股、小市值高换手、无基本面解释的异动、解禁/质押/两融压力）。
+       先写数据等级；行为置信度与身份置信度分开评级。资金影响小时删除本模块，正文一句话说明已检查。 -->
+  <section class="part sheet" id="flows">
+    <h2>资金结构</h2>
+    <p><span class="mk fact" aria-hidden="true"></span>本次数据等级 D1：日频行情、龙虎榜、个股两融、解禁日程。没有分钟和 Level-2 数据，未分析分时成交和盘口撤单。</p>
+    <p><span class="mk infer" aria-hidden="true"></span>近期资金面的主要变化来自杠杆资金和短线席位<a class="ref" href="#e7">E7</a><a class="ref" href="#e8">E8</a>。<span class="mk judge" aria-hidden="true"></span>这不改变等待的方向判断，但意味着回落时会有被动卖压，建仓应分批并避开 3 月解禁前后<a class="ref" href="#e9">E9</a>。</p>
+    <aside class="note"><p>置信度分两轴：行为指正在发生什么交易，身份指谁在交易。S1 直接披露，S2 多源独立印证，S3 强行为推断，S4 弱线索，S5 传闻。</p><p>异常不等于操纵；未点名任何主体。</p></aside>
+    <div class="table-scroll wide">
+      <table class="stack">
+        <caption class="vh">资金行为假设</caption>
+        <thead><tr><th scope="col">参与者类型</th><th scope="col">观察到的行为</th><th scope="col" class="n">行为置信</th><th scope="col" class="n">身份置信</th><th scope="col">反证与替代解释</th><th scope="col">对行动的影响</th></tr></thead>
+        <tbody>
+          <tr><td>杠杆资金</td><td>融资余额两周升至流通市值 8%<a class="ref" href="#e7">E7</a></td><td class="n">S1</td><td class="n">S1</td><td>—</td><td>回落时可能被动卖出；分两笔建仓</td></tr>
+          <tr><td>短线席位</td><td>两家营业部三个月内三次出现在本股及同题材股龙虎榜买方前五，均在板块启动初期<a class="ref" href="#e8">E8</a></td><td class="n">S3</td><td class="n">S4</td><td>营业部服务多个客户，未必同一资金；上榜不等于净买入</td><td>降低对短期趋势持续性的信任</td></tr>
+          <tr><td>限售股持有人</td><td>2026-03 解禁股份约占流通盘 12%<a class="ref" href="#e9">E9</a></td><td class="n">未发生</td><td class="n">S1</td><td>持有人可能不减持或走大宗</td><td>解禁前不追高</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- 模块：决策边界模拟。默认值是研究者的基准假设；只重算数学，不重新研究。 -->
   <section class="part" id="boundary">
     <div class="sheet">
@@ -472,7 +493,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     <ol class="timeline wide">
       <li class="done"><time datetime="2025-11-20">2025-11-20</time><span class="ev">竞争者 A 公告扩产</span><span class="so">新增供给的主要来源<a class="ref" href="#e3">E3</a></span></li>
       <li class="now"><time datetime="2026-01-01">2026-01-01</time><span class="ev">信息截止（今天）</span><span class="so">之前为已发生，之后为待验证</span></li>
-      <li><time datetime="2026-03">2026-03</time><span class="ev">公司年报</span><span class="so">核实单位利润与订单结构</span></li>
+      <li><time datetime="2026-03">2026-03</time><span class="ev">公司年报；限售股解禁</span><span class="so">核实单位利润与订单结构；观察解禁后减持<a class="ref" href="#e9">E9</a></span></li>
       <li><time datetime="2026-04">2026-04</time><span class="ev">竞争者 A 产线投产</span><span class="so">若延期，上行情景概率提高</span></li>
       <li><time datetime="2026-07">2026-07</time><span class="ev">公司中报</span><span class="so">本次研究的主要检验点</span></li>
     </ol>
@@ -498,6 +519,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
         <thead><tr><th scope="col">观察指标</th><th scope="col">期限</th><th scope="col">我们的预测</th><th scope="col">若相反则</th><th scope="col">结果</th></tr></thead>
         <tbody>
           <tr><td>单位毛利</td><td class="num">2026-07</td><td>同比下降 5% 以上</td><td>持平或上升：重新评估，可高于 9.33 元建仓</td><td class="fine">待验证</td></tr>
+          <tr><td>融资余额占流通市值</td><td class="num">2026-02</td><td>回落到 5% 以下</td><td>继续上升：下调参考仓位上限，推迟建仓</td><td class="fine">待验证</td></tr>
           <tr><td>竞争者 A 投产</td><td class="num">2026-04</td><td>按期投产</td><td>延期半年以上：上调上行情景权重</td><td class="fine">待验证</td></tr>
         </tbody>
       </table>
@@ -526,6 +548,9 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
           <tr id="e4" data-kind="infer"><td>E4</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>推断</span></td><td>竞争者历史扩产两次延期，存在执行风险</td><td>由历年公告对比得出（虚构）</td><td class="num">2025-12-01</td></tr>
           <tr id="e5" data-kind="judge"><td>E5</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>判断</span></td><td>本次扩产采用成熟设备，延期可能性低于历史</td><td>研究者判断</td><td class="num">2026-01-01</td></tr>
           <tr id="e6" data-kind="assume"><td>E6</td><td><span class="kind"><span class="mk assume" aria-hidden="true"></span>假设</span></td><td>上行价 14 元、下行价 7 元</td><td>两情景估值，见计算说明</td><td class="num">2026-01-01</td></tr>
+          <tr id="e7" data-kind="fact"><td>E7</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>融资余额两周内升至流通市值约 8%</td><td>交易所融资融券明细（虚构）</td><td class="num">2025-12-31</td></tr>
+          <tr id="e8" data-kind="infer"><td>E8</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>推断</span></td><td>两家营业部三个月内三次在本股及同题材股板块启动初期出现在龙虎榜买方前五，呈短线接力风格</td><td>由三个月龙虎榜记录整理（虚构）</td><td class="num">2025-12-31</td></tr>
+          <tr id="e9" data-kind="fact"><td>E9</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>2026-03 限售股解禁约占流通盘 12%</td><td>公司限售股上市流通公告（虚构）</td><td class="num">2025-12-20</td></tr>
         </tbody>
       </table>
     </div>
