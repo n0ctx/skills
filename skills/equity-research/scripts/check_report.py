@@ -23,6 +23,7 @@ class Scan(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids, self.hrefs, self.external, self.kinds = set(), [], [], []
         self.number_inputs, self.bad_ranges, self.dup_ids = 0, [], set()
+        self.visuals = set()
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -35,7 +36,7 @@ class Scan(HTMLParser):
             self.hrefs.append(href[1:])
         if tag == "script" and a.get("src"):
             self.external.append(f"<script src={a['src']}>")
-        if tag == "link" and href:
+        if tag == "link" and href and not href.startswith(("data:", "#")):
             self.external.append(f"<link href={href}>")
         for attr in ("src", "href", "xlink:href", "poster", "data"):
             val = a.get(attr) or ""
@@ -45,6 +46,15 @@ class Scan(HTMLParser):
             self.external.append(f"<{tag} style=...url(remote)>")
         if tag == "tr" and "data-kind" in a:
             self.kinds.append((a.get("id") or "?", a["data-kind"]))
+        chart = a.get("data-chart")
+        if chart:  # the payoff axis and sensitivity table belong to the scenario simulator
+            self.visuals.add("scenario" if chart in ("payoff", "sensitivity") else chart)
+        classes = (a.get("class") or "").split()
+        for c in ("chain", "tree", "timeline"):
+            if c in classes:
+                self.visuals.add(c)
+        if a.get("data-module") in ("scenario", "valuation"):
+            self.visuals.add(a["data-module"])
         kind = (a.get("type") or "").lower()
         if tag == "input" and kind == "number":
             self.number_inputs += 1
@@ -100,6 +110,9 @@ def main(path):
         errors.append(f"id 重复：{dup}")
     for name in scan.bad_ranges:
         errors.append(f"滑块 {name} 的 value 不在 min–max 范围内，或数值无效。")
+    plain = re.sub(r"\s+", "", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", body, flags=re.S))
+    if len(plain) > 1500 and len(scan.visuals) < 3:
+        warnings.append(f"只有 {len(scan.visuals)} 种可视化（{', '.join(sorted(scan.visuals)) or '无'}）：实质性研究通常至少用三种，见 report-design.md 的组件表。")
     if scan.number_inputs:
         warnings.append(f"有 {scan.number_inputs} 个数字输入框：交互参数应使用滑块 input type=\"range\"。")
     text = re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", body, flags=re.S)

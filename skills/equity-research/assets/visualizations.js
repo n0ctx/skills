@@ -231,6 +231,229 @@
     if ('ResizeObserver' in window) { let w = 0; new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width); if (n !== w) { w = n; draw(); } }).observe(host); }
   }
 
+  /* Redraw a chart whenever its host changes width. */
+  function onResize(host, draw) {
+    draw();
+    if ('ResizeObserver' in window) {
+      let w = Math.round(host.clientWidth);
+      new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width); if (n !== w) { w = n; draw(); } }).observe(host);
+    }
+  }
+  const num = (el, name) => parseFloat(el.dataset[name]);
+  const label = tr => tr.cells[0].textContent.trim();
+  const unitOf = root => root.querySelector('[data-unit]')?.dataset.unit || '';
+  const signed = (n, d = 2) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d);
+  // Rough rendered width: CJK and full-width glyphs ≈ 1em, others ≈ 0.58em.
+  const textW = (t, px = 12.5) => [...String(t)].reduce((w, ch) => w + (/[\u2E80-\uFFEF]/.test(ch) ? px : px * 0.58), 0);
+  // Shorten a label to fit max px; the full text stays in a <title> for hover and screen readers.
+  function fitText(el, text, max, px = 12.5) {
+    let t = text;
+    if (textW(t, px) > max) { while (t.length > 1 && textW(t + '…', px) > max) t = t.slice(0, -1); t += '…'; }
+    el.textContent = t;
+    if (t !== text) el.append(svg('title', {}, text));
+    return el;
+  }
+
+  /* Waterfall: value bridge from a starting total through signed steps to an end total.
+     Rows: tr[data-value]; data-role="total" marks an absolute bar (start, subtotal, end).
+     A total that differs from the running sum is flagged under the chart. */
+  function bindWaterfall(root) {
+    const host = root.querySelector('[data-chart="waterfall"]');
+    const rows = [...root.querySelectorAll('tbody tr[data-value]')].map(tr => ({
+      label: label(tr), v: num(tr, 'value'), total: tr.dataset.role === 'total' })).filter(r => Number.isFinite(r.v));
+    if (!host || rows.length < 2) return;
+    const unit = unitOf(root);
+    let run = 0, mismatch = null;
+    const bars = rows.map((r, i) => {
+      if (r.total && i > 0 && Math.abs(r.v - run) > 0.005 * Math.max(Math.abs(r.v), Math.abs(run), 1e-9)) mismatch = { label: r.label, gap: r.v - run };
+      const a = r.total ? 0 : run, b = r.total ? r.v : run + r.v; run = b; return { ...r, a, b };
+    });
+    onResize(host, () => {
+      host.replaceChildren();
+      const W = Math.max(300, Math.round(host.clientWidth || 640)), rowH = 34, top = 6;
+      const labW = Math.min(Math.max(...bars.map(b => textW(b.label))) + 10, W * 0.42);
+      const valTxt = b => b.total ? signed(b.v).replace(/^\+/, '') : signed(b.v);
+      const R = Math.max(...bars.map(b => textW(valTxt(b)))) + 12;
+      const H = top + bars.length * rowH + 4;
+      const vals = bars.flatMap(b => [b.a, b.b, 0]), lo = Math.min(...vals), hi = Math.max(...vals);
+      const x = n => labW + (W - labW - R) * (n - lo) / ((hi - lo) || 1);
+      const s = svg('svg', { class: 'wf', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+        'aria-label': bars.map(b => `${b.label} ${valTxt(b)}${unit}`).join('；') });
+      s.append(svg('line', { class: 'zero', x1: x(0), x2: x(0), y1: 0, y2: H }));
+      bars.forEach((b, i) => {
+        const y = top + i * rowH, x1 = x(Math.min(b.a, b.b)), x2 = x(Math.max(b.a, b.b));
+        const cls = b.total ? 'total' : b.v >= 0 ? 'pos' : 'neg';
+        s.append(fitText(svg('text', { class: 'lbl', x: 0, y: y + 21 }), b.label, labW - 10));
+        s.append(svg('rect', { class: cls, x: x1, y: y + 7, width: Math.max(1.5, x2 - x1), height: rowH - 14 }));
+        if (i < bars.length - 1) s.append(svg('line', { class: 'link', x1: x(b.b), x2: x(b.b), y1: y + rowH - 7, y2: y + rowH + 7 }));
+        s.append(svg('text', { class: `val num ${cls}`, x: x2 + 6, y: y + 21 }, valTxt(b)));
+      });
+      host.append(s);
+      if (mismatch) {
+        const p = document.createElement('p');
+        p.className = 'error';
+        p.textContent = `数据不平：“${mismatch.label}”与前面各项之和相差 ${signed(mismatch.gap)}${unit}，请核对表格。`;
+        host.append(p);
+      }
+    });
+  }
+
+  /* Scenario ranges on one price axis, with the current price as a reference line.
+     Host: [data-chart="ranges"][data-now]; rows: tr[data-low][data-high], optional data-tone="down|base|up". */
+  function bindRanges(root) {
+    const host = root.querySelector('[data-chart="ranges"]');
+    const now = host ? num(host, 'now') : NaN;
+    const rows = [...root.querySelectorAll('tbody tr[data-low][data-high]')].map(tr => {
+      const a = num(tr, 'low'), b = num(tr, 'high');
+      return { label: label(tr), lo: Math.min(a, b), hi: Math.max(a, b), tone: tr.dataset.tone || 'base' };
+    }).filter(r => Number.isFinite(r.lo) && Number.isFinite(r.hi));
+    if (!host || !rows.length || !Number.isFinite(now)) return;
+    onResize(host, () => {
+      host.replaceChildren();
+      const W = Math.max(300, Math.round(host.clientWidth || 640)), rowH = 50, top = 30, L = 8, R = 8, H = top + rows.length * rowH + 8;
+      const vals = rows.flatMap(r => [r.lo, r.hi]).concat(now), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 1;
+      const x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
+      const s = svg('svg', { class: 'ranges', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+        'aria-label': `现价 ${fmt(now)}；` + rows.map(r => `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}`).join('；') });
+      s.append(svg('line', { class: 'now', x1: x(now), x2: x(now), y1: 16, y2: H }));
+      s.append(svg('text', { class: 'now-t', x: x(now), y: 12, 'text-anchor': 'middle' }, `现价 ${fmt(now)}`));
+      rows.forEach((r, i) => {
+        const y = top + i * rowH, a = x(r.lo), b = x(r.hi), ret = 100 * ((r.lo + r.hi) / 2 / now - 1);
+        const text = `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}（${pct(ret, 0)}）`, tw = textW(text);
+        s.append(svg('rect', { class: `band ${r.tone}`, x: a, y: y + 24, width: Math.max(3, b - a), height: 12, rx: 2 }));
+        // Beside the band when it fits, otherwise on its own line above, kept inside the chart.
+        const t = b + 8 + tw <= W - R ? { x: b + 8, y: y + 34, a: 'start' }
+          : a - 8 - tw >= L ? { x: a - 8, y: y + 34, a: 'end' }
+          : { x: Math.min(Math.max(L, a), W - R - tw), y: y + 17, a: 'start' };
+        s.append(fitText(svg('text', { class: 'lbl', x: t.x, y: t.y, 'text-anchor': t.a }), text, W - L - R));
+      });
+      host.append(s);
+    });
+  }
+
+  /* Participant pressure: diverging bars, selling pressure left of zero, buying right.
+     Rows: tr[data-pressure] signed; scores are the researcher's judgment on a fixed −3..+3 scale,
+     shown side by side and deliberately not summed. */
+  function bindPlayers(root) {
+    const host = root.querySelector('[data-chart="players"]');
+    const rows = [...root.querySelectorAll('tbody tr[data-pressure]')].map(tr => ({ label: label(tr), v: num(tr, 'pressure') })).filter(r => Number.isFinite(r.v));
+    if (!host || !rows.length) return;
+    const unit = unitOf(root);
+    onResize(host, () => {
+      host.replaceChildren();
+      const W = Math.max(300, Math.round(host.clientWidth || 640)), rowH = 32, top = 24, H = top + rows.length * rowH + 4;
+      const labW = Math.min(Math.max(...rows.map(r => textW(r.label))) + 10, W * 0.36);
+      const m = Math.max(3, ...rows.map(r => Math.abs(r.v))), c = labW + (W - labW) / 2, half = (W - labW) / 2 - 40;
+      const x = n => c + half * n / m;
+      const s = svg('svg', { class: 'players', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+        'aria-label': rows.map(r => `${r.label} ${r.v > 0 ? '买盘' : r.v < 0 ? '卖压' : '中性'} ${trim(Math.abs(r.v))}`).join('；') });
+      s.append(svg('text', { class: 'side', x: c - 8, y: 14, 'text-anchor': 'end' }, '← 卖压'));
+      s.append(svg('text', { class: 'side', x: c + 8, y: 14 }, '买盘 →'));
+      s.append(svg('line', { class: 'zero', x1: c, x2: c, y1: 20, y2: H }));
+      rows.forEach((r, i) => {
+        const y = top + i * rowH, a = x(Math.min(0, r.v)), b = x(Math.max(0, r.v));
+        s.append(fitText(svg('text', { class: 'lbl', x: 0, y: y + 20 }), r.label, labW - 10));
+        s.append(svg('rect', { class: r.v >= 0 ? 'buy' : 'sell', x: a, y: y + 8, width: Math.max(1.5, b - a), height: rowH - 16 }));
+        s.append(svg('text', { class: 'val num', x: r.v >= 0 ? b + 6 : a - 6, y: y + 20, 'text-anchor': r.v >= 0 ? 'start' : 'end' }, signed(r.v, 0) + unit));
+      });
+      host.append(s);
+    });
+  }
+
+  /* Tape: closing prices, turnover bars and the volume-weighted average price since a marked day.
+     Rows: tr[data-date][data-close][data-volume][data-amount] (volume 亿股, amount 亿元);
+     data-from on the first row of the range (whole table if absent); optional data-float (亿股) on the table. */
+  function bindTape(root) {
+    const host = root.querySelector('[data-chart="tape"]');
+    const table = root.querySelector('table');
+    const rows = [...root.querySelectorAll('tbody tr[data-close]')].map(tr => ({
+      d: tr.dataset.date || label(tr), c: num(tr, 'close'), vol: num(tr, 'volume'), amt: num(tr, 'amount'), from: tr.hasAttribute('data-from') }))
+      .filter(r => Number.isFinite(r.c));
+    if (!host || rows.length < 2) return;
+    const start = Math.max(0, rows.findIndex(r => r.from));
+    const seg = rows.slice(start).filter(r => r.vol > 0 && r.amt > 0);
+    const volSum = seg.reduce((t, r) => t + r.vol, 0);
+    const vwap = volSum > 0 ? seg.reduce((t, r) => t + r.amt, 0) / volSum : NaN;
+    const float = table ? parseFloat(table.dataset.float) : NaN;
+    const turn = float > 0 && volSum > 0 ? 100 * volSum / float : NaN;
+    const last = rows[rows.length - 1].c;
+    const out = (k, t) => root.querySelectorAll(`[data-out="${k}"]`).forEach(el => { el.textContent = t; });
+    out('vwap', Number.isFinite(vwap) ? fmt(vwap) + ' 元' : '—');
+    out('vwap-gap', Number.isFinite(vwap) ? pct(100 * (last / vwap - 1)) : '—');
+    out('turnover', Number.isFinite(turn) ? fmt(turn, 0) + '%' : '—');
+    onResize(host, () => {
+      host.replaceChildren();
+      const W = Math.max(300, Math.round(host.clientWidth || 640)), H = 230, L = 40, R = 12, pTop = 14, pH = 130, vTop = 166, vH = 44;
+      const ps = rows.map(r => r.c).concat(Number.isFinite(vwap) ? [vwap] : []), lo = Math.min(...ps), hi = Math.max(...ps), pad = (hi - lo) * 0.1 || 1;
+      const step = (W - L - R) / rows.length, x = i => L + step * (i + 0.5);
+      const y = p => pTop + pH * (1 - (p - lo + pad) / (hi - lo + 2 * pad));
+      const vm = Math.max(...rows.map(r => (r.amt > 0 ? r.amt : 0))) || 1;
+      const s = svg('svg', { class: 'tape', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+        'aria-label': `收盘价从 ${fmt(rows[0].c)} 到 ${fmt(last)}` + (Number.isFinite(vwap) ? `；区间成交均价 ${fmt(vwap)}` : '') });
+      [lo, (lo + hi) / 2, hi].forEach(p => {
+        s.append(svg('line', { class: 'grid', x1: L, x2: W - R, y1: y(p), y2: y(p) }));
+        s.append(svg('text', { class: 'tick', x: L - 6, y: y(p) + 4, 'text-anchor': 'end' }, fmt(p)));
+      });
+      if (start > 0) s.append(svg('rect', { class: 'span', x: L + step * start, y: pTop, width: step * (rows.length - start), height: pH }));
+      rows.forEach((r, i) => {
+        if (!(r.amt > 0)) return;
+        const h = vH * r.amt / vm, dir = i === 0 ? 'flat' : r.c >= rows[i - 1].c ? 'up' : 'down';
+        s.append(svg('rect', { class: `vol ${dir}`, x: x(i) - step * 0.35, y: vTop + vH - h, width: step * 0.7, height: h }));
+      });
+      s.append(svg('path', { class: 'px', d: rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)} ${y(r.c)}`).join(' ') }));
+      if (Number.isFinite(vwap)) {
+        s.append(svg('line', { class: 'vwap', x1: L + step * start, x2: W - R, y1: y(vwap), y2: y(vwap) }));
+        s.append(svg('text', { class: 'vwap-t', x: L + step * start + 6, y: y(vwap) + (y(vwap) > pTop + pH - 24 ? -6 : 16) }, `区间成交均价 ${fmt(vwap)}`));
+      }
+      s.append(svg('circle', { class: 'last', cx: x(rows.length - 1), cy: y(last), r: 3.5 }));
+      const minGap = Math.ceil(56 / step); // keep date ticks from overlapping
+      const ticks = [0, rows.length - 1];
+      if (start - 0 >= minGap && rows.length - 1 - start >= minGap) ticks.splice(1, 0, start);
+      ticks.forEach(i => s.append(svg('text', { class: 'tick', x: x(i), y: H - 4,
+        'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle' }, rows[i].d)));
+      s.append(svg('text', { class: 'tick', x: L - 6, y: vTop + 10, 'text-anchor': 'end' }, '成交额'));
+      host.append(s);
+    });
+  }
+
+  /* Valuation check: normalized profit × target P/E, discounted back by years to realize.
+     Root carries data-price (元) and data-shares (亿股); sliders: profit (亿元), pe, years, rate (%). */
+  function bindValuation(root) {
+    const form = root.querySelector('form');
+    const price = num(root, 'price'), shares = num(root, 'shares');
+    if (!form) return;
+    const set = (k, t) => root.querySelectorAll(`[data-out="${k}"]`).forEach(el => { if (el.textContent !== t) el.textContent = t; });
+    const decimals = el => { const st = parseFloat(el.step); return !(st > 0) || st >= 1 ? 0 : st >= 0.1 ? 1 : 2; };
+    const update = () => {
+      root.querySelectorAll('output[data-show]').forEach(o => {
+        const el = form.elements[o.dataset.show]; if (!el) return;
+        const t = fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '');
+        o.textContent = t; el.setAttribute('aria-valuetext', t);
+      });
+      const g = k => form.elements[k]?.valueAsNumber;
+      const profit = g('profit'), pe = g('pe'), years = g('years') ?? 0, rate = (g('rate') ?? 0) / 100;
+      const ok = price > 0 && shares > 0 && [profit, pe, years, rate].every(Number.isFinite) && pe > 0 && rate > -1;
+      root.toggleAttribute('data-invalid', !ok);
+      if (!ok) { // never leave numbers from a previous valid state on screen
+        ['value', 'upside', 'need'].forEach(k => set(k, '—'));
+        set('verdict', price > 0 && shares > 0 ? '参数无效，请调整滑块。' : '模块缺少 data-price 或 data-shares，无法计算。');
+        return;
+      }
+      const disc = Math.pow(1 + rate, years);
+      const value = profit * pe / shares / disc, gap = 100 * (value / price - 1);
+      const need = price * shares * disc / pe; // profit the current price requires at this P/E
+      set('value', fmt(value) + ' 元'); set('upside', pct(gap)); set('need', fmt(need, 1) + ' 亿元');
+      root.querySelectorAll('[data-out="upside"]').forEach(el => { el.className = gap >= 0 ? 'up' : 'down'; });
+      set('verdict', gap >= 0
+        ? `按这些假设，每股值 ${fmt(value)} 元，比现价高 ${fmt(gap, 1)}%。`
+        : `按这些假设，每股只值 ${fmt(value)} 元，比现价低 ${fmt(-gap, 1)}%；现价要求 ${fmt(need, 1)} 亿元的正常化利润。`);
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('reset', () => setTimeout(update));
+    form.addEventListener('submit', e => e.preventDefault());
+    update();
+  }
+
   /* Copy header text onto cells so phone CSS can stack rows as labelled blocks. */
   function labelTable(table) {
     const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
@@ -258,6 +481,11 @@
     run('table.stack', labelTable);
     run('[data-module="scenario"]', bindScenario);
     run('[data-module="gap"]', bindGap);
+    run('[data-module="waterfall"]', bindWaterfall);
+    run('[data-module="ranges"]', bindRanges);
+    run('[data-module="players"]', bindPlayers);
+    run('[data-module="tape"]', bindTape);
+    run('[data-module="valuation"]', bindValuation);
     run('[data-module="evidence"]', bindEvidence);
     run('[data-module="contents"]', bindContents);
     bindPrint();
