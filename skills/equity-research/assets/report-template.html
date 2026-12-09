@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>示例精密 · 等待 · 研究报告（虚构示例）</title>
 <style>
+/* equity-research report template 1.3 — keep these rules; append new ones at the end. */
 /* ── Tokens ──────────────────────────────────────────────
    A 股惯例：红涨绿跌。美股等市场对调 --up / --down 即可。 */
 :root {
@@ -182,18 +183,23 @@ td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 
 /* ── Scenario simulator ── */
 .sim { margin: var(--s6) 0 0; border-top: 2px solid var(--rule-strong); padding-top: var(--s5); }
-.sim .inputs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); }
-.sim label { display: block; font-size: 0.8rem; color: var(--ink-2); }
-.sim label span { display: block; margin-bottom: var(--s1); }
-.sim input { width: 100%; font: 600 1.05rem/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--paper);
-  border: 0; border-bottom: 1px solid var(--ink-2); border-radius: 0; padding: var(--s1) 0 var(--s1); transition: border-color .15s; }
-.sim input:hover { border-bottom-color: var(--ink); }
-.sim input:focus-visible { outline: none; border-bottom: 2px solid var(--blue); padding-bottom: calc(var(--s1) - 1px); }
-.sim input[aria-invalid="true"] { border-bottom-color: var(--up); }
+.sim .ask { font-size: 0.95rem; color: var(--ink-2); margin: 0 0 var(--s5); max-width: 46em; }
+.sim .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s5) var(--s5); }
+.sim .ctl { font-size: 0.8rem; color: var(--ink-2); }
+.sim .ctl label { cursor: pointer; }
+.sim .ctl-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
+.sim .ctl-head output { font: 700 1.15rem/1.3 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sim .ctl-hint { margin: 2px 0 0; color: var(--ink-3); font-size: 0.76rem; line-height: 1.5; }
+.sim input[type="range"] { width: 100%; margin: var(--s1) 0 0; accent-color: var(--blue); cursor: pointer; height: 24px; background: transparent; }
+.sim input[type="range"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.sim input[aria-invalid="true"] { accent-color: var(--up); }
+.sim .ends { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.sim .book { margin: var(--s3) 0 0; font-size: 0.92rem; color: var(--ink-2); }
+.sim details { margin-top: var(--s5); }
 .sim .verdict { font-family: var(--serif); font-weight: 700; font-size: 1.16rem; line-height: 1.6; margin: var(--s5) 0 var(--s2); }
 .sim[data-meets="true"] .verdict { color: var(--blue); }
 .sim .error { min-height: 1.6em; color: var(--up); font-size: 0.9rem; margin: var(--s2) 0 0; }
-.sim[data-invalid] .results, .sim[data-invalid] .verdict, .sim[data-invalid] figure, .sim[data-invalid] .sens { opacity: .32; }
+.sim[data-invalid] .results, .sim[data-invalid] .verdict, .sim[data-invalid] figure, .sim[data-invalid] .sens, .sim[data-invalid] .book { opacity: .32; }
 .results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--s4) 0 0; border-top: 1px solid var(--rule); }
 .results > div { padding: var(--s3) var(--s3) var(--s3) 0; border-bottom: 1px solid var(--rule); }
 .results dt { font-size: 0.78rem; color: var(--ink-3); }
@@ -238,7 +244,6 @@ button:active { background: var(--rule); }
 .sens td.fail { color: var(--ink-3); }
 .sens td.base { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (max-width: 760px) {
-  .sim .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -452,13 +457,14 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>上行价、下行价均为假设，见计算说明。盈亏平衡概率不是对胜率的预测。</p></aside>
     </div>
     <div class="sim" data-module="scenario">
+      <p class="ask">拖动滑块，看在什么价格、什么情景假设下“等待”会变成“买入”。蓝色区间是满足盈亏比要求的买入价。</p>
       <form>
         <div class="inputs">
-          <label><span>当前价（元）</span><input name="price" type="number" inputmode="decimal" value="10" step="0.01" min="0.01" required></label>
-          <label><span>上行价（元）</span><input name="up" type="number" inputmode="decimal" value="14" step="0.01" min="0" required></label>
-          <label><span>下行价（元）</span><input name="down" type="number" inputmode="decimal" value="7" step="0.01" min="0" required></label>
-          <label><span>要求盈亏比</span><input name="ratio" type="number" inputmode="decimal" value="2" step="0.1" min="0.1" required></label>
-          <label><span>压力测试仓位（%）</span><input name="weight" type="number" inputmode="decimal" value="5" step="0.5" min="0" max="100" required></label>
+          <div class="ctl"><div class="ctl-head"><label for="sim-price">买入价</label><output for="sim-price" data-show="price" data-unit="元" aria-live="off"></output></div><input id="sim-price" name="price" type="range" min="7.5" max="13" step="0.01" value="10" aria-describedby="sim-price-hint"><div class="ends" aria-hidden="true"><span>7.5</span><span>13</span></div><p class="ctl-hint" id="sim-price-hint">默认是现价；拖到你考虑的成交价</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-up">上行情景价</label><output for="sim-up" data-show="up" data-unit="元" aria-live="off"></output></div><input id="sim-up" name="up" type="range" min="13.5" max="20" step="0.1" value="14" aria-describedby="sim-up-hint"><div class="ends" aria-hidden="true"><span>13.5</span><span>20</span></div><p class="ctl-hint" id="sim-up-hint">供给受限、单位利润持平时的合理价</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-down">下行情景价</label><output for="sim-down" data-show="down" data-unit="元" aria-live="off"></output></div><input id="sim-down" name="down" type="range" min="3" max="7.4" step="0.1" value="7" aria-describedby="sim-down-hint"><div class="ends" aria-hidden="true"><span>3</span><span>7.4</span></div><p class="ctl-hint" id="sim-down-hint">单位利润下降 8%、估值下修时的价格</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-ratio">要求的盈亏比</label><output for="sim-ratio" data-show="ratio" data-unit="倍" aria-live="off"></output></div><input id="sim-ratio" name="ratio" type="range" min="1" max="4" step="0.1" value="2" aria-describedby="sim-ratio-hint"><div class="ends" aria-hidden="true"><span>1</span><span>4</span></div><p class="ctl-hint" id="sim-ratio-hint">每承担 1 元下行，至少要换来多少上行</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-weight">计划仓位</label><output for="sim-weight" data-show="weight" data-unit="%" aria-live="off"></output></div><input id="sim-weight" name="weight" type="range" min="0" max="20" step="0.5" value="5" aria-describedby="sim-weight-hint"><div class="ends" aria-hidden="true"><span>0</span><span>20</span></div><p class="ctl-hint" id="sim-weight-hint">用于估算对整个组合的影响</p></div>
         </div>
         <p class="error" data-error role="alert"></p>
         <p class="verdict" data-out="verdict" aria-live="polite"></p>
@@ -467,22 +473,21 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
           <div><dt>上行空间</dt><dd class="up" data-out="upside"></dd></div>
           <div><dt>下行空间</dt><dd class="down" data-out="downside"></dd></div>
           <div><dt>盈亏比</dt><dd data-out="rr"></dd></div>
-          <div><dt>两情景盈亏平衡概率</dt><dd data-out="breakeven"></dd></div>
           <div><dt>买入价上限</dt><dd data-out="limit"></dd></div>
-          <div><dt>上限距现价</dt><dd data-out="gap"></dd></div>
-          <div><dt>组合压力损失</dt><dd class="down" data-out="stress"></dd></div>
-          <div><dt>组合上行收益</dt><dd class="up" data-out="gain"></dd></div>
         </dl>
+        <p class="book" data-out="book"></p>
         <div class="sim-actions">
           <button type="reset">恢复基准假设</button>
           <small>买入价上限 = (上行价 + 要求盈亏比 × 下行价) ÷ (1 + 要求盈亏比)。不计费用、时间价值与其他情景。</small>
         </div>
       </form>
-      <div class="sens">
-        <h3>敏感性：盈亏比随上行价、下行价变化（按当前价计算）</h3>
-        <div class="table-scroll"><table data-chart="sensitivity" aria-label="盈亏比敏感性表，行为下行价，列为上行价"></table></div>
-        <p class="fine">着色格满足要求盈亏比；粗框为基准假设。随上方参数实时更新。</p>
-      </div>
+      <details class="sens">
+        <summary>敏感性：盈亏比随上行价、下行价变化</summary>
+        <div>
+          <div class="table-scroll"><table data-chart="sensitivity" aria-label="盈亏比敏感性表，行为下行价，列为上行价"></table></div>
+          <p class="fine">着色格满足要求盈亏比；粗框为当前滑块位置。</p>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -628,9 +633,9 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   function explain(v) {
     const empty = Object.keys(v).find(k => !Number.isFinite(v[k]));
     if (empty) return [empty, '每一项都需要填写数字。'];
-    if (v.price <= 0) return ['price', '当前价必须大于 0。'];
-    if (v.up <= v.price) return ['up', '上行价必须高于当前价，否则没有上行情景。'];
-    if (v.down >= v.price) return ['down', '下行价必须低于当前价，否则没有下行情景。'];
+    if (v.price <= 0) return ['price', '买入价必须大于 0。'];
+    if (v.up <= v.price) return ['up', '上行情景价必须高于买入价，否则没有上行空间。'];
+    if (v.down >= v.price) return ['down', '下行情景价必须低于买入价，否则没有下行风险。'];
     if (v.down < 0) return ['down', '下行价不能为负。'];
     if (v.ratio <= 0) return ['ratio', '要求盈亏比必须大于 0。'];
     return ['weight', '仓位需在 0–100% 之间。'];
@@ -643,7 +648,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const pad = (hi - lo) * 0.08;
     const x = n => L + (W - L - R) * (n - (lo - pad)) / (hi - lo + 2 * pad);
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，现价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
+      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，买入价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
     root.append(
       svg('rect', { class: 'zone', x: x(v.down), y: axisY - 26, width: Math.max(0, x(r.limit) - x(v.down)), height: 26 }),
       svg('line', { class: 'axis', x1: L, x2: W - R, y1: axisY, y2: axisY }),
@@ -669,7 +674,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       mark(v.down, 'down', '下行', 'bottom'),
       mark(v.up, 'up', '上行', 'bottom'),
       mark(r.limit, 'limit', '买入上限', near && v.price < r.limit ? 'bottom' : 'top'),
-      mark(v.price, 'now', '现价', near && v.price >= r.limit ? 'bottom' : 'top'),
+      mark(v.price, 'now', '买入价', near && v.price >= r.limit ? 'bottom' : 'top'),
     );
     host.append(root);
   }
@@ -693,12 +698,20 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const out = k => root.querySelectorAll(`[data-out="${k}"]`);
     const write = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
     const set = (k, text) => out(k).forEach(el => write(el, text));
-    const OUTS = ['upside', 'downside', 'rr', 'breakeven', 'limit', 'gap', 'stress', 'gain', 'verdict'];
+    const OUTS = ['upside', 'downside', 'rr', 'breakeven', 'limit', 'gap', 'stress', 'gain', 'book', 'verdict'];
+    const decimals = el => { const st = parseFloat(el.step); return !(st > 0) || st >= 1 ? 0 : st >= 0.1 ? 1 : 2; };
+    const showValues = () => root.querySelectorAll('output[data-show]').forEach(o => {
+      const el = form.elements[o.dataset.show]; if (!el) return;
+      const text = Number.isFinite(el.valueAsNumber) ? fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '') : '—';
+      write(o, text);
+      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "10.00 元", not "10".
+    });
     const err = root.querySelector('[data-error]');
     if (err) { err.id ||= 'scenario-error'; keys.forEach(k => form.elements[k].setAttribute('aria-describedby', err.id)); }
     const payoff = root.querySelector('[data-chart="payoff"]');
     const sens = root.querySelector('[data-chart="sensitivity"]');
     const update = () => {
+      showValues();
       const v = { weight: 0, ...Object.fromEntries(keys.map(k => [k, form.elements[k].valueAsNumber])) }; // weight input is optional
       const r = scenario(v);
       const [bad, msg] = r ? [null, ''] : explain(v);
@@ -706,7 +719,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       keys.forEach(k => form.elements[k].setAttribute('aria-invalid', String(k === bad)));
       write(err, msg);
       if (!r) { // never leave results from the previous valid input on screen
-        OUTS.forEach(k => set(k, k === 'verdict' ? '' : '—'));
+        OUTS.forEach(k => set(k, k === 'verdict' || k === 'book' ? '' : '—'));
         delete root.dataset.meets;
         payoff?.replaceChildren(); sens?.replaceChildren();
         return;
@@ -715,9 +728,10 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       set('rr', fmt(r.rr) + ' : 1'); set('breakeven', fmt(r.breakeven, 1) + '%');
       set('limit', fmt(r.limit)); set('gap', pct(r.gap));
       set('stress', pct(r.stress, 2)); set('gain', pct(r.gain, 2));
+      set('book', v.weight > 0 ? `按 ${trim(v.weight)}% 仓位：下行情景组合损失 ${pct(r.stress, 2)}，上行情景组合收益 ${pct(r.gain, 2)}。` : '');
       set('verdict', r.meets
-        ? `现价 ${fmt(v.price)} 不高于买入上限 ${fmt(r.limit)}：满足 ${trim(v.ratio)} : 1 的建仓条件。`
-        : `现价 ${fmt(v.price)} 高于买入上限 ${fmt(r.limit)}：盈亏比只有 ${fmt(r.rr)} : 1，不满足建仓条件。`);
+        ? `在 ${fmt(v.price)} 元买入，盈亏比 ${fmt(r.rr)} : 1，达到 ${trim(v.ratio)} : 1 的要求，可以建仓。`
+        : `在 ${fmt(v.price)} 元买入，盈亏比只有 ${fmt(r.rr)} : 1，不到 ${trim(v.ratio)} : 1；价格回到 ${fmt(r.limit)} 元以下才划算。`);
       root.dataset.meets = r.meets;
       if (payoff) drawPayoff(payoff, v, r);
       if (sens) drawSensitivity(sens, v);

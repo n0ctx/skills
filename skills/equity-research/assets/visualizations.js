@@ -37,9 +37,9 @@
   function explain(v) {
     const empty = Object.keys(v).find(k => !Number.isFinite(v[k]));
     if (empty) return [empty, '每一项都需要填写数字。'];
-    if (v.price <= 0) return ['price', '当前价必须大于 0。'];
-    if (v.up <= v.price) return ['up', '上行价必须高于当前价，否则没有上行情景。'];
-    if (v.down >= v.price) return ['down', '下行价必须低于当前价，否则没有下行情景。'];
+    if (v.price <= 0) return ['price', '买入价必须大于 0。'];
+    if (v.up <= v.price) return ['up', '上行情景价必须高于买入价，否则没有上行空间。'];
+    if (v.down >= v.price) return ['down', '下行情景价必须低于买入价，否则没有下行风险。'];
     if (v.down < 0) return ['down', '下行价不能为负。'];
     if (v.ratio <= 0) return ['ratio', '要求盈亏比必须大于 0。'];
     return ['weight', '仓位需在 0–100% 之间。'];
@@ -52,7 +52,7 @@
     const pad = (hi - lo) * 0.08;
     const x = n => L + (W - L - R) * (n - (lo - pad)) / (hi - lo + 2 * pad);
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，现价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
+      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，买入价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
     root.append(
       svg('rect', { class: 'zone', x: x(v.down), y: axisY - 26, width: Math.max(0, x(r.limit) - x(v.down)), height: 26 }),
       svg('line', { class: 'axis', x1: L, x2: W - R, y1: axisY, y2: axisY }),
@@ -78,7 +78,7 @@
       mark(v.down, 'down', '下行', 'bottom'),
       mark(v.up, 'up', '上行', 'bottom'),
       mark(r.limit, 'limit', '买入上限', near && v.price < r.limit ? 'bottom' : 'top'),
-      mark(v.price, 'now', '现价', near && v.price >= r.limit ? 'bottom' : 'top'),
+      mark(v.price, 'now', '买入价', near && v.price >= r.limit ? 'bottom' : 'top'),
     );
     host.append(root);
   }
@@ -102,12 +102,20 @@
     const out = k => root.querySelectorAll(`[data-out="${k}"]`);
     const write = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
     const set = (k, text) => out(k).forEach(el => write(el, text));
-    const OUTS = ['upside', 'downside', 'rr', 'breakeven', 'limit', 'gap', 'stress', 'gain', 'verdict'];
+    const OUTS = ['upside', 'downside', 'rr', 'breakeven', 'limit', 'gap', 'stress', 'gain', 'book', 'verdict'];
+    const decimals = el => { const st = parseFloat(el.step); return !(st > 0) || st >= 1 ? 0 : st >= 0.1 ? 1 : 2; };
+    const showValues = () => root.querySelectorAll('output[data-show]').forEach(o => {
+      const el = form.elements[o.dataset.show]; if (!el) return;
+      const text = Number.isFinite(el.valueAsNumber) ? fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '') : '—';
+      write(o, text);
+      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "10.00 元", not "10".
+    });
     const err = root.querySelector('[data-error]');
     if (err) { err.id ||= 'scenario-error'; keys.forEach(k => form.elements[k].setAttribute('aria-describedby', err.id)); }
     const payoff = root.querySelector('[data-chart="payoff"]');
     const sens = root.querySelector('[data-chart="sensitivity"]');
     const update = () => {
+      showValues();
       const v = { weight: 0, ...Object.fromEntries(keys.map(k => [k, form.elements[k].valueAsNumber])) }; // weight input is optional
       const r = scenario(v);
       const [bad, msg] = r ? [null, ''] : explain(v);
@@ -115,7 +123,7 @@
       keys.forEach(k => form.elements[k].setAttribute('aria-invalid', String(k === bad)));
       write(err, msg);
       if (!r) { // never leave results from the previous valid input on screen
-        OUTS.forEach(k => set(k, k === 'verdict' ? '' : '—'));
+        OUTS.forEach(k => set(k, k === 'verdict' || k === 'book' ? '' : '—'));
         delete root.dataset.meets;
         payoff?.replaceChildren(); sens?.replaceChildren();
         return;
@@ -124,9 +132,10 @@
       set('rr', fmt(r.rr) + ' : 1'); set('breakeven', fmt(r.breakeven, 1) + '%');
       set('limit', fmt(r.limit)); set('gap', pct(r.gap));
       set('stress', pct(r.stress, 2)); set('gain', pct(r.gain, 2));
+      set('book', v.weight > 0 ? `按 ${trim(v.weight)}% 仓位：下行情景组合损失 ${pct(r.stress, 2)}，上行情景组合收益 ${pct(r.gain, 2)}。` : '');
       set('verdict', r.meets
-        ? `现价 ${fmt(v.price)} 不高于买入上限 ${fmt(r.limit)}：满足 ${trim(v.ratio)} : 1 的建仓条件。`
-        : `现价 ${fmt(v.price)} 高于买入上限 ${fmt(r.limit)}：盈亏比只有 ${fmt(r.rr)} : 1，不满足建仓条件。`);
+        ? `在 ${fmt(v.price)} 元买入，盈亏比 ${fmt(r.rr)} : 1，达到 ${trim(v.ratio)} : 1 的要求，可以建仓。`
+        : `在 ${fmt(v.price)} 元买入，盈亏比只有 ${fmt(r.rr)} : 1，不到 ${trim(v.ratio)} : 1；价格回到 ${fmt(r.limit)} 元以下才划算。`);
       root.dataset.meets = r.meets;
       if (payoff) drawPayoff(payoff, v, r);
       if (sens) drawSensitivity(sens, v);
