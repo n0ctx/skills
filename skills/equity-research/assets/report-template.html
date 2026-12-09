@@ -1,14 +1,828 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>研究报告模板</title><style>
-:root{color-scheme:light dark;--bg:#f5f6f8;--paper:#fff;--ink:#18232e;--muted:#566575;--line:#dce2e8;--accent:#235e78} @media(prefers-color-scheme:dark){:root{--bg:#111820;--paper:#19232d;--ink:#e5edf5;--muted:#aab8c6;--line:#354554;--accent:#8bc5de}} *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:24px 18px 60px}header,section,details{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;margin:16px 0}h1,h2,h3{line-height:1.3;margin:0 0 16px}h1{font-size:2rem}h2{font-size:1.3rem}p{margin:10px 0}.muted,small{color:var(--muted)}.metrics,.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}.metric{border-top:2px solid var(--accent);padding:10px 0}.metric strong{display:block;font-size:1.3rem}label{display:block}input,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}button{width:auto;cursor:pointer}output{display:block;margin:16px 0;font-weight:600}a{color:var(--accent);overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}.scroll{overflow:auto}svg{width:100%;height:auto} @media(max-width:480px){header,section,details{padding:16px}h1{font-size:1.6rem}}
-</style></head><body><main><header><small>虚构示例 · 非真实投资建议 · 2026-01-01</small><h1>示例公司：等待更好的价格</h1><p>示范：需求增长并不意味着股东利润同步增长；当前价格下，下行风险尚未获得充分补偿。</p><div class="metrics"><div class="metric">主要行动<strong>等待</strong></div><div class="metric">参考仓位<strong>0%</strong></div><div class="metric">观察周期<strong>6个月</strong></div></div><p>关键风险：竞争导致单位利润下降。若订单兑现且单位利润稳定，重新评估。</p></header><section><h2>现实机制与预期差</h2><p>以下为虚构假设：市场需求增加，但新增供应可能压低价格。应核实客户订单、竞争者产能与单位利润，而不是只看收入增长。</p><svg viewBox="0 0 320 130" role="img" aria-label="需求增长与供应增长共同影响单位利润"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="140" height="35" rx="6"/><rect x="175" y="10" width="140" height="35" rx="6"/><path d="M75 45 L160 85 M245 45 L160 85"/><rect x="90" y="85" width="140" height="35" rx="6"/></g><g fill="currentColor" font-size="12" text-anchor="middle"><text x="75" y="32">需求增长</text><text x="245" y="32">供应增长</text><text x="160" y="107">单位利润变化</text></g></svg></section><section id="scenario"><h2>决策边界模拟</h2><p>虚构参数：当前价10，上行14，下行7。上行40%，下行30%，盈亏比1.33:1；两情景盈亏平衡概率42.9%。</p><form><div class="inputs"><label>当前价<input name="price" type="number" value="10" step="any"></label><label>上行价<input name="up" type="number" value="14" step="any"></label><label>下行价<input name="down" type="number" value="7" step="any"></label><label>仓位 (%)<input name="weight" type="number" value="10" min="0" max="100" step="any"></label></div><output aria-live="polite"></output><button type="reset">恢复基准假设</button></form><p class="muted">不计费用、时间价值及其他情景。盈亏平衡概率不是预测胜率。仓位仅用于压力测试，不是建议仓位。</p></section><section><h2>最强反方与行动条件</h2><p>反方：供应增长可能受技术壁垒限制，需求增量转化为超额利润。若独立订单和单位利润证据支持这一解释，等待策略需要重新评估。</p></section><details><summary>证据与计算说明</summary><p>本模板所有数据均为虚构，无外部来源。正式报告须替换为可追溯证据。盈亏比=(上行价−当前价)/(当前价−下行价)。</p></details><small>研究建议不代替用户最终决策；我不是金融顾问。</small></main><script>
-/* Inline into the report; no dependencies. */
-function scenario(p, up, down, weight) {
-  if (![p,up,down,weight].every(Number.isFinite) || !(p>0 && up>p && down>=0 && down<p && weight>=0 && weight<=100)) return null;
-  return { upside:100*(up/p-1), downside:100*(down/p-1), ratio:(up-p)/(p-down), breakeven:100*(p-down)/(up-down), portfolio:weight*(down/p-1) };
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>示例精密 · 等待 · 研究报告（虚构示例）</title>
+<style>
+/* ── Tokens ──────────────────────────────────────────────
+   A 股惯例：红涨绿跌。美股等市场对调 --up / --down 即可。 */
+:root {
+  --paper: #fbfbf8;
+  --paper-2: #f2f1ec;
+  --ink: #15171a;
+  --ink-2: #4a4f56;
+  --ink-3: #6b7078;
+  --rule: #d8d6cf;
+  --rule-strong: #15171a;
+  --blue: #0b4f8a;
+  --blue-wash: #e3ecf4;
+  --grey-mark: #6f747b;
+  --up: #c0182c;
+  --down: #087443;
+  --sel: #cfe0ef;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --measure: 38em;
+  --gutter: clamp(18px, 4vw, 48px);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
 }
-function bindScenario(root) {
-  const form=root.querySelector('form'), output=root.querySelector('output');
-  const update=()=>{const v=['price','up','down','weight'].map(k=>form.elements[k].valueAsNumber); const r=scenario(...v); output.textContent=r?`上行 ${r.upside.toFixed(1)}%｜下行 ${r.downside.toFixed(1)}%｜盈亏比 ${r.ratio.toFixed(2)}:1｜两情景盈亏平衡概率 ${r.breakeven.toFixed(1)}%｜组合压力损失 ${r.portfolio.toFixed(1)}%`:'请输入有效参数：0 ≤ 下行价 < 当前价 < 上行价，仓位 0–100%。';};
-  form.addEventListener('input',update); form.addEventListener('reset',()=>queueMicrotask(update)); form.addEventListener('submit',e=>e.preventDefault()); update();
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101113;
+    --paper-2: #18191c;
+    --ink: #ebe9e4;
+    --ink-2: #b9bcc1;
+    --ink-3: #9a9ea5;
+    --rule: #303236;
+    --rule-strong: #ebe9e4;
+    --blue: #7fb4e6;
+    --blue-wash: #1b2a3a;
+    --grey-mark: #8b9097;
+    --up: #ff6b70;
+    --down: #3fcf8e;
+    --sel: #24415e;
+  }
 }
-bindScenario(document.getElementById("scenario"));</script></body></html>
+
+/* ── Base ── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.8 var(--sans); font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--sel); color: var(--ink); }
+a { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; color: var(--ink); text-wrap: balance; letter-spacing: 0; }
+h2 { font-size: clamp(1.45rem, 2.4vw, 1.75rem); line-height: 1.35; margin: 0 0 var(--s4); }
+h3 { font-size: 1.12rem; line-height: 1.5; margin: var(--s6) 0 var(--s2); }
+p { margin: 0 0 var(--s4); }
+strong { font-weight: 600; }
+small, .fine { font-size: 0.82rem; line-height: 1.65; color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Layout: reading column + margin notes ── */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
+.sheet { display: grid; grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr); column-gap: var(--s7); }
+.sheet > * { grid-column: 1; }
+.sheet > .wide { grid-column: 1 / -1; }
+.note { grid-column: 2; grid-row: span 3; align-self: start; font-size: 0.82rem; line-height: 1.7; color: var(--ink-2);
+  border-top: 1px solid var(--rule); padding-top: var(--s2); margin-top: 6px; max-width: 22em; }
+.note p { margin: 0 0 var(--s2); }
+@media (max-width: 960px) {
+  .sheet { display: block; }
+  .note { max-width: none; margin: 0 0 var(--s5); padding: var(--s2) 0 0; }
+}
+section.part { padding: var(--s8) 0 var(--s2); border-top: 1px solid var(--rule); }
+section.part:first-of-type { border-top: 0; }
+
+/* ── Running head ── */
+.running { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); align-items: baseline;
+  padding: var(--s4) 0 var(--s3); border-bottom: 1px solid var(--rule); font-size: 0.82rem; color: var(--ink-2); }
+.running b { color: var(--ink); font-weight: 600; letter-spacing: 0.02em; }
+.running .sample { margin-left: auto; color: var(--up); border: 1px solid currentColor; padding: 0 var(--s2); border-radius: 2px; }
+
+/* ── Lede: the decision ── */
+.lede { padding: var(--s7) 0 var(--s6); }
+.lede h1 { font-size: clamp(2.05rem, 4.2vw, 3.3rem); line-height: 1.22; margin: 0 0 var(--s4); max-width: 21em; text-wrap: pretty; }
+.lede h1 .clause { display: inline-block; }
+.lede .deck { font-size: clamp(1.06rem, 1.6vw, 1.22rem); line-height: 1.75; color: var(--ink-2); max-width: 36em; margin: 0 0 var(--s6); }
+.strip { display: grid; grid-template-columns: 0.8fr 1fr 1fr 0.9fr 1.45fr 0.85fr; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--rule); margin: 0; }
+.strip > div { padding: var(--s3) var(--s4) var(--s4); border-left: 1px solid var(--rule); min-width: 0; }
+.strip > div:first-child { border-left: 0; padding-left: 0; }
+.strip dt { font-size: 0.78rem; color: var(--ink-3); margin-bottom: var(--s1); }
+.strip dd { margin: 0; white-space: nowrap; font-family: var(--serif); font-weight: 700; font-size: clamp(1.15rem, 1.8vw, 1.45rem); line-height: 1.3; }
+.strip dd small { display: block; white-space: normal; font-family: var(--sans); font-weight: 400; font-size: 0.78rem; margin-top: 2px; }
+.strip .act dd { color: var(--blue); }
+.risk-line { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s4); margin: var(--s4) 0 0; font-size: 0.95rem; color: var(--ink-2); max-width: 60em; }
+.risk-line dt { font-weight: 600; color: var(--ink); }
+.risk-line dd { margin: 0; }
+@media (max-width: 760px) {
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strip > div { border-left: 0; padding: var(--s3) var(--s3) var(--s3) 0; border-top: 1px solid var(--rule); }
+  .strip > div:nth-child(-n+2) { border-top: 0; }
+  .strip > div:nth-child(even) { border-left: 1px solid var(--rule); padding-left: var(--s3); }
+  .lede { padding: var(--s5) 0 var(--s5); }
+  .lede .deck { margin-bottom: var(--s5); }
+}
+
+/* ── Contents bar ── */
+.contents { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(8px); -webkit-backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--rule); }
+.contents ol { list-style: none; margin: 0 auto; padding: 0 var(--gutter); max-width: 1120px; display: flex; gap: var(--s5);
+  overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 760px) { .contents ol { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); } }
+.contents ol::-webkit-scrollbar { display: none; }
+.contents a { display: block; white-space: nowrap; padding: var(--s3) 0 calc(var(--s3) - 2px); font-size: 0.86rem; color: var(--ink-2);
+  text-decoration: none; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+.contents a:hover { color: var(--ink); }
+.contents a[aria-current] { color: var(--ink); border-bottom-color: var(--blue); }
+
+/* ── Claim marks: ● 事实  ○ 推断  ◆ 判断  □ 假设 ── */
+.mk { display: inline-block; width: 0.62em; height: 0.62em; margin: 0 0.32em 0.08em 0; vertical-align: middle; flex: none; }
+.mk.fact { border-radius: 50%; background: var(--ink); }
+.mk.infer { border-radius: 50%; border: 1.5px solid var(--ink); }
+.mk.judge { background: var(--blue); transform: rotate(45deg) scale(.86); }
+.mk.assume { border: 1.5px solid var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); font-size: 0.8rem; color: var(--ink-3); margin: var(--s5) 0 0; padding: var(--s3) 0 0; list-style: none; border-top: 1px solid var(--rule); max-width: 60em; }
+a.ref { font-size: max(0.74em, 11.5px); vertical-align: 0.42em; line-height: 0; text-decoration: none; padding: 0 1px; white-space: nowrap; }
+a.ref:hover { text-decoration: underline; }
+
+/* ── Figures ── */
+figure { margin: var(--s6) 0; }
+figcaption { font-size: 0.82rem; color: var(--ink-3); margin-top: var(--s2); line-height: 1.6; }
+figcaption b { color: var(--ink-2); font-weight: 600; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+svg text { font-family: var(--sans); fill: var(--ink); font-size: 13px; }
+svg .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.payoff svg { width: 100%; height: auto; }
+.payoff { margin: var(--s4) 0 var(--s2); }
+
+/* causal chain */
+.chain .node rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.chain .node.key rect { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 1.5; }
+.chain .node .sub { fill: var(--ink-3); font-size: 11.5px; }
+.chain .edge { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.chain .edge.neg { stroke-dasharray: 4 3; }
+.chain .sign { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+.chain marker path { fill: var(--ink-2); }
+.chain-v { display: none; max-width: 360px; margin: 0 auto; }
+@media (max-width: 760px) { .chain-h { display: none; } .chain-v { display: block; } }
+
+/* expectation gap dot plot */
+.gapfig { margin-top: 6px; }
+.gapfig svg text { font-size: 12px; }
+.gapfig .lbl { fill: var(--ink-2); }
+.gapfig .track { stroke: var(--rule); stroke-width: 1; }
+.gapfig .zero { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.gapfig .link { stroke: var(--blue); stroke-width: 2; opacity: .45; }
+.gapfig .imp { fill: var(--paper); stroke: var(--grey-mark); stroke-width: 2; }
+.gapfig .our { fill: var(--blue); }
+.gapfig .v-imp { fill: var(--grey-mark); }
+.gapfig .v-our { fill: var(--blue); font-weight: 600; }
+@media (max-width: 960px) { .gapfig { margin: var(--s4) 0 var(--s5); } }
+
+/* ── Tables ── */
+.table-scroll { overflow-x: auto; margin: var(--s5) 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { padding-left: 0; }
+thead th { font-weight: 600; font-size: 0.8rem; color: var(--ink-3); border-bottom: 1px solid var(--rule-strong); white-space: nowrap; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.implied { color: var(--grey-mark); }
+.ours { color: var(--blue); font-weight: 600; }
+.delta { white-space: nowrap; }
+
+/* ── Scenario simulator ── */
+.sim { margin: var(--s6) 0 0; border-top: 2px solid var(--rule-strong); padding-top: var(--s5); }
+.sim .inputs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); }
+.sim label { display: block; font-size: 0.8rem; color: var(--ink-2); }
+.sim label span { display: block; margin-bottom: var(--s1); }
+.sim input { width: 100%; font: 600 1.05rem/1.4 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--paper);
+  border: 0; border-bottom: 1px solid var(--ink-2); border-radius: 0; padding: var(--s1) 0 var(--s1); transition: border-color .15s; }
+.sim input:hover { border-bottom-color: var(--ink); }
+.sim input:focus-visible { outline: none; border-bottom: 2px solid var(--blue); padding-bottom: calc(var(--s1) - 1px); }
+.sim input[aria-invalid="true"] { border-bottom-color: var(--up); }
+.sim .verdict { font-family: var(--serif); font-weight: 700; font-size: 1.16rem; line-height: 1.6; margin: var(--s5) 0 var(--s2); }
+.sim[data-meets="true"] .verdict { color: var(--blue); }
+.sim .error { min-height: 1.6em; color: var(--up); font-size: 0.9rem; margin: var(--s2) 0 0; }
+.sim[data-invalid] .results, .sim[data-invalid] .verdict, .sim[data-invalid] figure, .sim[data-invalid] .sens { opacity: .32; }
+.results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--s4) 0 0; border-top: 1px solid var(--rule); }
+.results > div { padding: var(--s3) var(--s3) var(--s3) 0; border-bottom: 1px solid var(--rule); }
+.results dt { font-size: 0.78rem; color: var(--ink-3); }
+.results dd { margin: 0; font-weight: 600; font-size: 1.08rem; }
+.results .up, .strip .up { color: var(--up); } .results .down, .strip .down { color: var(--down); }
+/* 涨跌除颜色外再配三角，色弱也能分辨 */
+.results .up::before, .results .down::before, .strip .up::before, .strip .down::before {
+  content: ""; display: inline-block; width: 0.56em; height: 0.5em; margin: 0 0.22em 0.1em 0; background: currentColor; }
+.results .up::before, .strip .up::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.results .down::before, .strip .down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sim-actions { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: center; margin-top: var(--s4); }
+button { font: 500 0.88rem/1 var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--ink-2); border-radius: 2px;
+  padding: var(--s2) var(--s4); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+button:hover { border-color: var(--ink); background: var(--paper-2); }
+button:active { background: var(--rule); }
+.payoff .axis { stroke: var(--ink); stroke-width: 1.2; }
+.payoff .zone { fill: var(--blue-wash); }
+.payoff .zone-label { fill: var(--blue); font-size: 12px; }
+.payoff .mark line { stroke-width: 1.2; }
+.payoff .mark.now line { stroke: var(--ink); stroke-width: 2; }
+.payoff .mark.limit line { stroke: var(--blue); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.payoff .mark.limit text { fill: var(--blue); }
+.payoff .mark.up line, .payoff .mark.up text { stroke: var(--up); fill: var(--up); stroke-width: 0; }
+.payoff .mark.up line { stroke-width: 1.2; }
+.payoff .mark.down line, .payoff .mark.down text { stroke: var(--down); fill: var(--down); stroke-width: 0; }
+.payoff .mark.down line { stroke-width: 1.2; }
+.payoff .mark .tri { stroke: none; } .payoff .mark.up .tri { fill: var(--up); } .payoff .mark.down .tri { fill: var(--down); }
+.sens table { font-size: 0.86rem; width: auto; }
+.sens tbody th, .sens thead th:first-child { width: 6.5em; }
+.sens td, .sens thead th:not(:first-child) { min-width: 4.6em; }
+@media (max-width: 760px) {
+  .sens th, .sens td { padding: var(--s1) 6px; }
+  .sens td, .sens thead th:not(:first-child) { min-width: 0; }
+  .sens tbody th, .sens thead th:first-child { width: auto; min-width: 0; }
+  .sens table { width: 100%; font-size: 0.8rem; }
+}
+@media (max-width: 380px) { .sens table { font-size: 0.72rem; table-layout: fixed; } .sens th, .sens td { padding: var(--s1) 4px; } }
+.sens thead th:first-child { text-align: left; font-size: 0.74rem; white-space: normal; min-width: 4.5em; }
+.sens th, .sens td { text-align: right; padding: var(--s1) var(--s3); }
+.sens thead th:first-child, .sens tbody th { color: var(--ink-3); font-weight: 500; }
+.sens td.pass { background: var(--blue-wash); color: var(--blue); font-weight: 600; }
+.sens td.fail { color: var(--ink-3); }
+.sens td.base { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (max-width: 760px) {
+  .sim .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Catalyst timeline ── */
+.timeline { list-style: none; margin: var(--s5) 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--rule-strong); }
+.timeline li { position: relative; padding: var(--s5) var(--s4) 0 0; }
+.timeline li::before { content: ""; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink); }
+.timeline li.done::before { background: var(--ink); }
+.timeline li.now::before { background: var(--blue); border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-wash); }
+.timeline li.now time, .timeline li.now .ev { color: var(--blue); }
+.timeline-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); font-size: 0.8rem; color: var(--ink-3); margin: 0; }
+.timeline time { display: block; font-weight: 600; font-size: 0.9rem; }
+.timeline .ev { display: block; margin: var(--s1) 0; line-height: 1.6; }
+.timeline .so { font-size: 0.82rem; color: var(--ink-2); line-height: 1.6; }
+@media (max-width: 760px) {
+  .timeline { grid-auto-flow: row; grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--rule-strong); margin-left: 5px; }
+  .timeline li { padding: 0 0 var(--s5) var(--s5); }
+  .timeline li::before { top: 7px; left: -6px; }
+}
+
+/* ── Counter-case ── */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s6); margin: var(--s5) 0; border-top: 1px solid var(--rule-strong); }
+.versus > div { padding-top: var(--s4); }
+.versus h3 { margin-top: 0; }
+@media (max-width: 760px) { .versus { grid-template-columns: 1fr; } }
+
+/* ── Evidence ledger ── */
+.filters { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin: var(--s4) 0 0; }
+.filters button { display: inline-flex; align-items: center; border-color: var(--rule); color: var(--ink-2); }
+.filters button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--paper-2); }
+.filters [data-count] { margin-left: auto; font-size: 0.82rem; color: var(--ink-3); }
+tr:target td { background: var(--blue-wash); }
+tr[hidden] { display: none !important; }
+.evidence td:first-child { white-space: nowrap; font-weight: 600; }
+.kind { display: inline-flex; align-items: center; white-space: nowrap; }
+
+/* phones: rows become blocks; labels copied from thead by script */
+@media (max-width: 640px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+  table.stack td { border: 0; padding: 2px 0; text-align: left; white-space: normal; }
+  table.stack td[data-label]:not(:first-child) { position: relative; padding-left: 6.5em; }
+  table.stack td.n { text-align: left; }
+  table.stack td:first-child { font-weight: 600; padding-bottom: var(--s1); }
+  table.stack td[data-label]:not(:first-child)::before { content: attr(data-label); position: absolute; left: 0; top: 0.3em; color: var(--ink-3); font-size: 0.8rem; font-weight: 400; }
+  .table-scroll:has(table.stack) { overflow: visible; }
+}
+
+/* ── Fold & footer ── */
+details { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: var(--s5) 0; }
+summary { cursor: pointer; padding: var(--s3) 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: var(--s4); }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "展开"; font-weight: 400; font-size: 0.82rem; color: var(--blue); }
+details[open] summary::after { content: "收起"; }
+details > div { padding: 0 0 var(--s4); }
+code { font: 0.9em/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--paper-2); padding: 1px 5px; border-radius: 2px; }
+footer { margin: var(--s8) 0 var(--s7); padding-top: var(--s4); border-top: 2px solid var(--rule-strong); font-size: 0.82rem; color: var(--ink-3); }
+footer p { margin: 0 0 var(--s2); max-width: 48em; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media print {
+  :root { --paper: #fff; --paper-2: #f4f4f4; --ink: #000; --ink-2: #333; --ink-3: #555; --rule: #bbb; --rule-strong: #000; --blue: #0b4f8a; --blue-wash: #e8eef5; --up: #c0182c; --down: #087443; }
+  .contents, .sim-actions, .filters { display: none; }
+  details > div { display: block; }
+  section.part { padding-top: var(--s6); break-inside: avoid-page; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<!-- 模板：所有数字、事件、来源均为虚构示例，交付前必须全部替换或删除。
+     模块可整块删除：data-module 的脚本会自动跳过缺失模块。 -->
+<div class="wrap">
+  <header>
+    <div class="running">
+      <b>示例精密 · 000000.XX</b>
+      <span>信息截止 2026-01-01 15:00 UTC+8</span>
+      <span>第 2 版 · 上一版 2025-10-01</span>
+      <span class="sample">虚构示例 · 非真实研究</span>
+    </div>
+    <div class="lede">
+      <h1><span class="clause">等待：</span><span class="clause">现价下行补偿不足，</span><span class="clause">9.33 元以下再建仓</span></h1>
+      <p class="deck">需求增长已被股价计入，但新增供应会压低单位利润。现价 10.00 元的盈亏比只有 1.33 : 1，达不到我们要求的 2 : 1。</p>
+      <dl class="strip">
+        <div class="act"><dt>主要行动</dt><dd>等待<small>不追高，不做空</small></dd></div>
+        <div><dt>价格条件</dt><dd class="num">≤ 9.33<small>元，满足 2 : 1 盈亏比</small></dd></div>
+        <div><dt>参考仓位</dt><dd class="num">0% → 5%<small>触发后分两笔建仓</small></dd></div>
+        <div><dt>主要周期</dt><dd>6 个月<small>至 2026-07 中报</small></dd></div>
+        <div><dt>风险收益</dt><dd class="num"><span class="up">+40%</span>/<span class="down">−30%</span><small>上行 14 元，下行 7 元</small></dd></div>
+        <div><dt>置信程度</dt><dd>中低<small>单位利润证据不足</small></dd></div>
+      </dl>
+      <dl class="risk-line">
+        <dt>主要风险</dt><dd>技术壁垒比我们判断的高，供应增长慢于预期，股价不回落直接上涨。</dd>
+        <dt>改判条件</dt><dd>两个季度订单与单位利润同时稳定，即使价格高于 9.33 元也重新评估。</dd>
+      </dl>
+      <ul class="legend" aria-label="论断标记">
+        <li><span class="mk fact" aria-hidden="true"></span>事实：有可追溯来源</li>
+        <li><span class="mk infer" aria-hidden="true"></span>推断：由事实推出</li>
+        <li><span class="mk judge" aria-hidden="true"></span>判断：研究者的观点</li>
+        <li><span class="mk assume" aria-hidden="true"></span>假设：无法核实，用于计算</li>
+      </ul>
+    </div>
+  </header>
+</div>
+
+<nav class="contents" data-module="contents" aria-label="报告目录">
+  <ol>
+    <li><a href="#mispricing">市场错在哪里</a></li>
+    <li><a href="#mechanism">现实机制</a></li>
+    <li><a href="#boundary">决策边界</a></li>
+    <li><a href="#catalysts">催化剂</a></li>
+    <li><a href="#counter">最强反方</a></li>
+    <li><a href="#evidence">证据台账</a></li>
+    <li><a href="#changes">较上一版</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+  <!-- 模块：预期差。适用于公司研究、持仓复核。图由表格行的 data-implied / data-ours（单位 %）生成，改表即改图。 -->
+  <section class="part sheet" id="mispricing" data-module="gap">
+    <h2>市场错在哪里</h2>
+    <p><span class="mk fact" aria-hidden="true"></span>2025 年行业需求增长 18%<a class="ref" href="#e1">E1</a>，公司收入同步增长<a class="ref" href="#e2">E2</a>。<span class="mk infer" aria-hidden="true"></span>现价对应的估值要求未来三年单位利润基本不变。</p>
+    <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>反推估值采用 10% 折现率、2.5% 永续增长，见文末计算说明。</p></aside>
+    <p><span class="mk judge" aria-hidden="true"></span>我们认为这个前提站不住：三家竞争者公告的新增产能合计相当于现有供给的 35%<a class="ref" href="#e3">E3</a>，单位利润大概率下行。市场看到了需求，没算供给。</p>
+    <figure class="note gapfig">
+      <div data-chart="gap"></div>
+      <figcaption><b>图 1</b> 灰圈为市场隐含，蓝点为我们的判断，单位 %，短竖线为 0。由下表生成。来源：<a href="#e1">E1</a>、<a href="#e3">E3</a>。</figcaption>
+    </figure>
+    <div class="table-scroll wide">
+      <table class="stack">
+        <caption class="vh">市场隐含预期与我们判断的对比</caption>
+        <thead><tr><th scope="col">指标</th><th scope="col" class="n">市场隐含</th><th scope="col" class="n">我们的判断</th><th scope="col" class="n">差异</th><th scope="col">依据</th></tr></thead>
+        <tbody>
+          <tr data-implied="25" data-ours="22"><td>2026 收入增速</td><td class="n implied">25%</td><td class="n ours">22%</td><td class="n delta">−3 pct</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>需求增速放缓</span> <a class="ref" href="#e1">E1</a></td></tr>
+          <tr data-implied="0" data-ours="-8"><td>单位毛利变化</td><td class="n implied">0%</td><td class="n ours">−8%</td><td class="n delta">−8 pct</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>新增供给压价</span> <a class="ref" href="#e3">E3</a></td></tr>
+          <tr data-implied="10" data-ours="35"><td>行业新增供给</td><td class="n implied">+10%</td><td class="n ours">+35%</td><td class="n delta">+25 pct</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>竞争者公告</span> <a class="ref" href="#e3">E3</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 模块：因果链。节点和正负号按本次研究改写。 -->
+  <section class="part sheet" id="mechanism">
+    <h2>现实机制</h2>
+    <p>股东利润 = 销量 × 单位利润。需求增长推高销量，新增供给压低单价，进而压低单位利润；两者谁快，决定利润方向。</p>
+    <figure class="wide">
+      <svg class="chain chain-h" viewBox="0 0 720 210" role="img" aria-label="因果链：需求增长推高销量；竞争者扩产压低产品单价，单价决定单位利润；销量与单位利润共同决定股东利润。">
+        <defs><marker id="arrow-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+        <g class="node"><rect x="1" y="14" width="150" height="56" rx="3"/><text x="76" y="38" text-anchor="middle">需求增长</text><text class="sub" x="76" y="57" text-anchor="middle">+18%（E1）</text></g>
+        <g class="node"><rect x="1" y="138" width="150" height="56" rx="3"/><text x="76" y="162" text-anchor="middle">竞争者扩产</text><text class="sub" x="76" y="181" text-anchor="middle">+35% 供给（E3）</text></g>
+        <g class="node"><rect x="190" y="14" width="150" height="56" rx="3"/><text x="265" y="38" text-anchor="middle">销量</text><text class="sub" x="265" y="57" text-anchor="middle">量增</text></g>
+        <g class="node"><rect x="190" y="138" width="150" height="56" rx="3"/><text x="265" y="162" text-anchor="middle">产品单价</text><text class="sub" x="265" y="181" text-anchor="middle">价跌</text></g>
+        <g class="node key"><rect x="380" y="138" width="150" height="56" rx="3"/><text x="455" y="162" text-anchor="middle">单位利润</text><text class="sub" x="455" y="181" text-anchor="middle">关键变量 −8%</text></g>
+        <g class="node"><rect x="568" y="76" width="150" height="56" rx="3"/><text x="643" y="100" text-anchor="middle">股东利润</text><text class="sub" x="643" y="119" text-anchor="middle">销量 × 单位利润</text></g>
+        <g marker-end="url(#arrow-h)">
+          <path class="edge" d="M151 42 H188"/><path class="edge neg" d="M151 166 H188"/><path class="edge" d="M340 166 H378"/>
+          <path class="edge" d="M340 42 C470 42 520 90 566 98"/><path class="edge" d="M530 166 C552 166 552 120 566 114"/>
+        </g>
+        <text class="sign" x="170" y="34" text-anchor="middle">+</text><text class="sign" x="170" y="158" text-anchor="middle">−</text><text class="sign" x="359" y="158" text-anchor="middle">+</text>
+        <text class="sign" x="480" y="50">+</text><text class="sign" x="556" y="150">+</text>
+      </svg>
+      <svg class="chain chain-v" viewBox="0 0 340 390" role="img" aria-label="因果链：需求增长推高销量；竞争者扩产压低产品单价，单价决定单位利润；销量与单位利润共同决定股东利润。">
+        <defs><marker id="arrow-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+        <g class="node"><rect x="1" y="1" width="158" height="56" rx="3"/><text x="80" y="25" text-anchor="middle">需求增长</text><text class="sub" x="80" y="44" text-anchor="middle">+18%（E1）</text></g>
+        <g class="node"><rect x="181" y="1" width="158" height="56" rx="3"/><text x="260" y="25" text-anchor="middle">竞争者扩产</text><text class="sub" x="260" y="44" text-anchor="middle">+35% 供给（E3）</text></g>
+        <g class="node"><rect x="1" y="105" width="158" height="56" rx="3"/><text x="80" y="129" text-anchor="middle">销量</text><text class="sub" x="80" y="148" text-anchor="middle">量增</text></g>
+        <g class="node"><rect x="181" y="105" width="158" height="56" rx="3"/><text x="260" y="129" text-anchor="middle">产品单价</text><text class="sub" x="260" y="148" text-anchor="middle">价跌</text></g>
+        <g class="node key"><rect x="181" y="209" width="158" height="56" rx="3"/><text x="260" y="233" text-anchor="middle">单位利润</text><text class="sub" x="260" y="252" text-anchor="middle">关键变量 −8%</text></g>
+        <g class="node"><rect x="91" y="321" width="158" height="56" rx="3"/><text x="170" y="345" text-anchor="middle">股东利润</text><text class="sub" x="170" y="364" text-anchor="middle">销量 × 单位利润</text></g>
+        <g marker-end="url(#arrow-v)">
+          <path class="edge" d="M80 57 V103"/><path class="edge neg" d="M260 57 V103"/><path class="edge" d="M260 161 V207"/>
+          <path class="edge" d="M80 161 V280 C80 300 110 312 128 319"/><path class="edge" d="M260 265 V285 C260 302 232 312 214 319"/>
+        </g>
+        <text class="sign" x="90" y="86">+</text><text class="sign" x="270" y="86">−</text><text class="sign" x="270" y="190">+</text>
+        <text class="sign" x="90" y="240">+</text><text class="sign" x="246" y="300">+</text>
+      </svg>
+      <figcaption><b>图 2</b> 股东利润由销量和单位利润共同决定。实线为正向作用，虚线为负向作用。来源：<a href="#e1">E1</a>、<a href="#e3">E3</a>；数字为虚构示例。</figcaption>
+    </figure>
+    <aside class="note"><p>收入增长与利润下降可以同时成立。只看收入会把这只股票当作成长股定价。</p></aside>
+    <p><span class="mk infer" aria-hidden="true"></span>如果新增供给如期投放，单位利润下降 8%，销量至少要增长约 9% 才能保住股东利润。</p>
+  </section>
+
+  <!-- 模块：决策边界模拟。默认值是研究者的基准假设；只重算数学，不重新研究。 -->
+  <section class="part" id="boundary">
+    <div class="sheet">
+      <h2>决策边界</h2>
+      <p>两情景估算：上行 14 元（供给受限、利润稳定），下行 7 元（单位利润下降 8%）。要求盈亏比 2 : 1 时，买入价上限为 9.33 元，现价高于上限，所以等待。</p>
+      <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>上行价、下行价均为假设，见计算说明。盈亏平衡概率不是对胜率的预测。</p></aside>
+    </div>
+    <div class="sim" data-module="scenario">
+      <form>
+        <div class="inputs">
+          <label><span>当前价（元）</span><input name="price" type="number" inputmode="decimal" value="10" step="0.01" min="0.01" required></label>
+          <label><span>上行价（元）</span><input name="up" type="number" inputmode="decimal" value="14" step="0.01" min="0" required></label>
+          <label><span>下行价（元）</span><input name="down" type="number" inputmode="decimal" value="7" step="0.01" min="0" required></label>
+          <label><span>要求盈亏比</span><input name="ratio" type="number" inputmode="decimal" value="2" step="0.1" min="0.1" required></label>
+          <label><span>压力测试仓位（%）</span><input name="weight" type="number" inputmode="decimal" value="5" step="0.5" min="0" max="100" required></label>
+        </div>
+        <p class="error" data-error role="alert"></p>
+        <p class="verdict" data-out="verdict" aria-live="polite"></p>
+        <figure class="payoff" data-chart="payoff" aria-label="价格轴"></figure>
+        <dl class="results">
+          <div><dt>上行空间</dt><dd class="up" data-out="upside"></dd></div>
+          <div><dt>下行空间</dt><dd class="down" data-out="downside"></dd></div>
+          <div><dt>盈亏比</dt><dd data-out="rr"></dd></div>
+          <div><dt>两情景盈亏平衡概率</dt><dd data-out="breakeven"></dd></div>
+          <div><dt>买入价上限</dt><dd data-out="limit"></dd></div>
+          <div><dt>上限距现价</dt><dd data-out="gap"></dd></div>
+          <div><dt>组合压力损失</dt><dd class="down" data-out="stress"></dd></div>
+          <div><dt>组合上行收益</dt><dd class="up" data-out="gain"></dd></div>
+        </dl>
+        <div class="sim-actions">
+          <button type="reset">恢复基准假设</button>
+          <small>买入价上限 = (上行价 + 要求盈亏比 × 下行价) ÷ (1 + 要求盈亏比)。不计费用、时间价值与其他情景。</small>
+        </div>
+      </form>
+      <div class="sens">
+        <h3>敏感性：盈亏比随上行价、下行价变化（按当前价计算）</h3>
+        <div class="table-scroll"><table data-chart="sensitivity" aria-label="盈亏比敏感性表，行为下行价，列为上行价"></table></div>
+        <p class="fine">着色格满足要求盈亏比；粗框为基准假设。随上方参数实时更新。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 模块：催化剂时间线。实心为已发生，空心为待验证。 -->
+  <section class="part sheet" id="catalysts">
+    <h2>催化剂</h2>
+    <p>决定是否改判的是竞争者产能能否按时投产，以及公司单位利润的季度数据。</p>
+    <ol class="timeline wide">
+      <li class="done"><time datetime="2025-11-20">2025-11-20</time><span class="ev">竞争者 A 公告扩产</span><span class="so">新增供给的主要来源<a class="ref" href="#e3">E3</a></span></li>
+      <li class="now"><time datetime="2026-01-01">2026-01-01</time><span class="ev">信息截止（今天）</span><span class="so">之前为已发生，之后为待验证</span></li>
+      <li><time datetime="2026-03">2026-03</time><span class="ev">公司年报</span><span class="so">核实单位利润与订单结构</span></li>
+      <li><time datetime="2026-04">2026-04</time><span class="ev">竞争者 A 产线投产</span><span class="so">若延期，上行情景概率提高</span></li>
+      <li><time datetime="2026-07">2026-07</time><span class="ev">公司中报</span><span class="so">本次研究的主要检验点</span></li>
+    </ol>
+    <p class="timeline-key wide"><span>实心点：已发生</span><span>蓝点：信息截止</span><span>空心点：待验证</span></p>
+  </section>
+
+  <!-- 模块：最强反方与证伪条件。决定性反证不得折叠。 -->
+  <section class="part sheet" id="counter">
+    <h2>最强反方</h2>
+    <div class="versus wide">
+      <div>
+        <h3>反方：供给受技术壁垒限制</h3>
+        <p><span class="mk infer" aria-hidden="true"></span>竞争者此前两次扩产都延期超过一年<a class="ref" href="#e4">E4</a>。如果这次也延期，需求增量会转化为超额利润，股价可能直接涨向 14 元，等待就会踏空。</p>
+      </div>
+      <div>
+        <h3>我们为何仍然等待</h3>
+        <p><span class="mk judge" aria-hidden="true"></span>本次扩产采用成熟设备，延期理由不同<a class="ref" href="#e5">E5</a>。踏空的代价是错过 40% 上行；追高的代价是 30% 下行且盈亏比不足。在 9.33 元以下买入，两种结果都可接受。</p>
+      </div>
+    </div>
+    <h3 id="invalidation">证伪条件与预测</h3>
+    <div class="table-scroll wide">
+      <table class="stack">
+        <thead><tr><th scope="col">观察指标</th><th scope="col">期限</th><th scope="col">我们的预测</th><th scope="col">若相反则</th><th scope="col">结果</th></tr></thead>
+        <tbody>
+          <tr><td>单位毛利</td><td class="num">2026-07</td><td>同比下降 5% 以上</td><td>持平或上升：重新评估，可高于 9.33 元建仓</td><td class="fine">待验证</td></tr>
+          <tr><td>竞争者 A 投产</td><td class="num">2026-04</td><td>按期投产</td><td>延期半年以上：上调上行情景权重</td><td class="fine">待验证</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 模块：证据台账。每条论断就近引用 E 编号；外部文本须转义。 -->
+  <section class="part sheet evidence" id="evidence" data-module="evidence">
+    <h2>证据台账</h2>
+    <p>正文中的 E 编号指向这里。点击编号会高亮对应行。</p>
+    <div class="filters wide" role="group" aria-label="按论断类型筛选">
+      <button type="button" data-filter="all">全部</button>
+      <button type="button" data-filter="fact"><span class="mk fact" aria-hidden="true"></span>事实</button>
+      <button type="button" data-filter="infer"><span class="mk infer" aria-hidden="true"></span>推断</button>
+      <button type="button" data-filter="judge"><span class="mk judge" aria-hidden="true"></span>判断</button>
+      <button type="button" data-filter="assume"><span class="mk assume" aria-hidden="true"></span>假设</button>
+      <span data-count aria-live="polite"></span>
+    </div>
+    <div class="table-scroll wide">
+      <table class="stack">
+        <thead><tr><th scope="col">编号</th><th scope="col">类型</th><th scope="col">内容</th><th scope="col">来源</th><th scope="col">日期</th></tr></thead>
+        <tbody>
+          <tr id="e1" data-kind="fact"><td>E1</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>2025 年行业需求增长 18%</td><td>示例行业协会年度数据（虚构）</td><td class="num">2025-12-15</td></tr>
+          <tr id="e2" data-kind="fact"><td>E2</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>公司前三季度收入同比增长 21%</td><td>示例公司三季报（虚构）</td><td class="num">2025-10-28</td></tr>
+          <tr id="e3" data-kind="fact"><td>E3</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>三家竞争者公告新增产能合计约为现有供给的 35%</td><td>竞争者公告汇总（虚构）</td><td class="num">2025-11-20</td></tr>
+          <tr id="e4" data-kind="infer"><td>E4</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>推断</span></td><td>竞争者历史扩产两次延期，存在执行风险</td><td>由历年公告对比得出（虚构）</td><td class="num">2025-12-01</td></tr>
+          <tr id="e5" data-kind="judge"><td>E5</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>判断</span></td><td>本次扩产采用成熟设备，延期可能性低于历史</td><td>研究者判断</td><td class="num">2026-01-01</td></tr>
+          <tr id="e6" data-kind="assume"><td>E6</td><td><span class="kind"><span class="mk assume" aria-hidden="true"></span>假设</span></td><td>上行价 14 元、下行价 7 元</td><td>两情景估值，见计算说明</td><td class="num">2026-01-01</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 模块：较上一版。首次研究删除本模块。 -->
+  <section class="part sheet" id="changes">
+    <h2>较上一版</h2>
+    <p>上一版（2025-10-01）建议“观察”。三个月后，新增供给从传闻变成公告，结论从观察收紧为有价格条件的等待。</p>
+    <div class="table-scroll wide">
+      <table class="stack">
+        <thead><tr><th scope="col">项目</th><th scope="col">上一版</th><th scope="col">本版</th><th scope="col">原因</th></tr></thead>
+        <tbody>
+          <tr><td>行动</td><td>观察</td><td>等待，≤ 9.33 元建仓</td><td>供给增长已确认<a class="ref" href="#e3">E3</a></td></tr>
+          <tr><td>下行价</td><td class="num">8.00</td><td class="num">7.00</td><td>单位利润下调 8%</td></tr>
+          <tr><td>上一版预测：前三季度收入增速 &gt; 15%</td><td colspan="2">已兑现（21%）</td><td>需求判断正确<a class="ref" href="#e2">E2</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="part sheet" id="method">
+    <details class="wide">
+      <summary>计算说明与数据口径</summary>
+      <div>
+        <p>盈亏比 = (上行价 − 当前价) ÷ (当前价 − 下行价)。两情景盈亏平衡概率 = (当前价 − 下行价) ÷ (上行价 − 下行价)。</p>
+        <p>上行价 14 元：每股收益 0.78 元（单位利润持平）× 18 倍市盈率。下行价 7 元：每股收益降至 0.72 元（单位利润下降 8%）× 9.7 倍，供给过剩时估值同步下修。两者均为假设<a class="ref" href="#e6">E6</a>。</p>
+        <p>反推估值：10% 折现率、2.5% 永续增长，现价隐含单位利润三年不变。所有数据为虚构示例。</p>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    <p>本报告为研究与决策建议，最终决策与执行由你本人负责。我不是金融顾问，不执行交易。</p>
+    <p>信息截止 2026-01-01 15:00 UTC+8。来源链接可联网打开，正文离线可读。</p>
+  </footer>
+</main>
+<script>
+/* equity-research report modules. Inline into report.html; no dependencies.
+   Each binder looks for its own [data-module] root, so deleting a module's
+   HTML never breaks the others. */
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const trim = n => String(+n.toFixed(4)); // 1.25 → "1.25", 2 → "2"
+  const fmt = (n, d = 2) => n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d) + '%';
+  const svg = (tag, attrs = {}, text) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text != null) el.textContent = text;
+    return el;
+  };
+
+  /* Two-scenario math. Returns null for inputs outside the model's domain. */
+  function scenario({ price: p, up, down, ratio: r, weight: w }) {
+    const ok = [p, up, down, r, w].every(Number.isFinite) && p > 0 && down >= 0 && down < p && up > p && r > 0 && w >= 0 && w <= 100;
+    if (!ok) return null;
+    const rr = (up - p) / (p - down);
+    const limit = (up + r * down) / (1 + r);
+    return {
+      upside: 100 * (up / p - 1),
+      downside: 100 * (down / p - 1),
+      rr,
+      breakeven: 100 * (p - down) / (up - down),
+      limit,
+      gap: 100 * (limit / p - 1),
+      stress: w * (down / p - 1),
+      gain: w * (up / p - 1),
+      meets: rr >= r - 1e-9, // tolerate float error exactly at the limit
+    };
+  }
+
+  /* Names the first offending field and how to fix it. */
+  function explain(v) {
+    const empty = Object.keys(v).find(k => !Number.isFinite(v[k]));
+    if (empty) return [empty, '每一项都需要填写数字。'];
+    if (v.price <= 0) return ['price', '当前价必须大于 0。'];
+    if (v.up <= v.price) return ['up', '上行价必须高于当前价，否则没有上行情景。'];
+    if (v.down >= v.price) return ['down', '下行价必须低于当前价，否则没有下行情景。'];
+    if (v.down < 0) return ['down', '下行价不能为负。'];
+    if (v.ratio <= 0) return ['ratio', '要求盈亏比必须大于 0。'];
+    return ['weight', '仓位需在 0–100% 之间。'];
+  }
+
+  function drawPayoff(host, v, r) {
+    host.replaceChildren();
+    const W = Math.max(300, Math.round(host.clientWidth || 640)), H = 150, L = 28, R = 28, axisY = 92;
+    const lo = Math.min(v.down, r.limit) , hi = v.up;
+    const pad = (hi - lo) * 0.08;
+    const x = n => L + (W - L - R) * (n - (lo - pad)) / (hi - lo + 2 * pad);
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，现价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
+    root.append(
+      svg('rect', { class: 'zone', x: x(v.down), y: axisY - 26, width: Math.max(0, x(r.limit) - x(v.down)), height: 26 }),
+      svg('line', { class: 'axis', x1: L, x2: W - R, y1: axisY, y2: axisY }),
+    );
+    const zw = x(r.limit) - x(v.down);
+    const inZone = v.price >= v.down && v.price <= r.limit; // the 现价 line would strike the label
+    const zl = inZone ? '' : zw >= 150 ? '满足盈亏比的买入区间' : zw >= 64 ? '买入区间' : '';
+    if (zl) root.append(svg('text', { class: 'zone-label', x: (x(v.down) + x(r.limit)) / 2, y: axisY - 9, 'text-anchor': 'middle' }, zl));
+    const mark = (n, cls, label, side) => {
+      const g = svg('g', { class: `mark ${cls}` });
+      const cx = x(n);
+      const y1 = side === 'top' ? axisY - 40 : axisY, y2 = side === 'top' ? axisY : axisY + 14;
+      g.append(svg('line', { x1: cx, x2: cx, y1, y2 }));
+      const ty = side === 'top' ? axisY - 46 : axisY + 32;
+      g.append(svg('text', { x: cx + (cls === 'up' || cls === 'down' ? 6 : 0), y: ty, 'text-anchor': 'middle' }, label));
+      if (cls === 'up') g.append(svg('path', { class: 'tri', d: `M${cx - 20} ${ty - 1} l5 -9 l5 9 z` }));
+      if (cls === 'down') g.append(svg('path', { class: 'tri', d: `M${cx - 20} ${ty - 10} l10 0 l-5 9 z` }));
+      g.append(svg('text', { class: 'num', x: cx, y: ty + (side === 'top' ? -16 : 18), 'text-anchor': 'middle' }, fmt(n)));
+      return g;
+    };
+    const near = Math.abs(x(v.price) - x(r.limit)) < 64;
+    root.append(
+      mark(v.down, 'down', '下行', 'bottom'),
+      mark(v.up, 'up', '上行', 'bottom'),
+      mark(r.limit, 'limit', '买入上限', near && v.price < r.limit ? 'bottom' : 'top'),
+      mark(v.price, 'now', '现价', near && v.price >= r.limit ? 'bottom' : 'top'),
+    );
+    host.append(root);
+  }
+
+  function drawSensitivity(table, v) {
+    const ups = [-0.2, -0.1, 0, 0.1, 0.2].map(k => v.up * (1 + k));
+    const downs = [-0.15, -0.075, 0, 0.075, 0.15].map(k => v.down * (1 + k));
+    const head = `<tr><th scope="col" aria-label="行：下行价；列：上行价">下行 \\ 上行</th>${ups.map(u => `<th scope="col">${fmt(u)}</th>`).join('')}</tr>`;
+    const rows = downs.map(d => `<tr><th scope="row">${fmt(d)}</th>${ups.map(u => {
+      const r = scenario({ ...v, up: u, down: d });
+      if (!r) return '<td class="na">—</td>';
+      const base = u === v.up && d === v.down;
+      return `<td class="${r.meets ? 'pass' : 'fail'}${base ? ' base' : ''}">${fmt(r.rr)}</td>`;
+    }).join('')}</tr>`).join('');
+    table.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+  }
+
+  function bindScenario(root) {
+    const form = root.querySelector('form');
+    const keys = ['price', 'up', 'down', 'ratio', 'weight'].filter(k => form.elements[k]);
+    const out = k => root.querySelectorAll(`[data-out="${k}"]`);
+    const write = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+    const set = (k, text) => out(k).forEach(el => write(el, text));
+    const OUTS = ['upside', 'downside', 'rr', 'breakeven', 'limit', 'gap', 'stress', 'gain', 'verdict'];
+    const err = root.querySelector('[data-error]');
+    if (err) { err.id ||= 'scenario-error'; keys.forEach(k => form.elements[k].setAttribute('aria-describedby', err.id)); }
+    const payoff = root.querySelector('[data-chart="payoff"]');
+    const sens = root.querySelector('[data-chart="sensitivity"]');
+    const update = () => {
+      const v = { weight: 0, ...Object.fromEntries(keys.map(k => [k, form.elements[k].valueAsNumber])) }; // weight input is optional
+      const r = scenario(v);
+      const [bad, msg] = r ? [null, ''] : explain(v);
+      root.toggleAttribute('data-invalid', !r);
+      keys.forEach(k => form.elements[k].setAttribute('aria-invalid', String(k === bad)));
+      write(err, msg);
+      if (!r) { // never leave results from the previous valid input on screen
+        OUTS.forEach(k => set(k, k === 'verdict' ? '' : '—'));
+        delete root.dataset.meets;
+        payoff?.replaceChildren(); sens?.replaceChildren();
+        return;
+      }
+      set('upside', pct(r.upside)); set('downside', pct(r.downside));
+      set('rr', fmt(r.rr) + ' : 1'); set('breakeven', fmt(r.breakeven, 1) + '%');
+      set('limit', fmt(r.limit)); set('gap', pct(r.gap));
+      set('stress', pct(r.stress, 2)); set('gain', pct(r.gain, 2));
+      set('verdict', r.meets
+        ? `现价 ${fmt(v.price)} 不高于买入上限 ${fmt(r.limit)}：满足 ${trim(v.ratio)} : 1 的建仓条件。`
+        : `现价 ${fmt(v.price)} 高于买入上限 ${fmt(r.limit)}：盈亏比只有 ${fmt(r.rr)} : 1，不满足建仓条件。`);
+      root.dataset.meets = r.meets;
+      if (payoff) drawPayoff(payoff, v, r);
+      if (sens) drawSensitivity(sens, v);
+    };
+    form.addEventListener('input', update);
+    if (payoff && 'ResizeObserver' in window) {
+      let w = 0;
+      new ResizeObserver(([e]) => { const nw = Math.round(e.contentRect.width); if (nw !== w) { w = nw; update(); } }).observe(payoff);
+    }
+    form.addEventListener('reset', () => setTimeout(update)); // runs after the browser restores defaults
+    form.addEventListener('submit', e => e.preventDefault());
+    update();
+  }
+
+  function bindEvidence(root) {
+    const buttons = root.querySelectorAll('[data-filter]');
+    const rows = root.querySelectorAll('tbody tr[data-kind]');
+    const count = root.querySelector('[data-count]');
+    const apply = kind => {
+      let n = 0;
+      rows.forEach(tr => { const show = kind === 'all' || tr.dataset.kind === kind; tr.hidden = !show; n += show; });
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
+      if (count) count.textContent = `${n} 条`;
+    };
+    buttons.forEach(b => b.addEventListener('click', () => apply(b.dataset.filter)));
+    // An E-reference must land on a visible row, whatever filter is on.
+    const reveal = () => {
+      const row = location.hash && document.getElementById(location.hash.slice(1));
+      if (row && row.hidden && root.contains(row)) { apply('all'); row.scrollIntoView({ block: 'center' }); }
+    };
+    window.addEventListener('hashchange', reveal);
+    document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) setTimeout(reveal); });
+    apply('all');
+  }
+
+  function bindContents(nav) {
+    const strip = nav.querySelector('ol') || nav;
+    const links = [...nav.querySelectorAll('a[href^="#"]')].filter(a => {
+      if (document.getElementById(a.hash.slice(1))) return true;
+      (a.closest('li') || a).remove(); // its module was deleted
+      return false;
+    });
+    const targets = links.map(a => document.getElementById(a.hash.slice(1)));
+    if (!('IntersectionObserver' in window) || !targets.length) return;
+    const seen = new Map();
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => seen.set(e.target.id, e.isIntersecting));
+      const current = targets.find(t => seen.get(t.id));
+      links.forEach(a => {
+        const on = current && a.hash === '#' + current.id;
+        if (on) {
+          a.setAttribute('aria-current', 'location');
+          // Scroll the strip sideways only; scrollIntoView would also move the page.
+          const dx = a.getBoundingClientRect().left - strip.getBoundingClientRect().left - 16;
+          if (a.getBoundingClientRect().right > strip.getBoundingClientRect().right || dx < 0) strip.scrollLeft += dx;
+        }
+        else a.removeAttribute('aria-current');
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    targets.forEach(t => io.observe(t));
+  }
+
+  /* Expectation gap: one row per tbody tr[data-implied][data-ours], values in %. */
+  function bindGap(root) {
+    const host = root.querySelector('[data-chart="gap"]');
+    const rows = [...root.querySelectorAll('tr[data-implied][data-ours]')].map(tr => ({
+      label: tr.cells[0].textContent.trim(), imp: parseFloat(tr.dataset.implied), our: parseFloat(tr.dataset.ours),
+    })).filter(r => Number.isFinite(r.imp) && Number.isFinite(r.our));
+    if (!host || !rows.length) return;
+    const draw = () => {
+      host.replaceChildren();
+      const W = Math.max(260, Math.round(host.clientWidth || 340)), rowH = 50, top = 8, H = top + rows.length * rowH;
+      const vals = rows.flatMap(r => [r.imp, r.our, 0]);
+      const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.12 || 1;
+      const L = 40, R = 40, x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
+      const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+        'aria-label': rows.map(r => `${r.label}：市场隐含 ${r.imp}%，我们 ${r.our}%`).join('；') });
+      rows.forEach((r, i) => {
+        const y = top + i * rowH + 34, a = x(r.imp), b = x(r.our), gap = r.our - r.imp;
+        s.append(svg('text', { class: 'lbl', x: 0, y: y - 16 }, `${r.label}  ${gap > 0 ? '+' : gap < 0 ? '−' : ''}${Math.abs(gap)} pct`));
+        s.append(svg('line', { class: 'track', x1: L, x2: W - R, y1: y, y2: y }));
+        s.append(svg('line', { class: 'zero', x1: x(0), x2: x(0), y1: y - 7, y2: y + 7 }));
+        s.append(svg('line', { class: 'link', x1: a, x2: b, y1: y, y2: y }));
+        s.append(svg('circle', { class: 'imp', cx: a, cy: y, r: 4.5 }));
+        s.append(svg('circle', { class: 'our', cx: b, cy: y, r: 5 }));
+        const left = b < a;
+        s.append(svg('text', { class: 'v-our num', x: b + (left ? -9 : 9), y: y + 4, 'text-anchor': left ? 'end' : 'start' }, r.our + '%'));
+        s.append(svg('text', { class: 'v-imp num', x: a + (left ? 9 : -9), y: y + 4, 'text-anchor': left ? 'start' : 'end' }, r.imp + '%'));
+      });
+      host.append(s);
+    };
+    draw();
+    if ('ResizeObserver' in window) { let w = 0; new ResizeObserver(([e]) => { const n = Math.round(e.contentRect.width); if (n !== w) { w = n; draw(); } }).observe(host); }
+  }
+
+  /* Copy header text onto cells so phone CSS can stack rows as labelled blocks. */
+  function labelTable(table) {
+    const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      let i = 0;
+      [...tr.cells].forEach(td => {
+        const span = td.colSpan || 1, label = heads.slice(i, i + span).filter(Boolean).join(' / ');
+        if (label) td.dataset.label = label;
+        i += span;
+      });
+    });
+  }
+
+  /* Print and PDF: folded sections open, then return to how the reader left them. */
+  function bindPrint() {
+    let opened = [];
+    window.addEventListener('beforeprint', () => { opened = [...document.querySelectorAll('details:not([open])')]; opened.forEach(d => { d.open = true; }); });
+    window.addEventListener('afterprint', () => { opened.forEach(d => { d.open = false; }); opened = []; });
+  }
+
+  const init = () => {
+    const run = (sel, fn) => document.querySelectorAll(sel).forEach(el => {
+      try { fn(el); } catch (e) { console.error('report module failed:', sel, e); } // one broken module must not stop the rest
+    });
+    run('table.stack', labelTable);
+    run('[data-module="scenario"]', bindScenario);
+    run('[data-module="gap"]', bindGap);
+    run('[data-module="evidence"]', bindEvidence);
+    run('[data-module="contents"]', bindContents);
+    bindPrint();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.EquityReport = { scenario };
+})();
+</script>
+</body>
+</html>
