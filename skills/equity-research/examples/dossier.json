@@ -1,0 +1,265 @@
+{
+  "schema_version": 2,
+  "route": "company",
+  "as_of": "2026-01-15T07:00:00Z",
+  "instrument": {
+    "name": "示例材料（虚构）",
+    "code": "000000",
+    "market": "CN",
+    "currency": "CNY"
+  },
+  "question": {
+    "literal": "示例材料三个月跌了 25%，现在能买吗？",
+    "real_decision": "现价 13 元是否低估了下季度合同调价后的利润，值得在参考组合中建多大仓位"
+  },
+  "user_context": {
+    "position_pct": 0,
+    "cost": null,
+    "horizon": "6–12 个月",
+    "constraints": [
+      "无杠杆"
+    ],
+    "assumed": [
+      "分散组合，单一标的上限 10%"
+    ]
+  },
+  "price": {
+    "value": 13.0,
+    "time": "2026-01-15T07:00:00Z",
+    "source": "S3"
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "示例材料 2025 年三季度报告",
+      "kind": "primary",
+      "date": "2025-10-28",
+      "locator": "利润表；附注七·营业成本构成"
+    },
+    {
+      "id": "S2",
+      "title": "示例材料 2024 年年度报告",
+      "kind": "primary",
+      "date": "2025-04-20",
+      "locator": "经营情况讨论·销售模式：合同按季度滞后调价"
+    },
+    {
+      "id": "S3",
+      "title": "交易所行情",
+      "kind": "data_vendor",
+      "date": "2026-01-15",
+      "locator": "收盘价、总股本 4 亿股"
+    },
+    {
+      "id": "S4",
+      "title": "行业协会原料月度价格",
+      "kind": "secondary",
+      "date": "2026-01-10",
+      "locator": "2025 年 7–12 月均价表"
+    }
+  ],
+  "profit_bridge": {
+    "period": "2025 年前三季度 vs 2024 年前三季度",
+    "metric": "扣非归母净利润（亿元）",
+    "from": 8.0,
+    "to": 4.0,
+    "items": [
+      {
+        "driver": "原料涨价 40%、售价尚未调整",
+        "amount": -4.4,
+        "source": "S1"
+      },
+      {
+        "driver": "销量下降 5%",
+        "amount": -0.6,
+        "source": "S1"
+      },
+      {
+        "driver": "费用率下降",
+        "amount": 0.5,
+        "source": "S1"
+      },
+      {
+        "driver": "新并表子公司",
+        "amount": 0.4,
+        "source": "S1"
+      }
+    ],
+    "unexplained": 0.1
+  },
+  "anomalies": [
+    {
+      "fact": "收入只降 5%，扣非利润却降 50%",
+      "source": "S1",
+      "explanation": "合同按季度滞后调价，原料涨价先压缩毛利，售价下季度才跟上",
+      "resolved": true
+    }
+  ],
+  "hypotheses": [
+    {
+      "claim": "毛利下滑是调价时滞，下季度机械性修复",
+      "predicts": "四季度合同价公告上调约 10%，毛利率回到 25% 以上",
+      "evidence_for": [
+        "S2 合同条款",
+        "S4 原料价格已企稳"
+      ],
+      "evidence_against": [],
+      "status": "supported"
+    },
+    {
+      "claim": "行业产能过剩，公司失去议价权",
+      "predicts": "同行同期也无法提价，库存上升",
+      "evidence_for": [],
+      "evidence_against": [
+        "两家可比公司已公告提价"
+      ],
+      "status": "refuted"
+    }
+  ],
+  "event_driven": false,
+  "implied_expectations": {
+    "method": "市值 52 亿元 ÷ 同业 12 倍市盈率",
+    "market_cap": 52.0,
+    "required": 4.33,
+    "normalized_estimate": 6.0,
+    "gap": "正常化利润比现价要求高约 1.7 亿元"
+  },
+  "narrative_check": null,
+  "thesis": "市场把调价时滞造成的单季利润下滑当成周期见顶，调价落地后正常化利润约 6 亿元，对应 18 元。",
+  "mispricing": {
+    "exists": true,
+    "why_exists": "季报读者按单季利润外推，合同调价机制只写在年报经营讨论里",
+    "how_it_closes": "四季度合同价公告与一季报毛利率回升",
+    "why_market_right": null
+  },
+  "scenarios": {
+    "up": {
+      "price": 18.0,
+      "mechanism": "正常化利润 6 亿元 × 12 倍 ÷ 4 亿股",
+      "condition": "四季度调价落地，毛利率回到 25% 以上"
+    },
+    "down": {
+      "price": 10.0,
+      "mechanism": "每股净资产 10 元，资产以存货和设备为主，可变现",
+      "condition": "调价失败且原料继续上涨"
+    }
+  },
+  "decision": {
+    "action": "buy",
+    "sizing": "参考组合 5%，分两笔",
+    "execution": "现价买入 2.5%；合同价公告确认后再买 2.5%",
+    "horizon": "6–12 个月",
+    "price_conditions": [
+      {
+        "price": 14.5,
+        "anchor_type": "valuation",
+        "basis": "按调价落地前的 5 亿元利润 × 12 倍得出的公允价，高于此价不追加第一笔"
+      },
+      {
+        "price": 10.0,
+        "anchor_type": "book_value",
+        "basis": "每股净资产，下行锚"
+      }
+    ],
+    "branches": [
+      {
+        "trigger": "四季度合同价公告上调幅度低于 5%",
+        "action": "不买第二笔，重新做利润桥"
+      },
+      {
+        "trigger": "原料价格单月再涨 15% 以上",
+        "action": "暂停建仓，等下一次调价窗口"
+      }
+    ],
+    "alternatives": [
+      "现金：等待公告再买，代价是公告后价格可能已修复一半",
+      "同业 B：已提价完成，估值 15 倍，剩余空间更小"
+    ]
+  },
+  "invalidation": [
+    {
+      "metric": "四季度合同售价调整幅度",
+      "threshold": "低于 5%",
+      "deadline": "2026-03-31"
+    },
+    {
+      "metric": "2026 年一季度毛利率",
+      "threshold": "低于 22%",
+      "deadline": "2026-04-30"
+    }
+  ],
+  "forecasts": [
+    {
+      "id": "P1",
+      "metric": "四季度合同售价调整",
+      "expected": "上调 8%–12%",
+      "deadline": "2026-03-31",
+      "result": null,
+      "note": null
+    },
+    {
+      "id": "P2",
+      "metric": "2026 年一季度毛利率",
+      "expected": "不低于 25%",
+      "deadline": "2026-04-30",
+      "result": null,
+      "note": null
+    }
+  ],
+  "gaps": [
+    {
+      "item": "大客户合同的具体调价公式",
+      "sources_tried": [
+        "年报",
+        "投资者关系活动记录",
+        "交易所问询回复"
+      ],
+      "effect": "调价幅度用行业惯例估算，第一笔仓位只建一半",
+      "waives": []
+    }
+  ],
+  "confidence": "中：调价机制有年报原文支持，调价幅度为估算",
+  "acceptance": {
+    "checker_run": true,
+    "reviewer": "subagent",
+    "manual": [
+      {
+        "id": "M1",
+        "status": "pass",
+        "note": "复核利润桥四项、股本、净资产、原料涨幅"
+      },
+      {
+        "id": "M2",
+        "status": "pass",
+        "note": "论点解释了唯一的反常事实"
+      },
+      {
+        "id": "M3",
+        "status": "pass",
+        "note": "落到合同按季度滞后调价这一付款条款"
+      },
+      {
+        "id": "M4",
+        "status": "pass",
+        "note": "报告数字与底稿一致"
+      },
+      {
+        "id": "M5",
+        "status": "pass",
+        "note": "七个问题均在首屏和正文中回答"
+      },
+      {
+        "id": "M6",
+        "status": "pass",
+        "note": "新建仓位，反事实测试即买入测试本身"
+      },
+      {
+        "id": "M7",
+        "status": "pass",
+        "note": "子代理认为调价可能延后一季度，已把 P2 截止日放在一季报"
+      }
+    ]
+  },
+  "prior": null,
+  "changes": null
+}

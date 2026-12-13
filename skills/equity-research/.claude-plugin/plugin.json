@@ -1,7 +1,7 @@
 {
   "name": "equity-research",
-  "description": "Independent equity research and investment decisions: mispricing, valuation, position sizing, A-share capital-flow inference, offline interactive HTML reports",
-  "version": "1.4.0",
+  "description": "Independent equity research and investment decisions: research playbook by route, checkable dossier with acceptance criteria, cross-session tracking and scorecard, offline interactive HTML reports",
+  "version": "2.0.0",
   "author": {
     "name": "n0ctx"
   },
