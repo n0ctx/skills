@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "route": "company",
   "as_of": "2026-01-15T07:00:00Z",
   "instrument": {
@@ -21,6 +21,25 @@
     ],
     "assumed": [
       "分散组合，单一标的上限 10%"
+    ]
+  },
+  "facts": {
+    "business": "单一主业：向下游客户供应加工材料，原料占成本约七成（S1 附注七）",
+    "pricing": "与客户的合同按季度滞后调价，原料涨价先压毛利、一个季度后传导（S2）",
+    "shares": "总股本 4 亿股（S3）",
+    "series": [
+      {
+        "metric": "毛利率",
+        "period": "2025Q2",
+        "value": "30%",
+        "source": "S1"
+      },
+      {
+        "metric": "毛利率",
+        "period": "2025Q3",
+        "value": "18%",
+        "source": "S1"
+      }
     ]
   },
   "price": {
@@ -97,6 +116,7 @@
   ],
   "hypotheses": [
     {
+      "id": "H1",
       "claim": "毛利下滑是调价时滞，下季度机械性修复",
       "predicts": "四季度合同价公告上调约 10%，毛利率回到 25% 以上",
       "evidence_for": [
@@ -107,6 +127,7 @@
       "status": "supported"
     },
     {
+      "id": "H2",
       "claim": "行业产能过剩，公司失去议价权",
       "predicts": "同行同期也无法提价，库存上升",
       "evidence_for": [],
@@ -178,19 +199,24 @@
   },
   "invalidation": [
     {
+      "id": "X1",
       "metric": "四季度合同售价调整幅度",
       "threshold": "低于 5%",
-      "deadline": "2026-03-31"
+      "deadline": "2026-03-31",
+      "status": "pending"
     },
     {
+      "id": "X2",
       "metric": "2026 年一季度毛利率",
       "threshold": "低于 22%",
-      "deadline": "2026-04-30"
+      "deadline": "2026-04-30",
+      "status": "pending"
     }
   ],
   "forecasts": [
     {
       "id": "P1",
+      "kind": "event",
       "metric": "四季度合同售价调整",
       "expected": "上调 8%–12%",
       "deadline": "2026-03-31",
@@ -199,6 +225,7 @@
     },
     {
       "id": "P2",
+      "kind": "operating",
       "metric": "2026 年一季度毛利率",
       "expected": "不低于 25%",
       "deadline": "2026-04-30",

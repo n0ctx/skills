@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Acceptance checks for an equity-research dossier (schema_version 2). Standard library only.
+"""Acceptance checks for an equity-research dossier (schema_version 3; 2 is read as legacy). Standard
+library only.
 
-Usage: python3 scripts/check_dossier.py path/to/dossier.json   (on Windows: python or py)
+Usage: python3 scripts/check_dossier.py path/to/dossier.json [--home DIR]   (on Windows: python or py)
+
+A review dossier is compared with its prior, which is resolved under the research home (see er.py);
+--home overrides the resolution.
 Implements the items marked 脚本 in references/acceptance.md; item ids (F3, D3, ...) match
 that file. Exit code 1 when any error is found; warnings never fail the run. Errors in an
 item listed in a gap's `waives` or in `not_applicable` become warnings, if that item may be
@@ -33,7 +37,12 @@ HEDGES = ["机会与风险并存", "风险与机会并存", "机遇与风险并�
           "短期看情绪", "长期看基本面", "仅供参考"]
 CATCH_ALL = re.compile(r"^\s*(其他|其它|杂项|other|others|misc\.?|miscellaneous)\s*$", re.I)
 COMPARATIVE = re.compile(r"\d|高于|低于|不低于|不高于|超过|少于|上调|下调|突破|跌破|增长|下降|转正|转负|[<>≤≥]")
-RESULTS = {"hit", "miss", "unclear"}
+RESULTS = {"hit", "miss", "unclear", "superseded"}
+KINDS = {"operating", "event", "price"}
+BLIND_MODES = {"isolated", "procedural", "none"}
+SCORE_FIELDS = ("decided_at", "action", "price_then", "price_now", "benchmark", "benchmark_change",
+                "forecasts_hit", "forecasts_total", "verdict")
+FACTS_SOFT_LIMIT = 12000  # characters of JSON; beyond this every resume pays for stale detail
 INVALIDATION_STATUS = {"pending", "triggered", "not_triggered"}
 REVIEWERS = {"subagent", "self"}
 EXEMPTABLE = {"F1", "F3", "F4", "R1", "R2", "R3", "R4"}
@@ -78,8 +87,10 @@ def parse_day(v):
 
 
 class Checker:
-    def __init__(self, d):
+    def __init__(self, d, home=None):
         self.d, self.errors, self.warnings = d, [], []
+        self.home = home
+        self.v3 = d.get("schema_version") == 3
         self.source_ids = {s.get("id") for s in self.arr("sources") if isinstance(s.get("id"), str)}
         self.as_of = parse_day(d.get("as_of"))
         route = d.get("route")
@@ -200,6 +211,9 @@ class Checker:
         hs = self.arr("hypotheses")
         if len(hs) < 2:
             self.err("R2", "至少需要两条竞争性解释。")
+        ids = [h.get("id") for h in hs]
+        if self.v3 and (not all(text(i) for i in ids) or len(set(ids)) != len(ids)):
+            self.err("R2", "每条解释都要有唯一的 id（如 H1），跨版本保持不变。")
         for h in hs:
             claim = short(h.get("claim"))
             if not text(h.get("claim")) or not text(h.get("predicts")):
@@ -346,6 +360,9 @@ class Checker:
         inv = self.arr("invalidation")
         if not inv:
             self.err("D5", "至少需要一条证伪条件。")
+        ids = [i.get("id") for i in inv]
+        if self.v3 and (not all(text(x) for x in ids) or len(set(ids)) != len(ids)):
+            self.err("D5", "每条证伪条件都要有唯一的 id（如 X1），跨版本保持不变。")
         for i in inv:
             th = i.get("threshold")
             if not text(i.get("metric")) or not (num(th) or text(th)):
@@ -372,14 +389,25 @@ class Checker:
             day = parse_day(f.get("deadline"))
             if day is None:
                 self.err("D6", f"预测 {fid} 的 deadline 不是日期。")
-            elif self.as_of and day > self.as_of and f.get("result") is not None:
+            elif self.as_of and day > self.as_of and f.get("result") not in (None, "superseded"):
                 self.err("D6", f"预测 {fid} 还没到期，result 却不是 null。")
             elif self.d.get("route") != "review" and self.as_of and day < self.as_of:
                 self.err("D6", f"预测 {fid} 的截止日早于 as_of。")
             if f.get("result") not in RESULTS | {None}:
-                self.err("D6", f"预测 {fid} 的 result 只能是 null、hit、miss、unclear。")
-        if self.as_of and fs and not any((parse_day(f.get("deadline")) or date.min) >= self.as_of for f in fs):
+                self.err("D6", f"预测 {fid} 的 result 只能是 null、hit、miss、unclear、superseded。")
+            if self.v3 and f.get("kind") not in KINDS:
+                self.err("D6", f"预测 {fid} 的 kind 只能是 {sorted(KINDS)}。")
+            if self.v3 and f.get("kind") == "price" and day and self.as_of and 0 <= (day - self.as_of).days < 3:
+                self.warn("D6", f"预测 {fid} 是三天内的价位预测：窗口太短时到期往往无法判断，换成事件或经营数字。")
+            sup = f.get("supersedes")
+            if sup is not None and not any(g.get("id") == sup and g.get("result") == "superseded" for g in fs):
+                self.err("D6", f"预测 {fid} 声明取代 {sup}，但 {sup} 不在本底稿中，或它的 result 不是 superseded。")
+        live = [f for f in fs if (parse_day(f.get("deadline")) or date.min) >= (self.as_of or date.min)
+                and f.get("result") != "superseded"]
+        if self.as_of and fs and not live:
             self.err("D6", "至少要有一条截止日不早于 as_of 的预测。")
+        elif self.v3 and live and all(f.get("kind") == "price" for f in live):
+            self.err("D6", "未到期的预测全是价位预测：至少写一条经营数字或事件预测，价格之外的现实变化才能检验论点。")
 
     def D7(self):
         alts = self.obj("decision").get("alternatives")
@@ -452,8 +480,10 @@ class Checker:
             self.err("I4", "supply_demand.result 需要数字。")
 
     def V1(self):
-        if not text(str(self.d.get("prior") or "")) or not self.d.get("changes"):
+        if not self.d.get("prior") or not self.d.get("changes"):
             self.err("V1", "复查必须写 prior 和 changes。")
+        if self.v3 and not self.d.get("prior_sha256"):
+            self.err("V1", "复查必须写 prior_sha256（er.py new 会自动填写）。")
 
     def V2(self):
         for f in self.arr("forecasts"):
@@ -464,6 +494,70 @@ class Checker:
             day = parse_day(i.get("deadline"))
             if day and self.as_of and day <= self.as_of and i.get("status") in {None, "pending"}:
                 self.err("V2", f"证伪条件“{short(i.get('metric'))}”已到期，status 还没更新。")
+
+    def V3(self):
+        """Carried forecasts and invalidations must match the prior file word for word."""
+        try:
+            import er  # same directory
+        except ImportError:
+            self.warn("V3", "找不到 er.py，跳过与旧底稿的逐字比对。")
+            return
+        home = Path(self.home) if self.home else er.resolve_home()[0]
+        refs, hashes = er.as_list(self.d.get("prior")), er.as_list(self.d.get("prior_sha256"))
+        for n, ref in enumerate(refs):
+            path = er.resolve_prior(ref, home, None)
+            if path is None:
+                self.warn("V3", f"在研究根目录 {home} 下找不到旧底稿 {ref}：未做逐字比对。")
+                continue
+            if n < len(hashes) and hashes[n] and er.sha256(path) != hashes[n]:
+                self.err("V3", f"旧底稿 {ref} 的哈希与 prior_sha256 不符：旧文件被改过，或 prior 指错了文件。")
+            prior = json.loads(path.read_text(encoding="utf-8-sig"))
+            if prior.get("schema_version") not in (2, 3):
+                self.warn("V3", f"旧底稿 {ref} 是 v1 记录，没有可比对的预测编号：逐字比对跳过，按原文人工核对。")
+                continue
+            self._carried(prior, "forecasts", "id", ("metric", "expected", "deadline"), lambda x: x.get("result") is None)
+            self._carried(prior, "invalidation", "id", ("metric", "threshold", "deadline"),
+                          lambda x: x.get("status") in (None, "pending"))
+
+    def _carried(self, prior, field, key, fields, is_open):
+        mine = self.arr(field)
+        for old in self.arr(field, prior):
+            if not is_open(old):
+                continue
+            k = old.get(key) or old.get("metric")
+            new = next((m for m in mine if (m.get(key) or m.get("metric")) == k), None)
+            if new is None:
+                self.err("V3", f"旧底稿的 {field} {short(k)} 没有带进新底稿：未到期也要原样保留，到期就打分。")
+                continue
+            changed = [f for f in fields if new.get(f) != old.get(f)]
+            if changed:
+                self.err("V3", f"{field} {short(k)} 的 {', '.join(changed)} 与旧底稿原文不同：重述请新开编号并写 supersedes。")
+
+    def V4(self):
+        s = self.d.get("score")
+        if not isinstance(s, dict):
+            self.err("V4", "复查必须写 score（原计分表的一行）：照建议做与什么都不做的结果对比。")
+            return
+        missing = [f for f in SCORE_FIELDS if s.get(f) is None]
+        if missing:
+            self.err("V4", f"score 缺少 {', '.join(missing)}。")
+
+    def V5(self):
+        b = self.d.get("blind")
+        if not isinstance(b, dict) or b.get("mode") not in BLIND_MODES:
+            self.err("V5", f"复查必须写 blind.mode（{sorted(BLIND_MODES)} 之一）：看旧论点之前有没有先独立判断。")
+            return
+        if b["mode"] == "none":
+            self.warn("V5", "这次复查没有先做独立判断：结论可能锚定在旧论点上。")
+        elif not text(b.get("view")):
+            self.err("V5", "blind.view 为空：写下看旧论点之前形成的判断。")
+
+    def facts(self):
+        f = self.d.get("facts")
+        if not isinstance(f, dict) or not f:
+            self.warn("--", "facts 为空：下次续跑要重新整理业务结构和关键数字。")
+        elif len(json.dumps(f, ensure_ascii=False)) > FACTS_SOFT_LIMIT:
+            self.warn("--", f"facts 超过 {FACTS_SOFT_LIMIT} 字符：删掉过时或不影响结论的条目，续跑时每次都要读它。")
 
     def A1(self):
         acc = self.obj("acceptance")
@@ -478,8 +572,10 @@ class Checker:
 
     def run(self):
         d = self.d
-        if d.get("schema_version") != 2:
-            self.err("--", "schema_version 必须是 2。")
+        if d.get("schema_version") == 2:
+            self.warn("--", "schema_version 2 是旧版本：新底稿写 3。")
+        elif d.get("schema_version") != 3:
+            self.err("--", "schema_version 必须是 3。")
         route = d.get("route")
         if route not in ROUTES:
             self.err("--", f"route={route!r} 不在 {sorted(ROUTES)} 中。")
@@ -501,7 +597,9 @@ class Checker:
             self.err("--", "question 要有 literal 和 real_decision。")
         items = INDUSTRY_ITEMS if self.base == "industry" else STOCK_ITEMS
         if route == "review":
-            items = items + ["V1", "V2"]
+            items = items + ["V1", "V2"] + (["V3", "V4", "V5"] if self.v3 else [])
+        if self.v3 and self.base != "industry":
+            self.facts()
         for item in items:
             before = len(self.errors)
             try:
@@ -513,7 +611,7 @@ class Checker:
                 self.warnings += [f"{m}（{self.exempt[item]}）" for m in moved]
 
 
-def main(path):
+def main(path, home=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
@@ -524,7 +622,7 @@ def main(path):
     if not isinstance(data, dict):
         print("ERROR  底稿顶层必须是 JSON 对象。")
         return 1
-    c = Checker(data)
+    c = Checker(data, home=home)
     c.run()
     for e in c.errors:
         print(f"ERROR  {e}")
@@ -535,6 +633,12 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    home_arg = None
+    if "--home" in args:
+        i = args.index("--home")
+        home_arg = args[i + 1] if i + 1 < len(args) else None
+        args = args[:i] + args[i + 2:]
+    if len(args) != 1:
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(args[0], home_arg))

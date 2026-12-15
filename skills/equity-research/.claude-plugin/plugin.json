@@ -1,7 +1,7 @@
 {
   "name": "equity-research",
-  "description": "Independent equity research and investment decisions: research playbook by route, checkable dossier with acceptance criteria, cross-session tracking and scorecard, offline interactive HTML reports",
-  "version": "2.0.0",
+  "description": "Independent equity research and investment decisions: research playbook by route, checkable dossier with acceptance criteria, resumable research home (CLI) with tamper-checked forecasts, scorecard and cross-company lessons, offline interactive HTML reports",
+  "version": "3.0.0",
   "author": {
     "name": "n0ctx"
   },

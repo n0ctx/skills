@@ -11,7 +11,7 @@
 | 持仓问诊 `holding_check` | F1–F4、R1–R6、D1–D8、G1、A1、M1–M7 |
 | 公司研究 `company` | 同持仓问诊；区别在调研深度（见 `playbook.md`）和 D4 必须写上行情景 |
 | 行业研究 `industry` | F2、R5、D5、D6、G1、I1–I4、A1、M1–M4、M7 |
-| 复查与复盘 `review` | 按 `base_route`（被复查研究的路线）选上面对应的一行，再加 V1–V2 |
+| 复查与复盘 `review` | 按 `base_route`（被复查研究的路线）选上面对应的一行，再加 V1–V5 |
 
 ## 缺口与不适用
 F1、F3、F4、R1–R4 是依赖资料或方法的项。资料确实拿不到时，在 `gaps` 里登记，`sources_tried` 写明试过的来源，`waives` 写这一项的编号；方法不适合这类公司时，在 `not_applicable` 里写明原因和改用的方法。脚本会把这些项的错误降为警告，但交付时仍要在验收表里标为“缺口”，并说明它对结论和仓位的影响。其余各项不能豁免：决策类的项靠判断而不是靠资料，数据缺失可以改变仓位，但不能成为不做判断的理由。没有尝试过 `playbook.md` 对应步骤列出的来源，就不能登记为缺口，要先去找。
@@ -26,7 +26,7 @@ F1、F3、F4、R1–R4 是依赖资料或方法的项。资料确实拿不到时
 
 ### 推理（R）
 - **R1 有反常事实，且已被解释**（脚本）：至少一条 `anomalies`，每条都有 `explanation`。还有 `resolved` 为 false 的条目时脚本会警告：核心论点没能解释它。这时要么修正论点，要么把它写进“我最可能错在哪里”，不能悄悄放进风险列表了事。
-- **R2 竞争性解释有区分证据**（脚本）：至少两条 `hypotheses`，每条都写了 `predicts`，并至少有一条支持或反对的证据；每条证据要么以来源 id 开头，要么是至少 8 个字的具体描述。所有假设都还是 `open`，或者全部是 `supported` 时，脚本会警告：前者说明还没找到区分证据，后者说明它们其实并不互相竞争。
+- **R2 竞争性解释有区分证据**（脚本）：至少两条 `hypotheses`，每条都有跨版本不变的唯一 `id`，写了 `predicts`，并至少有一条支持或反对的证据；每条证据要么以来源 id 开头，要么是至少 8 个字的具体描述。所有假设都还是 `open`，或者全部是 `supported` 时，脚本会警告：前者说明还没找到区分证据，后者说明它们其实并不互相竞争。
 - **R3 现价隐含预期已量化**（脚本）：`implied_expectations` 的 `required`、`normalized_estimate`、`gap` 都是数字或有数字的文字，并写明 `method`。
 - **R4 叙事已对账**（脚本）：`event_driven` 必须写 true 或 false。为 true 时，`narrative_check` 要写 `narrative`，`max_value`、`market_cap_change`、`residual` 都是数字，且 `residual` 约等于 `market_cap_change` 减 `max_value`。
 - **R5 论点是一句话**（脚本）：`thesis` 非空，不超过 150 个字符，不含 D8 列出的含糊说法；不到 15 个字会警告，因为那通常只写了方向，没写机制。
@@ -57,8 +57,8 @@ F1、F3、F4、R1–R4 是依赖资料或方法的项。资料确实拿不到时
 
   `basis`、情景的 `mechanism` 和分支的 `trigger` 里，不能用技术指标（均线、布林带、筹码分布、支撑位、压力位、MACD 等）或用户的持仓成本作为依据，脚本会判错。`basis` 只写正面的依据，不要写“不用均线”这类否定句，因为脚本按关键词识别。原因见 `playbook.md` 第 8 步。没有任何价格条件时脚本会警告。
 - **D4 情景包住现价**（脚本）：`scenarios.down.price` 小于 `price.value`，`price.value` 小于 `scenarios.up.price`；两个情景都写了 `mechanism` 和 `condition`。持仓问诊时这一项可以只写下行情景，但下行情景必须有。
-- **D5 证伪条件可检验**（脚本）：至少一条 `invalidation`，每条都有 `metric`、`threshold`，`deadline` 是日期，`status` 若填写则取 `pending`、`triggered`、`not_triggered` 之一。
-- **D6 至少一条可打分的预测**（脚本）：至少一条 `forecasts` 的截止日不早于 `as_of`（短线问诊可以是当天收盘）；预测 id 不重复；未到期的预测 `result` 必须是 null。`expected` 里没有数字或比较词（高于、低于、上调、跌破等）时会警告，因为到期时可能无法判断命中与否。
+- **D5 证伪条件可检验**（脚本）：至少一条 `invalidation`，每条都有唯一 `id`、`metric`、`threshold`，`deadline` 是日期，`status` 若填写则取 `pending`、`triggered`、`not_triggered` 之一。
+- **D6 至少一条可打分的预测**（脚本）：至少一条 `forecasts` 的截止日不早于 `as_of`（短线问诊可以是当天收盘）；预测 id 不重复；每条都写 `kind`；未到期的预测里至少一条不是 `price`；未到期的预测 `result` 必须是 null 或 `superseded`，写了 `supersedes` 的预测，被取代的那条必须在本底稿里且标为 `superseded`。三天内到期的价位预测会警告。`expected` 里没有数字或比较词（高于、低于、上调、跌破等）时会警告，因为到期时可能无法判断命中与否。
 - **D7 与替代方案比较过**（脚本）：`alternatives` 是至少一项的列表，例如“维持原仓位”“换成现金”或别的标的，每项写成“方案：为什么不如主要行动”。
 - **D8 没有不承担判断的措辞**（脚本）：`decision` 的 `sizing`、`execution`、`horizon` 和分支的 `action` 中，不出现“机会与风险并存”“建议关注”“继续关注”“谨慎乐观”“保持观察”“观望”“静待”“逢低布局”“视情况而定”“根据自身风险偏好”“短期看情绪”“长期看基本面”“仅供参考”等说法。完整列表在脚本的 `HEDGES` 里。被否决的替代方案写在 `alternatives` 里，不受这一项限制。
 
@@ -72,8 +72,11 @@ F1、F3、F4、R1–R4 是依赖资料或方法的项。资料确实拿不到时
 - **I4 供需有数量级**（脚本）：`supply_demand` 写明环节、公式、输入参数和带数字的结果。
 
 ### 复查与复盘（V）
-- **V1 引用旧版本**（脚本）：`prior` 和 `changes` 都非空。
+- **V1 引用旧版本**（脚本）：`prior`、`prior_sha256` 和 `changes` 都非空。
 - **V2 到期项已更新**（脚本）：截止日期早于或等于 `as_of` 的预测，`result` 都不是 null；已到期的证伪条件，`status` 不再是 `pending`。旧预测和证伪条件要从上一版原样复制过来，见 `dossier.md`。
+- **V3 旧预测原文未改**（脚本）：在研究根目录下找到 `prior` 指向的旧底稿，它的哈希要等于 `prior_sha256`；旧底稿里未到期的预测和证伪条件，在新底稿里都要出现，`metric`、`expected` 或 `threshold`、`deadline` 逐字相同。找不到旧底稿或旧底稿是 v1 记录时只警告，此时人工逐条对照原文。
+- **V4 有计分**（脚本）：`score` 写齐 `dossier.md` 列出的字段。
+- **V5 先独立判断**（脚本）：`blind.mode` 是 `isolated`、`procedural` 或 `none`；前两种要写 `blind.view`；`none` 会警告。
 
 ### 验收记录（A）
 - **A1 人工检查和反方审查都有记录**（脚本）：`acceptance.manual` 包含本路线适用的每个 M 项，`status` 只能是 `pass` 或 `gap`；`acceptance.reviewer` 是 `subagent` 或 `self`。脚本只能确认记录存在，不能确认检查真的做过；如实记录是你的责任。
