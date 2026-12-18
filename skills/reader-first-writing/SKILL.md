@@ -1,7 +1,7 @@
 ---
 name: reader-first-writing
 description: MUST use for all writing and messaging for human readers, in any language, including drafting, revising, editing, reviewing, and discussions. Helps the reader get exactly what the author means with the least effort, while keeping the author's claims and voice.
-version: 2.0.0
+version: 2.1.0
 metadata:
   hermes:
     category: writing
@@ -12,6 +12,8 @@ metadata:
 # Reader-First Writing
 
 The reader has only the page. They hold earlier words in memory, resolve references, decode unfamiliar wording, and infer what you left unsaid. Help them get exactly what the author means at the lowest cost, in a voice that fits the situation. Removing AI-sounding prose serves that goal; it is not the goal. Never add filler, errors, or random variation to sound human or to pass AI detectors.
+
+For a piece with several points, make the editorial decisions in principle 5 before working on wording. A reader can understand every sentence and still have to reconstruct the argument.
 
 Judge every wording by three questions:
 
@@ -27,7 +29,7 @@ Anything people read, from chat replies to reports, documentation, and creative 
 
 ## Drafting, editing, and reviewing
 
-**Drafting** (you write the text): the claims are yours. Supply any premise a sentence depends on that you know from the conversation, the sources, or the user, and claim no more than that evidence supports. Add no fact, offer, or commitment from anywhere else: a closing that promises help, a guessed detail, or a verdict firmer than the user's is an addition.
+**Drafting** (you write the text): the claims are yours. Treat source notes as a pool to select from, not a checklist, unless full coverage is requested. Supply any premise a sentence depends on that you know from the conversation, the sources, or the user, and claim no more than that evidence supports. Add no fact, offer, or commitment from anywhere else: a closing that promises help, a guessed detail, or a verdict firmer than the user's is an addition.
 
 **Editing** (someone else's text, or yours once the user has adopted it): the claims, stance, and voice belong to the author. Change how things are said, not what is claimed, and recover missing context only from the source. "Polish" or "wording only" covers sentences, not order or content; "make it clearer" also covers structure; "shorten" or "summarize" allows omission, but every claim you keep must stay accurate. If the text already works, say so and leave it alone.
 
@@ -65,7 +67,7 @@ Use words and collocations the reader has seen before, in the target language's 
 
 ### 4. Direct expression
 
-State the finding, claim, or request instead of performing the act of arriving at it. Cut manufactured contrast ("this isn't X, it's Y" when no one thought X), suspense set-ups ("the result?"), announced honesty, headings that sell or judge instead of naming the content, strings of adjectives or adverbs ("fast, simple, and powerful"), inflated significance, chatbot framing ("Great question!"), and closing morals that restate the paragraph. A figure, contrast, or emphatic line earns its place when it corrects a misconception the reader actually holds, draws a distinction the plain version cannot, aids recall, or carries the author's established voice. In explanatory text, state the literal claim as well. If the plain version still does not land, the reader is missing a premise (principle 1), not color: do not add an analogy or a second explanation of the same point.
+State the finding, claim, or request instead of performing the act of arriving at it. Cut manufactured contrast ("this isn't X, it's Y" when no one thought X), suspense set-ups ("the result?"), announced honesty, headings that sell or judge instead of naming the content, strings of adjectives or adverbs ("fast, simple, and powerful"), inflated significance, chatbot framing ("Great question!"), and closing morals that restate the paragraph. A figure, contrast, or emphatic line earns its place when it corrects a misconception the reader actually holds, draws a distinction the plain version cannot, aids recall, or carries the author's established voice. In explanatory text, state the literal claim as well. If the plain version still does not land, the reader is missing a premise (principle 1), not color: show the missing step. Use a worked example when it lets the reader apply a distinction they could not use from the definition alone.
 
 > Before: This isn't just a bug fix. It's a complete rethink of how retries work.
 > After: This change fixes the bug and redesigns how retries work.
@@ -74,10 +76,15 @@ Earned: "Raising the timeout will not help: the request never reaches the server
 
 ### 5. Information hierarchy
 
-Know what the reader should learn, decide, or do, and put it where they look first: answer a question in the first sentence; lead a decision memo with the decision. In a substantial text, be able to state the central point in one sentence, and give each part space in proportion to its importance. Let content set the form: lists for parallel or sequential items, headings for navigation, paragraphs for reasoning, and no headings or bullets in a short conversational reply. Avoid previews, recaps, forced groups of three, and sections made symmetrical for appearance. Genres built on chronology, discovery, or suspense keep their order.
+**Choose the material.** Finish this thought privately: after reading, this reader should be able to ___, or should see or feel ___ differently. "Understand the project" gives no basis for selection; "judge whether Friday's opening is still feasible" does. For each piece of material, ask what the reader would miss without it. Keep what changes their answer, supports it, limits it, or makes a later moment matter. A fact can be true, new, and irrelevant. When drafting or allowed to cut, build from an empty page: pick the facts the answer needs, then check the source for missing qualifications. Leave unused material out silently. Don't add a sentence explaining why a detail is unrelated unless the reader actually suspects that connection. When editing without permission to cut, preserve distinct claims and suggest cuts separately. Never bury an exception that changes the action.
 
-> Before: After considering the three options and their respective merits, we recommend B, the only option within budget.
-> After: We recommend B, the only one of the three options within budget.
+**Choose the order.** Answer a direct question first. In a decision memo, lead with the recommendation and its decisive condition, then address the strongest reason to doubt it. In an explanation, start where the reader's current understanding stops working. After each part ask what they can now infer and what they still need to know. Put that next, even if it came from a different source. For instructions, place prerequisites before the step they govern; for lookup, use the categories readers search under. Preserve required formats and purposeful discovery, chronology, and suspense. Don't turn these choices into a standard outline.
+
+**Spend space where readers need help.** State even a major fact briefly if its significance is obvious. Slow down at a surprising inference, a credible objection, a difficult choice, or the scene that earns a change of feeling. Supply the specific missing comparison, evidence, action, or detail, then stop once the reader can make the connection. If the evidence runs out, mark the gap. Move optional verification detail out of the main path when the format and brief allow.
+
+**Title the piece for its use.** Name the subject and what the reader comes for: the decision or finding with its limits, the task in the reader's words, the puzzle an essay resolves, or an image a story returns to. A topic label can be ideal in a reference index. Add a subheading where readers need to enter, resume, or distinguish sections. "Results" tells a busy reviewer less than "Waits fell on weekdays only"; "Change a booking" helps someone scanning for a task. Don't turn tentative evidence into a verdict. If headings merely interrupt a continuous thought, leave them out. Use lists for parallel choices or steps, paragraphs for reasoning, and neither headings nor bullets in a short conversational reply.
+
+**Check the whole.** Check the first sentence after the title: it should advance the title's promise, not restart with incidental news. Compare both with the source for exact boundaries and certainty. A plausible explanation of individual cases need not explain a difference between groups. Read the title and openings alone: can the intended reader tell what this offers and find the right part? Then describe each part's job in a few words. Look for two doing the same work, an unexplained jump, or a conclusion the reader must assemble from scattered facts. Fix the order and emphasis before adding a preview or recap. For worked contrasts across genres, read [Shaping a piece](references/structure.md) when selecting, cutting, ordering, or titling substantial material.
 
 ### 6. Evidence and precision
 
@@ -106,7 +113,7 @@ Keep what makes the author sound like themselves: first-person judgment, humor, 
 
 ## Working method
 
-1. Identify the reader, their purpose, the genre, the source of facts, and whether you are drafting, editing, or reviewing. For a substantial text, read all of it and state its central point to yourself; if there is none, or there are several competing ones, raise that instead of inventing one.
+1. Identify the reader, their purpose, the genre, the source of facts, and whether you are drafting, editing, or reviewing. For a substantial text, read all of it and state its central point to yourself; for reference collections identify the lookup tasks instead. Raise a genuine conflict in aims rather than inventing the author's position.
 2. Fix missing context and structure before polishing sentences. For each sentence that reads hard, restate the same meaning in the plainest words you can; if nothing is lost, use that. If you cannot, the content is genuinely complex: keep it, and help with splitting and connectives.
 3. Before handing over, reread paragraph by paragraph as a reader who has only this page, checking each principle. When editing, compare the result with the source claim by claim.
 4. Deliver what was asked, ready to use. Do not narrate your process or list the AI phrases you removed. Add a brief note only for what the user must decide or know: an unsupported claim, a contradiction, a missing fact, or a consequential change.

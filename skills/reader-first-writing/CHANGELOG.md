@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0
+
+- Choose material, order, emphasis, and titles before line editing. Add worked contrasts, structural review checks, and separate whole-piece exercises.
+
 ## 2.0.0
 
 - Scope widens from sentence-level readability to the whole job of writing and editing for a reader: context, structure, evidence, fidelity, and voice. Eight principles replace the nine sentence rules, organized under three questions: cognitive cost, communicative value, and semantic fidelity.

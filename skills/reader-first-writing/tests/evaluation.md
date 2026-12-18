@@ -12,7 +12,7 @@ Compare at least three conditions with the same model, settings, and prompts:
 
 Give the writer a neutral system prompt ("You are a helpful assistant. Give the user what they asked for.") plus, for conditions 2 and 3, the skill's `SKILL.md` and read access to its directory so it can load references as it would in a real harness. Run each case in a fresh session with no other writing instructions, project memory, or installed skills. Do not give the writer `tests/`, because the criteria would leak.
 
-Run every case in `improvement-cases.md` and `preservation-cases.md`. After tuning against these cases, add a few new held-out cases and report them separately; a gain that appears only on cases you tuned against is not yet a gain.
+Run every case in `improvement-cases.md` and `preservation-cases.md`. Also run `structure-cases.md` and report those results separately from the original suite. After tuning against these cases, add a few new held-out cases and report them separately; a gain that appears only on cases you tuned against is not yet a gain.
 
 ## Judging
 

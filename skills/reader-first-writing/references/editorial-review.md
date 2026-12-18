@@ -9,7 +9,8 @@ Identify the target reader, what they already know, the decision or action the t
 ## 2. Review organization before sentences
 
 - Check that the reader can find the answer, required action, or central point in the appropriate place for the genre.
-- Check that each section supports that purpose and receives appropriate space.
+- Read just the title, headings, and openings. Try to find the answer or task; check that the title preserves any limit that changes it. For narrative, check what the opening invites readers to notice and where it pays off.
+- Summarize each section's contribution, not its topic. For a stalled inference, name the missing step; for redundant or misplaced detail, test what would change without it. Respect the editing scope. See [Shaping a piece](structure.md).
 - Locate missing premises, unsupported references, unclear actors, contradictory statements, and stale content across related files.
 - Separate current behavior from development history unless the history is relevant to the reader's goal.
 - Fix structural problems before local phrasing. A fluent paragraph cannot repair a missing argument.
