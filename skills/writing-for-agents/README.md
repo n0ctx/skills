@@ -4,7 +4,7 @@ An agent skill for writing or improving text that another AI agent reads and act
 
 It is deliberately light. You give a rough request or an existing prompt, and the agent improves it in one pass, with no testing, A/B comparison, or eval loop.
 
-The skill is built around a single idea: the reader has only the page. Before writing, it settles three things for that reader: where the work ends, what situation the reader is in, and what material it needs. It then writes in words the reader can use without the writer around. The specific rules were distilled from current Anthropic, OpenAI, and Google guidance (November 2026), keeping only advice that has a stated benefit, visibly changes what gets written, and that frontier models did not already list on their own when asked.
+The skill is built around a single idea: the reader has only the page. It clarifies the goal and working conditions, identifies useful references or how to find them, and designs checks that let the reader catch mistakes, repair them, and show what worked. It then writes in words the reader can use without the writer around. The specific rules were distilled from current Anthropic, OpenAI, and Google guidance (November 2026), keeping only advice that has a stated benefit, visibly changes what gets written, and that frontier models did not already list on their own when asked.
 
 ## Install
 

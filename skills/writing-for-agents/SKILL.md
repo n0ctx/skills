@@ -5,7 +5,7 @@ description: MUST use for all writing and messaging for AI agents, including dra
 
 # Writing for agents
 
-The reader of anything you write with this skill is an agent that has only the text. It did not see the conversation, cannot ask what you meant, and will act on what the words say, literally and with full effort. Most failures come from the gap between what you know and what made it onto the page. So work from the reader's position: before writing, settle where the work ends, what situation the reader is in, and what material it needs; then write it in words the reader can use without you.
+The reader of anything you write with this skill is an agent that has only the text. It did not see the conversation, cannot ask what you meant, and will act on what the words say, literally and with full effort. Most failures come from the gap between what you know and what made it onto the page. So work from the reader's position: before writing, settle where the work ends, what situation the reader is in, what it can learn from, and how it can tell whether it succeeded; then write it in words the reader can use without you.
 
 Apply this skill to discussion and review as well as drafting and revision; discussion or review alone does not authorize rewriting. Messaging means composing or discussing message content, not merely sending or retrieving messages. When text is intended to guide an agent and also be read by humans, `reader-first-writing` can apply alongside this skill.
 
@@ -51,6 +51,22 @@ For each source, give its location and what to take from it. Point to what the r
 
 When you include logs, user text, or another agent's output, put it in a clearly marked block and say it is material to work from, not instructions. Keep your own instructions outside such blocks, because text inside quotes or data blocks is commonly treated as content with no authority.
 
+### What to learn from
+
+Ask what a good example could teach the reader that the requirements alone cannot. For unfamiliar or open-ended work, search broadly online when permitted, then narrow the search as you learn which approaches differ. Inspect the originals. Compare credible alternatives for quality and fit with the reader's constraints, not popularity. Stop when more examples are unlikely to change the choice. Skip the search when a local rule or supplied example settles the question.
+
+If you can select a useful reference now, point to the relevant part and explain what to borrow and where the analogy breaks. If the choice depends on facts the reader will discover, give it the question to research and the criteria for choosing instead. Keep private details out of queries. References inform the work; they don't override the brief.
+
+> Example: For the offline importer's error messages, compare how mature desktop apps help users locate and repair bad rows. Borrow patterns that let users fix the file locally; our users cannot upload it for diagnosis.
+
+### How success can be verified
+
+For each outcome that matters, ask what could look successful while still being wrong. Give the reader a check that would catch that failure, the expected observation, and the evidence worth returning. Prefer observing the result where it will be used over checking that an action ran. Use an independent source for the expected result when possible, because a solution and a check derived from it can share the same mistake.
+
+> Example: A successful import can still shift values into the wrong columns. Import a file with a quoted comma, reopen the saved record, and compare each field with the original file. Report any mismatch by row and field.
+
+For judgment calls, name the qualities to compare and a realistic case that exposes the difference. If only a person can make the final call, ask for the smallest useful comparison they can inspect. Match the effort to the stakes: a wording change may need only a direct comparison with the original.
+
 ## Writing it
 
 Use the reader's words, not yours. While working you coined labels ("option B", "the lazy path", "the P2 issue") and shorthand ("→ lock contention") that mean nothing to the reader. Replace each with what it stands for, define real terms of art once, and write as if explaining fresh. When describing work done earlier, say who did it, so the reader does not believe it took those actions itself.
@@ -75,7 +91,7 @@ Write in paragraphs. Use lists only for items that are truly parallel or sequent
 
 Include one short example of what the reader should produce, marked as an example; it conveys form, tone, and level of detail better than a paragraph of description. Omit it only when the expected output is unmistakable from the words alone, such as a single command to run.
 
-End a task-assigning text with a check the reader runs before reporting done: the command or test that proves the result when one exists, otherwise the done criteria to go back through. Ask it to state plainly anything it could not verify.
+End a task brief by telling the reader how to act on the checks. When a check fails, fix the cause within scope and rerun the affected checks. If blocked or another attempt would only repeat the same guess, report the gap rather than weakening the check. Ask for brief evidence of what passed and a clear distinction between what failed and what could not be verified.
 
 ## Deliver
 
