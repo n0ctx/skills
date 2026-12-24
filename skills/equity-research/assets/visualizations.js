@@ -5,7 +5,7 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const trim = n => String(+n.toFixed(4)); // 1.25 → "1.25", 2 → "2"
-  const fmt = (n, d = 2) => n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   const pct = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d) + '%';
   const svg = (tag, attrs = {}, text) => {
     const el = document.createElementNS(NS, tag);
@@ -36,13 +36,13 @@
   /* Names the first offending field and how to fix it. */
   function explain(v) {
     const empty = Object.keys(v).find(k => !Number.isFinite(v[k]));
-    if (empty) return [empty, '每一项都需要填写数字。'];
-    if (v.price <= 0) return ['price', '买入价必须大于 0。'];
-    if (v.up <= v.price) return ['up', '上行情景价必须高于买入价，否则没有上行空间。'];
-    if (v.down >= v.price) return ['down', '下行情景价必须低于买入价，否则没有下行风险。'];
-    if (v.down < 0) return ['down', '下行价不能为负。'];
-    if (v.ratio <= 0) return ['ratio', '要求盈亏比必须大于 0。'];
-    return ['weight', '仓位需在 0–100% 之间。'];
+    if (empty) return [empty, 'Enter a number in every field.'];
+    if (v.price <= 0) return ['price', 'Purchase price must be greater than 0.'];
+    if (v.up <= v.price) return ['up', 'Upside price must exceed the purchase price.'];
+    if (v.down >= v.price) return ['down', 'Downside price must be below the purchase price.'];
+    if (v.down < 0) return ['down', 'Downside price cannot be negative.'];
+    if (v.ratio <= 0) return ['ratio', 'Required reward-to-risk ratio must be greater than 0.'];
+    return ['weight', 'Position size must be between 0% and 100%.'];
   }
 
   function drawPayoff(host, v, r) {
@@ -52,14 +52,14 @@
     const pad = (hi - lo) * 0.08;
     const x = n => L + (W - L - R) * (n - (lo - pad)) / (hi - lo + 2 * pad);
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，买入价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
+      'aria-label': `Price axis: downside ${fmt(v.down)}, purchase limit ${fmt(r.limit)}, purchase price ${fmt(v.price)}, upside ${fmt(v.up)}` });
     root.append(
       svg('rect', { class: 'zone', x: x(v.down), y: axisY - 26, width: Math.max(0, x(r.limit) - x(v.down)), height: 26 }),
       svg('line', { class: 'axis', x1: L, x2: W - R, y1: axisY, y2: axisY }),
     );
     const zw = x(r.limit) - x(v.down);
-    const inZone = v.price >= v.down && v.price <= r.limit; // the 现价 line would strike the label
-    const zl = inZone ? '' : zw >= 150 ? '满足盈亏比的买入区间' : zw >= 64 ? '买入区间' : '';
+    const inZone = v.price >= v.down && v.price <= r.limit; // the current-price line would strike the label
+    const zl = inZone ? '' : zw >= 150 ? 'Required buy range' : zw >= 64 ? 'Buy range' : '';
     if (zl) root.append(svg('text', { class: 'zone-label', x: (x(v.down) + x(r.limit)) / 2, y: axisY - 9, 'text-anchor': 'middle' }, zl));
     const mark = (n, cls, label, side) => {
       const g = svg('g', { class: `mark ${cls}` });
@@ -75,10 +75,10 @@
     };
     const near = Math.abs(x(v.price) - x(r.limit)) < 64;
     root.append(
-      mark(v.down, 'down', '下行', 'bottom'),
-      mark(v.up, 'up', '上行', 'bottom'),
-      mark(r.limit, 'limit', '买入上限', near && v.price < r.limit ? 'bottom' : 'top'),
-      mark(v.price, 'now', '买入价', near && v.price >= r.limit ? 'bottom' : 'top'),
+      mark(v.down, 'down', 'Downside', 'bottom'),
+      mark(v.up, 'up', 'Upside', 'bottom'),
+      mark(r.limit, 'limit', 'Buy limit', near && v.price < r.limit ? 'bottom' : 'top'),
+      mark(v.price, 'now', 'Buy price', near && v.price >= r.limit ? 'bottom' : 'top'),
     );
     host.append(root);
   }
@@ -86,7 +86,7 @@
   function drawSensitivity(table, v) {
     const ups = [-0.2, -0.1, 0, 0.1, 0.2].map(k => v.up * (1 + k));
     const downs = [-0.15, -0.075, 0, 0.075, 0.15].map(k => v.down * (1 + k));
-    const head = `<tr><th scope="col" aria-label="行：下行价；列：上行价">下行 \\ 上行</th>${ups.map(u => `<th scope="col">${fmt(u)}</th>`).join('')}</tr>`;
+    const head = `<tr><th scope="col" aria-label="Rows: downside price; columns: upside price">Downside \\ Upside</th>${ups.map(u => `<th scope="col">${fmt(u)}</th>`).join('')}</tr>`;
     const rows = downs.map(d => `<tr><th scope="row">${fmt(d)}</th>${ups.map(u => {
       const r = scenario({ ...v, up: u, down: d });
       if (!r) return '<td class="na">—</td>';
@@ -95,6 +95,16 @@
     }).join('')}</tr>`).join('');
     table.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
   }
+
+  const formatUnitValue = (v, d, unit) => {
+    const text = fmt(v, d);
+    if (!unit) return text;
+    if (unit === 'RMB') return 'RMB ' + text;
+    if (unit === 'RMB 100m') return 'RMB ' + fmt(v * 100, 0) + 'm';
+    if (unit === '%' || unit === '×') return text + unit;
+    if (unit === 'years') return Number(v) === 1 ? '1 year' : text + ' years';
+    return text + ' ' + unit;
+  };
 
   function bindScenario(root) {
     const form = root.querySelector('form');
@@ -106,9 +116,9 @@
     const decimals = el => { const st = parseFloat(el.step); return !(st > 0) || st >= 1 ? 0 : st >= 0.1 ? 1 : 2; };
     const showValues = () => root.querySelectorAll('output[data-show]').forEach(o => {
       const el = form.elements[o.dataset.show]; if (!el) return;
-      const text = Number.isFinite(el.valueAsNumber) ? fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '') : '—';
+      const text = Number.isFinite(el.valueAsNumber) ? formatUnitValue(el.valueAsNumber, decimals(el), o.dataset.unit) : '—';
       write(o, text);
-      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "10.00 元", not "10".
+      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "RMB 10.00", not "10".
     });
     const err = root.querySelector('[data-error]');
     if (err) { err.id ||= 'scenario-error'; keys.forEach(k => form.elements[k].setAttribute('aria-describedby', err.id)); }
@@ -132,10 +142,10 @@
       set('rr', fmt(r.rr) + ' : 1'); set('breakeven', fmt(r.breakeven, 1) + '%');
       set('limit', fmt(r.limit)); set('gap', pct(r.gap));
       set('stress', pct(r.stress, 2)); set('gain', pct(r.gain, 2));
-      set('book', v.weight > 0 ? `按 ${trim(v.weight)}% 仓位：下行情景组合损失 ${pct(r.stress, 2)}，上行情景组合收益 ${pct(r.gain, 2)}。` : '');
+      set('book', v.weight > 0 ? `At a ${trim(v.weight)}% position: downside portfolio loss ${pct(r.stress, 2)}; upside portfolio gain ${pct(r.gain, 2)}.` : '');
       set('verdict', r.meets
-        ? `在 ${fmt(v.price)} 元买入，盈亏比 ${fmt(r.rr)} : 1，达到 ${trim(v.ratio)} : 1 的要求，可以建仓。`
-        : `在 ${fmt(v.price)} 元买入，盈亏比只有 ${fmt(r.rr)} : 1，不到 ${trim(v.ratio)} : 1；价格回到 ${fmt(r.limit)} 元以下才划算。`);
+        ? `At RMB ${fmt(v.price)}, the reward-to-risk ratio is ${fmt(r.rr)} : 1, meeting the ${trim(v.ratio)} : 1 requirement; a position can be initiated.`
+        : `At RMB ${fmt(v.price)}, the reward-to-risk ratio is only ${fmt(r.rr)} : 1, below the ${trim(v.ratio)} : 1 requirement; buy only at or below RMB ${fmt(r.limit)}.`);
       root.dataset.meets = r.meets;
       if (payoff) drawPayoff(payoff, v, r);
       if (sens) drawSensitivity(sens, v);
@@ -158,7 +168,7 @@
       let n = 0;
       rows.forEach(tr => { const show = kind === 'all' || tr.dataset.kind === kind; tr.hidden = !show; n += show; });
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
-      if (count) count.textContent = `${n} 条`;
+      if (count) count.textContent = `${n} items`;
     };
     buttons.forEach(b => b.addEventListener('click', () => apply(b.dataset.filter)));
     // An E-reference must land on a visible row, whatever filter is on.
@@ -212,7 +222,7 @@
       const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.12 || 1;
       const L = 40, R = 40, x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
       const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': rows.map(r => `${r.label}：市场隐含 ${r.imp}%，我们 ${r.our}%`).join('；') });
+        'aria-label': rows.map(r => `${r.label}: market-implied ${r.imp}%, ours ${r.our}%`).join('; ') });
       rows.forEach((r, i) => {
         const y = top + i * rowH + 34, a = x(r.imp), b = x(r.our), gap = r.our - r.imp;
         s.append(svg('text', { class: 'lbl', x: 0, y: y - 16 }, `${r.label}  ${gap > 0 ? '+' : gap < 0 ? '−' : ''}${Math.abs(gap)} pct`));
@@ -278,7 +288,7 @@
       const vals = bars.flatMap(b => [b.a, b.b, 0]), lo = Math.min(...vals), hi = Math.max(...vals);
       const x = n => labW + (W - labW - R) * (n - lo) / ((hi - lo) || 1);
       const s = svg('svg', { class: 'wf', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': bars.map(b => `${b.label} ${valTxt(b)}${unit}`).join('；') });
+        'aria-label': bars.map(b => `${b.label} ${valTxt(b)}${unit ? ` (${unit})` : ''}`).join('; ') });
       s.append(svg('line', { class: 'zero', x1: x(0), x2: x(0), y1: 0, y2: H }));
       bars.forEach((b, i) => {
         const y = top + i * rowH, x1 = x(Math.min(b.a, b.b)), x2 = x(Math.max(b.a, b.b));
@@ -292,7 +302,7 @@
       if (mismatch) {
         const p = document.createElement('p');
         p.className = 'error';
-        p.textContent = `数据不平：“${mismatch.label}”与前面各项之和相差 ${signed(mismatch.gap)}${unit}，请核对表格。`;
+        p.textContent = `Data do not reconcile: "${mismatch.label}" differs from the preceding sum by ${signed(mismatch.gap)}${unit ? ` (${unit})` : ''}. Check the table.`;
         host.append(p);
       }
     });
@@ -314,12 +324,12 @@
       const vals = rows.flatMap(r => [r.lo, r.hi]).concat(now), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 1;
       const x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
       const s = svg('svg', { class: 'ranges', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': `现价 ${fmt(now)}；` + rows.map(r => `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}`).join('；') });
+        'aria-label': `Current price ${fmt(now)}; ` + rows.map(r => `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}`).join('; ') });
       s.append(svg('line', { class: 'now', x1: x(now), x2: x(now), y1: 16, y2: H }));
-      s.append(svg('text', { class: 'now-t', x: x(now), y: 12, 'text-anchor': 'middle' }, `现价 ${fmt(now)}`));
+      s.append(svg('text', { class: 'now-t', x: x(now), y: 12, 'text-anchor': 'middle' }, `Now ${fmt(now)}`));
       rows.forEach((r, i) => {
         const y = top + i * rowH, a = x(r.lo), b = x(r.hi), ret = 100 * ((r.lo + r.hi) / 2 / now - 1);
-        const text = `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}（${pct(ret, 0)}）`, tw = textW(text);
+        const text = `${r.label} ${fmt(r.lo)}–${fmt(r.hi)} (${pct(ret, 0)})`, tw = textW(text);
         s.append(svg('rect', { class: `band ${r.tone}`, x: a, y: y + 24, width: Math.max(3, b - a), height: 12, rx: 2 }));
         // Beside the band when it fits, otherwise on its own line above, kept inside the chart.
         const t = b + 8 + tw <= W - R ? { x: b + 8, y: y + 34, a: 'start' }
@@ -346,9 +356,9 @@
       const m = Math.max(3, ...rows.map(r => Math.abs(r.v))), c = labW + (W - labW) / 2, half = (W - labW) / 2 - 40;
       const x = n => c + half * n / m;
       const s = svg('svg', { class: 'players', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': rows.map(r => `${r.label} ${r.v > 0 ? '买盘' : r.v < 0 ? '卖压' : '中性'} ${trim(Math.abs(r.v))}`).join('；') });
-      s.append(svg('text', { class: 'side', x: c - 8, y: 14, 'text-anchor': 'end' }, '← 卖压'));
-      s.append(svg('text', { class: 'side', x: c + 8, y: 14 }, '买盘 →'));
+        'aria-label': rows.map(r => `${r.label} ${r.v > 0 ? 'buying' : r.v < 0 ? 'selling' : 'neutral'} ${trim(Math.abs(r.v))}`).join('; ') });
+      s.append(svg('text', { class: 'side', x: c - 8, y: 14, 'text-anchor': 'end' }, '← Selling'));
+      s.append(svg('text', { class: 'side', x: c + 8, y: 14 }, 'Buying →'));
       s.append(svg('line', { class: 'zero', x1: c, x2: c, y1: 20, y2: H }));
       rows.forEach((r, i) => {
         const y = top + i * rowH, a = x(Math.min(0, r.v)), b = x(Math.max(0, r.v));
@@ -361,8 +371,8 @@
   }
 
   /* Tape: closing prices, turnover bars and the volume-weighted average price since a marked day.
-     Rows: tr[data-date][data-close][data-volume][data-amount] (volume 亿股, amount 亿元);
-     data-from on the first row of the range (whole table if absent); optional data-float (亿股) on the table. */
+     Rows: tr[data-date][data-close][data-volume][data-amount] (volume in 100 million shares, amount in RMB 100 million);
+     data-from on the first row of the range (whole table if absent); optional data-float (100 million shares) on the table. */
   function bindTape(root) {
     const host = root.querySelector('[data-chart="tape"]');
     const table = root.querySelector('table');
@@ -378,7 +388,7 @@
     const turn = float > 0 && volSum > 0 ? 100 * volSum / float : NaN;
     const last = rows[rows.length - 1].c;
     const out = (k, t) => root.querySelectorAll(`[data-out="${k}"]`).forEach(el => { el.textContent = t; });
-    out('vwap', Number.isFinite(vwap) ? fmt(vwap) + ' 元' : '—');
+    out('vwap', Number.isFinite(vwap) ? 'RMB ' + fmt(vwap) : '—');
     out('vwap-gap', Number.isFinite(vwap) ? pct(100 * (last / vwap - 1)) : '—');
     out('turnover', Number.isFinite(turn) ? fmt(turn, 0) + '%' : '—');
     onResize(host, () => {
@@ -389,7 +399,7 @@
       const y = p => pTop + pH * (1 - (p - lo + pad) / (hi - lo + 2 * pad));
       const vm = Math.max(...rows.map(r => (r.amt > 0 ? r.amt : 0))) || 1;
       const s = svg('svg', { class: 'tape', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': `收盘价从 ${fmt(rows[0].c)} 到 ${fmt(last)}` + (Number.isFinite(vwap) ? `；区间成交均价 ${fmt(vwap)}` : '') });
+        'aria-label': `Closing price from ${fmt(rows[0].c)} to ${fmt(last)}` + (Number.isFinite(vwap) ? `; period VWAP ${fmt(vwap)}` : '') });
       [lo, (lo + hi) / 2, hi].forEach(p => {
         s.append(svg('line', { class: 'grid', x1: L, x2: W - R, y1: y(p), y2: y(p) }));
         s.append(svg('text', { class: 'tick', x: L - 6, y: y(p) + 4, 'text-anchor': 'end' }, fmt(p)));
@@ -403,7 +413,7 @@
       s.append(svg('path', { class: 'px', d: rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)} ${y(r.c)}`).join(' ') }));
       if (Number.isFinite(vwap)) {
         s.append(svg('line', { class: 'vwap', x1: L + step * start, x2: W - R, y1: y(vwap), y2: y(vwap) }));
-        s.append(svg('text', { class: 'vwap-t', x: L + step * start + 6, y: y(vwap) + (y(vwap) > pTop + pH - 24 ? -6 : 16) }, `区间成交均价 ${fmt(vwap)}`));
+        s.append(svg('text', { class: 'vwap-t', x: L + step * start + 6, y: y(vwap) + (y(vwap) > pTop + pH - 24 ? -6 : 16) }, `Period VWAP ${fmt(vwap)}`));
       }
       s.append(svg('circle', { class: 'last', cx: x(rows.length - 1), cy: y(last), r: 3.5 }));
       const minGap = Math.ceil(56 / step); // keep date ticks from overlapping
@@ -411,13 +421,13 @@
       if (start - 0 >= minGap && rows.length - 1 - start >= minGap) ticks.splice(1, 0, start);
       ticks.forEach(i => s.append(svg('text', { class: 'tick', x: x(i), y: H - 4,
         'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle' }, rows[i].d)));
-      s.append(svg('text', { class: 'tick', x: L - 6, y: vTop + 10, 'text-anchor': 'end' }, '成交额'));
+      s.append(svg('text', { class: 'tick', x: L - 6, y: vTop + 10, 'text-anchor': 'end' }, 'Value'));
       host.append(s);
     });
   }
 
   /* Valuation check: normalized profit × target P/E, discounted back by years to realize.
-     Root carries data-price (元) and data-shares (亿股); sliders: profit (亿元), pe, years, rate (%). */
+     Root carries data-price (RMB) and data-shares (100 million shares); sliders: profit (RMB 100 million), pe, years, rate (%). */
   function bindValuation(root) {
     const form = root.querySelector('form');
     const price = num(root, 'price'), shares = num(root, 'shares');
@@ -427,7 +437,7 @@
     const update = () => {
       root.querySelectorAll('output[data-show]').forEach(o => {
         const el = form.elements[o.dataset.show]; if (!el) return;
-        const t = fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '');
+        const t = formatUnitValue(el.valueAsNumber, decimals(el), o.dataset.unit);
         o.textContent = t; el.setAttribute('aria-valuetext', t);
       });
       const g = k => form.elements[k]?.valueAsNumber;
@@ -436,17 +446,17 @@
       root.toggleAttribute('data-invalid', !ok);
       if (!ok) { // never leave numbers from a previous valid state on screen
         ['value', 'upside', 'need'].forEach(k => set(k, '—'));
-        set('verdict', price > 0 && shares > 0 ? '参数无效，请调整滑块。' : '模块缺少 data-price 或 data-shares，无法计算。');
+        set('verdict', price > 0 && shares > 0 ? 'Invalid parameters; adjust the sliders.' : 'Cannot calculate: module is missing data-price or data-shares.');
         return;
       }
       const disc = Math.pow(1 + rate, years);
       const value = profit * pe / shares / disc, gap = 100 * (value / price - 1);
       const need = price * shares * disc / pe; // profit the current price requires at this P/E
-      set('value', fmt(value) + ' 元'); set('upside', pct(gap)); set('need', fmt(need, 1) + ' 亿元');
+      set('value', 'RMB ' + fmt(value)); set('upside', pct(gap)); set('need', 'RMB ' + fmt(need * 100) + 'm');
       root.querySelectorAll('[data-out="upside"]').forEach(el => { el.className = gap >= 0 ? 'up' : 'down'; });
       set('verdict', gap >= 0
-        ? `按这些假设，每股值 ${fmt(value)} 元，比现价高 ${fmt(gap, 1)}%。`
-        : `按这些假设，每股只值 ${fmt(value)} 元，比现价低 ${fmt(-gap, 1)}%；现价要求 ${fmt(need, 1)} 亿元的正常化利润。`);
+        ? `Under these assumptions, each share is worth RMB ${fmt(value)}, ${fmt(gap, 1)}% above the current price.`
+        : `Under these assumptions, each share is worth only RMB ${fmt(value)}, ${fmt(-gap, 1)}% below the current price; the current price requires normalized profit of RMB ${fmt(need * 100)}m.`);
     };
     form.addEventListener('input', update);
     form.addEventListener('reset', () => setTimeout(update));

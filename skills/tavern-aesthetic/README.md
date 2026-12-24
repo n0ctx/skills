@@ -33,16 +33,6 @@ Explicitly invoke `tavern-aesthetic` in a skill-capable AI tool, stating genre, 
 
 This skill targets immersive narrative interfaces and does not auto-trigger on generic web tasks. When only a design is requested, do not modify code.
 
-## Example
-
-Below: a cultivation-genre character card generated with this skill, 720px wide, main screen showing fate status.
-
-![Cultivation character card main screen](docs/example-xianxia-720.jpg)
-
-- Key visuals and plates use old paintings, woodcuts, and museum collection photos, all public domain or CC0. These are borrowed historical works, not original art for this piece.
-- No AI image tool was available during generation, so no bespoke character art exists; the player character is represented by a vertical-style daoist name instead.
-- This is a test output, not a finished product. Known issues: whitespace at the bottom of the creation page; crops of the same image reused across modules.
-
 ## Files
 
 - [SKILL.md](SKILL.md): goals, core principles, task levels, execution flow, visual review, delivery.
@@ -50,7 +40,6 @@ Below: a cultivation-genre character card generated with this skill, 720px wide,
 - [references/workflow.md](references/workflow.md): staged process for complex tasks, gates, review method, rollback rules, design-record template.
 - [references/asset-sources.md](references/asset-sources.md): asset sources and license checks.
 - [references/research.md](references/research.md): evidence, sources, limitations.
-- [docs/](docs/): example screenshots.
 
 ## Install as a Claude Code plugin
 

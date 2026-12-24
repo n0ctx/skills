@@ -12,6 +12,8 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 import er  # noqa: E402
+import check_dossier  # noqa: E402
+import check_report  # noqa: E402
 
 EXAMPLE = json.loads((SCRIPTS.parent / "examples" / "dossier.json").read_text(encoding="utf-8"))
 
@@ -22,6 +24,91 @@ def run(*argv):
         code = er.main(list(argv))
     text = out.getvalue()
     return code, (json.loads(text) if text.strip() else None), err.getvalue()
+
+
+class EnglishKeywordTests(unittest.TestCase):
+    def test_technical_keywords_and_false_positives(self):
+        for phrase in ("moving average", "MA 20", "EMA 20", "Bollinger", "BOLL",
+                       "chip distribution", "chip peak", "support level", "resistance level",
+                       "Fibonacci retracement", "golden ratio", "MACD", "KDJ", "RSI",
+                       "position cost", "holding cost", "purchase cost", "your cost basis",
+                       "user cost-basis", "cost-basis distribution", "break-even"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNotNone(check_dossier.TA_TEXT.search(phrase))
+        for phrase in ("EMA approved the drug", "cost curve", "industry cash cost curve",
+                       "margin borrowers' cost basis", "financing cost rationale"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNone(check_dossier.TA_TEXT.search(phrase))
+
+    def test_d3_and_d8_english_keyword_checks(self):
+        for basis, expect_err in (
+            ("Cost-basis distribution shows holders buying", True),
+            ("Cost basis of recent turnover", True),
+            ("User cost basis shows recent buyers underwater", True),
+            ("Industry cash cost curve forces high-cost capacity to shut down", False),
+            ("Margin borrowers' cost basis rises with financing cost", False),
+        ):
+            with self.subTest(basis=basis):
+                d = copy.deepcopy(EXAMPLE)
+                d["decision"]["price_conditions"][0]["basis"] = basis
+                d["decision"]["price_conditions"][0]["anchor_type"] = "financing_cost"
+                c = check_dossier.Checker(d)
+                c.run()
+                d3_errors = [e for e in c.errors if e.startswith("D3 ")]
+                self.assertEqual(bool(d3_errors), expect_err, d3_errors)
+        for sizing, expect in (
+            ("Cautiously Optimistic sizing", True),
+            ("Decide According to Your Risk Appetite", True),
+            ("Short term, watch sentiment; long term, watch fundamentals", True),
+            ("Increase to 4% because long-term fundamentals improved", False),
+            ("Increase to 4% because short-term sentiment improved", False),
+        ):
+            with self.subTest(sizing=sizing):
+                d = copy.deepcopy(EXAMPLE)
+                d["decision"]["sizing"] = sizing
+                c = check_dossier.Checker(d)
+                c.run()
+                self.assertEqual(any(e.startswith("D8 ") for e in c.errors), expect, c.errors)
+
+    def test_flow_labels(self):
+        for phrase in ("large-order net inflow", "main capital net outflow", "main force net inflow",
+                       "Main Capital outflow", "large-order flows"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNotNone(check_report.PROXY_FLOW.search(phrase))
+        for phrase in ("large orders booked from customers", "customer purchase orders rose"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNone(check_report.PROXY_FLOW.search(phrase))
+
+
+class LegacyChineseKeywordTests(unittest.TestCase):
+    def test_chinese_keyword_checks_remain_active(self):
+        for phrase in ("\u5747\u7ebf", "5\u65e5\u5747\u7ebf", "\u7b79\u7801\u5206\u5e03", "\u6301\u4ed3\u6210\u672c", "\u4f60\u7684\u6210\u672c", "\u56de\u672c"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNotNone(check_dossier.TA_TEXT.search(phrase))
+        for phrase in ("\u673a\u4f1a\u4e0e\u98ce\u9669\u5e76\u5b58", "\u5efa\u8bae\u5173\u6ce8", "\u8c28\u614e\u4e50\u89c2", "\u77ed\u671f\u770b\u60c5\u7eea", "\u957f\u671f\u770b\u57fa\u672c\u9762"):
+            with self.subTest(phrase=phrase):
+                d = copy.deepcopy(EXAMPLE)
+                d["decision"]["sizing"] = phrase
+                c = check_dossier.Checker(d)
+                c.run()
+                self.assertTrue(any(e.startswith("D8 ") for e in c.errors), c.errors)
+        d = copy.deepcopy(EXAMPLE)
+        d["decision"]["price_conditions"][0]["basis"] = "\u80a1\u4ef7\u7ad9\u4e0a\u652f\u6491\u4f4d\u540e\u7ee7\u7eed\u4e0a\u884c"
+        c = check_dossier.Checker(d)
+        c.run()
+        self.assertTrue(any(e.startswith("D3 ") for e in c.errors), c.errors)
+        d = copy.deepcopy(EXAMPLE)
+        d["forecasts"][0]["expected"] = "\u4e0a\u8c03 8%–12%"
+        c = check_dossier.Checker(d)
+        c.run()
+        self.assertFalse(any(e.startswith("D6 ") for e in c.warnings), c.warnings)
+        self.assertIsNotNone(check_dossier.CATCH_ALL.match("\u5176\u4ed6"))
+        self.assertIsNotNone(check_dossier.COMPARATIVE.search("\u9ad8\u4e8e 10%"))
+
+    def test_chinese_flow_labels_remain_active(self):
+        for phrase in ("\u5927\u5355", "\u4e3b\u529b\u8d44\u91d1", "\u4e3b\u529b\u51c0\u6d41\u5165", "\u4e3b\u529b\u8d44\u91d1\u51c0\u6d41\u51fa"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNotNone(check_report.PROXY_FLOW.search(phrase))
 
 
 class Base(unittest.TestCase):
@@ -61,11 +148,11 @@ class Base(unittest.TestCase):
         d = copy.deepcopy(EXAMPLE)
         d.update(draft)
         d["as_of"] = "2026-02-01T07:00:00Z"
-        d["changes"] = f"复查 {stamp_hint}"
+        d["changes"] = f"Review {stamp_hint}"
         d["score"] = {"decided_at": "2026-01-15T07:00:00Z", "action": "buy", "price_then": 13.0, "price_now": 14.0,
-                      "benchmark": "沪深300", "benchmark_change": 0.01, "forecasts_hit": 0, "forecasts_total": 0,
-                      "verdict": "未到期，暂无结论"}
-        d["blind"] = {"mode": "procedural", "view": "先看事实：毛利率已在修复，倾向维持买入"}
+                      "benchmark": "CSI 300", "benchmark_change": 0.01, "forecasts_hit": 0, "forecasts_total": 0,
+                      "verdict": "Not yet due; no conclusion"}
+        d["blind"] = {"mode": "procedural", "view": "Facts first: gross margin is recovering; inclined to maintain buy"}
         d["acceptance"]["manual"] = EXAMPLE["acceptance"]["manual"]
         return d
 
@@ -89,7 +176,7 @@ class ChainTests(Base):
     def test_save_never_overwrites(self):
         self.save(EXAMPLE, "20260115T070000Z")
         _, err = self.save(EXAMPLE, "20260115T070000Z", expect=1)
-        self.assertIn("不覆盖", err)
+        self.assertIn("overwrite", err)
 
     def test_save_rejects_failing_dossier(self):
         bad = dict(EXAMPLE, thesis="")
@@ -111,22 +198,31 @@ class ChainTests(Base):
     def test_items_without_ids_are_not_collapsed(self):
         self.assertEqual(len(er.merge_by_id([{"claim": "a"}, {"claim": "b"}, {"claim": "a"}])), 2)
 
+    def test_chinese_carried_forecast_keeps_no_d6_warning(self):
+        base = copy.deepcopy(EXAMPLE)
+        base["forecasts"][0]["expected"] = "\u4e0a\u8c03 8%–12%"
+        out, _ = self.save(base, "20260115T070000Z")
+        self.assertFalse(any(w.startswith("D6 ") for w in out["warnings"]), out["warnings"])
+        d = self.review_from_draft("1")
+        out, _ = self.save(d, "20260201T070000Z")
+        self.assertFalse(any(w.startswith("D6 ") for w in out["warnings"]), out["warnings"])
+
     def test_rewording_a_carried_forecast_is_rejected(self):
         self.save(EXAMPLE, "20260115T070000Z")
         d = self.review_from_draft("1")
-        d["forecasts"][0]["expected"] = "上调 0%–20%"
+        d["forecasts"][0]["expected"] = "up 0%–20%"
         _, err = self.save(d, "20260201T070000Z", expect=1)
         self.assertIn("V3", err)
         d["forecasts"] = [f for f in d["forecasts"] if f["id"] != "P1"]
         _, err = self.save(d, "20260201T070000Z", expect=1)
-        self.assertIn("没有带进新底稿", err)
+        self.assertIn("not carried", err)
 
     def test_restating_via_supersedes_is_allowed(self):
         self.save(EXAMPLE, "20260115T070000Z")
         d = self.review_from_draft("1")
         d["forecasts"][0]["result"] = "superseded"
-        d["forecasts"][0]["note"] = "合同改为半年调价，原预测无法检验"
-        d["forecasts"].append({"id": "P3", "kind": "event", "metric": "半年度合同售价调整", "expected": "上调 5% 以上",
+        d["forecasts"][0]["note"] = "Contract prices now reset semiannually, making the original forecast untestable"
+        d["forecasts"].append({"id": "P3", "kind": "event", "metric": "Semiannual contract selling price adjustment", "expected": "up at least 5%",
                                "deadline": "2026-07-31", "result": None, "note": None, "supersedes": "P1"})
         self.save(d, "20260201T070000Z")
 
@@ -134,10 +230,10 @@ class ChainTests(Base):
         self.save(EXAMPLE, "20260115T070000Z")
         d = self.review_from_draft("1")
         prior = self.home / "CN-000000" / "dossier-20260115T070000Z.json"
-        prior.write_text(prior.read_text(encoding="utf-8").replace("上调 8%–12%", "上调 0%–20%"), encoding="utf-8")
-        d["forecasts"][0]["expected"] = "上调 0%–20%"
+        prior.write_text(prior.read_text(encoding="utf-8").replace("up 8%–12%", "up 0%–20%"), encoding="utf-8")
+        d["forecasts"][0]["expected"] = "up 0%–20%"
         _, err = self.save(d, "20260201T070000Z", expect=1)
-        self.assertIn("哈希", err)
+        self.assertIn("hash", err)
 
     def test_fork_is_reported_and_merged(self):
         self.save(EXAMPLE, "20260115T070000Z")
@@ -175,9 +271,9 @@ class AdoptTests(Base):
         s1 = self.root / "wb" / "2026-12-09" / "research"
         v1 = s1 / "A-600001" / "20261209T070713Z" / "record.json"
         v1.parent.mkdir(parents=True)
-        v1.write_text(json.dumps({"schema_version": "1.0", "instrument": {"code": "600001.SH", "market": "A股"},
-                                  "prior_record": None, "thesis": "旧论点", "action": "减持",
-                                  "forecasts": [{"claim": "遇卖压", "horizon": "1-3个月", "outcome": None}]},
+        v1.write_text(json.dumps({"schema_version": "1.0", "instrument": {"code": "600001.SH", "market": "A-share"},
+                                  "prior_record": None, "thesis": "Old thesis", "action": "trim",
+                                  "forecasts": [{"claim": "Selling pressure", "horizon": "1-3 months", "outcome": None}]},
                                  ensure_ascii=False), encoding="utf-8")
         (v1.parent / "report.html").write_text("<p>r</p>", encoding="utf-8")
         (s1 / "sources").mkdir()
@@ -212,6 +308,30 @@ class AdoptTests(Base):
         self.assertEqual(len(card["rows"]), 1)
 
 
+    def test_adopt_maps_legacy_market_labels(self):
+        root = self.root / "legacy-labels"
+        cases = [("\u0041\u80a1", "600001", "CN"), ("\u6e2f\u80a1", "00700", "HK"), ("\u7f8e\u80a1", "AAPL", "US")]
+        paths = []
+        for label, code, _ in cases:
+            p = root / code / "20260101T000000Z" / "record.json"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps({"schema_version": "1.0", "instrument": {"code": code, "market": label}},
+                                    ensure_ascii=False), encoding="utf-8")
+            paths.append(str(p.parent.parent))
+        code, out, err = run("adopt", *paths, "--home", str(self.home))
+        self.assertEqual(code, 0, err)
+        expected_dirs = sorted(f"{m}-{c}" for _, c, m in cases)
+        self.assertEqual(sorted(p.split("/")[0] for p in (row["to"] for row in out["adopted"])), expected_dirs)
+        for _, ticker, mkt in cases:
+            rc, found, ferr = run("find", mkt, ticker, "--home", str(self.home))
+            self.assertEqual(rc, 0, ferr)
+            self.assertFalse(found["fork"])
+            self.assertEqual(len(found["heads"]), 1)
+        code, again, err = run("adopt", *paths, "--home", str(self.home))
+        self.assertEqual(code, 0, err)
+        self.assertEqual({row["status"] for row in again["adopted"]}, {"already adopted"})
+
+
 class LessonTests(Base):
     def add(self, *args):
         code, out, err = run("lesson", "add", "--home", str(self.home), *args)
@@ -223,7 +343,7 @@ class LessonTests(Base):
         return out["lessons"][0]
 
     def test_promotion_needs_independent_cases(self):
-        lid = self.add("--scope", "method", "--text", "短窗口价位预测无法打分",
+        lid = self.add("--scope", "method", "--text", "Short-window price forecasts cannot be scored",
                        "--evidence", "CN-600001/dossier-20261215T061800Z.json")["lesson_id"]
         self.add("--type", "support", "--id", lid, "--evidence", "CN-600001/dossier-20261220T061800Z.json")
         self.assertEqual(self.status()["status"], "candidate")  # same subject, same month: one case
@@ -231,7 +351,7 @@ class LessonTests(Base):
         self.add("--type", "support", "--id", lid, "--evidence", "CN-600001/dossier-20270120T061800Z.json")
         self.assertEqual(self.status()["status"], "active")
         self.add("--type", "counter", "--id", lid, "--evidence", "US-AAPL/dossier-20270201T000000Z.json",
-                 "--text", "季度窗口的价位预测打分清楚")
+                 "--text", "Quarterly-window price forecasts can be scored clearly")
         self.assertEqual(self.status()["status"], "contested")
 
 

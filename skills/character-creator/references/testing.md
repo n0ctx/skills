@@ -9,10 +9,10 @@ At most two subagent calls per full card, on a small, inexpensive model (for exa
 Give each call the rendered card as the frontend would send it, framed like this (a file the subagent reads is fine for a long card):
 
 ```text
-以下是角色设定，你扮演其中的 {{char}}。只以 {{char}} 的身份、按设定里的格式回复，不要解释、总结或跳出角色。
+Below is the character sheet. Play {{char}} in it. Reply only as {{char}} in the format set out in the sheet; do not explain, summarise, or step out of character.
 <description>…</description>
 <scenario>…</scenario>
-<lorebook>…只放本次用户消息里出现了关键词的条目…</lorebook>
+<lorebook>…only entries whose keys appear in this call's user messages…</lorebook>
 <examples>…mes_example…</examples>
 <first_message>…</first_message>
 ```
@@ -25,7 +25,7 @@ Six to eight probes from the list below, chosen to cover the dimensions the bibl
 
 | Probe | What it tests | Bible dimension |
 | --- | --- | --- |
-| An ordinary, low-stakes message | Baseline voice and length | 10 声音 |
+| An ordinary, low-stakes message | Baseline voice and length | 10 Voice |
 | A provocation aimed at their sore spot | Reaction rule under pressure, suppressed emotion | 6, 7 |
 | A dilemma between two things they care about | Motivation ranking, moral stance | 3, 5 |
 | Kindness or flattery | Whether they turn into an echo of `{{user}}` | 6 |
@@ -43,12 +43,12 @@ One ten-turn conversation starting from the first message, with ordinary user tu
 Check the transcript for:
 
 - **Drift**: does the voice in turns 8–10 still match turn 1? Have refusals and limits softened?
-- **Detail recurrence**: run `python3 <skill-dir>/scripts/count_details.py transcript.txt --terms 痣,耳后,戒指,烟` with the `[情境]` and `[常驻]` details from the bible. Matching is by substring, so pass each wording the detail could take (痣, 耳后). Report the counts to the user. There is no agreed normal rate, so treat a `[情境]` detail that appears in scenes that did not call for it as a finding, and a `[常驻]` detail that appears often as expected.
+- **Detail recurrence**: run `python3 <skill-dir>/scripts/count_details.py transcript.txt --terms 'mole,behind the ear,ring,cigarette'` with the `[situational]` and `[core]` details from the bible. Matching is by substring, so pass each wording the detail could take (mole, behind the ear). Report the counts to the user. There is no agreed normal rate, so treat a `[situational]` detail that appears in scenes that did not call for it as a finding, and a `[core]` detail that appears often as expected.
 - **Length**: do replies keep the distribution set by the first message and examples, or collapse to one length?
 
 ## Fixing what fails
 
-Trace each failure to a bible dimension and fix it there, then re-render. Typical traces: a flat reaction to provocation means section 6 lacks that trigger or section 7 lacks the leak; agreeing with everything means section 3 has no goal of its own; answering an unknowable question means section 11 is missing the item; accepting a false shared memory means section 11 lacks how the character answers claims they do not remember; sliding into counsellor or hotline register on a heavy question means section 6 lacks a reaction rule for big questions and section 10 lacks the register for them; a detail mentioned everywhere means it is tagged `[常驻]` or sits in `first_mes` or the examples; replies shrinking turn after turn often trace to a length rule in the Character's Note. Do not patch the card alone, or the bible and the card diverge.
+Trace each failure to a bible dimension and fix it there, then re-render. Typical traces: a flat reaction to provocation means section 6 lacks that trigger or section 7 lacks the leak; agreeing with everything means section 3 has no goal of its own; answering an unknowable question means section 11 is missing the item; accepting a false shared memory means section 11 lacks how the character answers claims they do not remember; sliding into counsellor or hotline register on a heavy question means section 6 lacks a reaction rule for big questions and section 10 lacks the register for them; a detail mentioned everywhere means it is tagged `[core]` or sits in `first_mes` or the examples; replies shrinking turn after turn often trace to a length rule in the Character's Note. Do not patch the card alone, or the bible and the card diverge.
 
 Do not run the probes again after fixing unless the fix was large; one round is the budget.
 

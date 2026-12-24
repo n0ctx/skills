@@ -1,24 +1,24 @@
-# 决策框架
+# Decision Framework
 
-## 形成行动
-选择一个主要行动：买入、增持、持有、减持、卖出、等待或回避（底稿中的取值见 `dossier.md`）；明确价格条件、周期、执行节奏及失效条件。附加的条件分支最多三条，每条都要有可观察的触发条件，因为分支一多，判断就被推给了未来的行情。短期与长期观点冲突时说明主导周期和原因，不输出互相抵消的建议。对比现金、维持原仓位及有依据的替代机会。持仓成本仅在税费、约束等真实影响下改变未来决策。对已有持仓，用反事实问题检验：假设现在持有等额现金，按现价是否愿意买入同样规模的仓位？答案是否定的，就要说明继续持有的具体理由。等待和持有不是默认安全选项，必须与买入、减仓、卖出同等比较。
+## Forming an Action
+Choose one primary action: buy, add, hold, trim, sell, wait, or avoid (see `dossier.md` for the dossier values). Specify price conditions, horizon, execution pace, and invalidation conditions. Include at most three additional conditional branches, each with an observable trigger: too many branches defer the judgment to future market movements. When short- and long-term views conflict, identify the dominant horizon and why; do not issue recommendations that cancel each other out. Compare cash, maintaining the current position, and substantiated alternatives. Cost basis changes a forward-looking decision only when it has real effects, such as taxes, fees, or constraints. For an existing holding, ask the counterfactual: if holding an equivalent amount in cash now, would you buy the same-sized position at the current price? If not, explain specifically why continuing to hold is justified. Waiting and holding are not safe defaults; compare them on equal terms with buying, reducing, and selling.
 
-研究置信度与决策确定性是两回事：研究结论把握不大，也可以作出明确决策。例如，可能存在财务造假但证据不足，决策是回避；公司优秀但估值极高，决策是不买；不确定但潜在收益远大于损失，决策是小仓位买入；无法判断短期涨跌但持有的风险收益合理，决策是持有。决策取决于各种结果的收益、损失和可能性，不只取决于结论有多可信。
+Research confidence and decision certainty are different: a clear decision can follow from an uncertain research conclusion. For example, suspected financial fraud with insufficient evidence may warrant avoidance; an excellent company at an extreme valuation may warrant not buying; uncertainty with potential gains far exceeding losses may warrant a small purchase; and an unpredictable short-term price direction with a reasonable holding risk-reward may warrant holding. The decision depends on the gains, losses, and likelihood of outcomes, not just confidence in the conclusion.
 
-以下表述不算决策，应改写成右侧的形式：“既有机会也有风险”改为“当前价格下风险大于潜在收益”；“后续需要观察”改为“当前倾向持有，尚未出现逻辑失效的证据”；“存在上涨和下跌两种可能”改为“上涨逻辑仍在，但剩余空间不足以覆盖下行风险”；“根据自身风险偏好决定”改为“在中等风险偏好假设下，建议减仓三分之一”。
+The following statements are not decisions and should be rewritten as shown: replace "opportunities and risks coexist" with "at the current price, risk exceeds potential reward"; "recommend watching" with "the current inclination is to hold; there is no evidence yet that the thesis has failed"; "the price could rise or fall" with "the upside thesis remains intact, but the remaining upside does not compensate for downside risk"; and "according to your risk appetite" with "assuming moderate risk appetite, reduce the position by one-third".
 
-## 数量级与价格
-选择与机制匹配的模型：客户×用量×价格→收入→现金流；产能×利用率×单位利润；分部估值；反向 DCF；资产负债及融资生存边界。股权价值与企业价值必须区分；净债务、稀释、资本开支、营运资本、税费按适用性处理。标注单位、币种、时间及公式。不得以人为加权评分替代判断。
+## Magnitudes and Prices
+Choose a model suited to the mechanism: customers × usage × price → revenue → cash flow; capacity × utilization × unit profit; sum-of-the-parts valuation; reverse DCF; or balance-sheet and financing survival boundaries. Distinguish equity value from enterprise value; account for net debt, dilution, capital expenditure, working capital, and taxes and fees as applicable. Label units, currency, timing, and formulas. Do not substitute an arbitrary weighted score for judgment.
 
-价格条件优先使用有机制含义的锚：估值模型推出的价格、定增或发行股份购买资产的发行价、股权激励行权价、回购价上限、大宗交易成交价、质押平仓线、融资盘大致成本（底稿中记为 `financing_cost`），因为这些价位背后有人的真实约束和行为。均线、布林带、筹码分布和用户的持仓成本都不能作为价格锚或情景依据，因为它们背后没有任何人被迫或愿意在那个价位交易；允许的锚类型见 `acceptance.md` 的 D3 项。
+Prefer price anchors with a meaningful mechanism: model-derived prices, issue prices for private placements or share-funded asset acquisitions, equity incentive exercise prices, buyback price caps, block-trade prices, pledged-share liquidation thresholds, and approximate margin-financing costs (recorded as `financing_cost` in the dossier). These levels reflect real constraints and behavior. Moving averages, Bollinger Bands, cost-basis distributions, and the user's cost basis cannot serve as price anchors or scenario foundations, because no one is forced or willing to trade at those prices by virtue of those measures; see D3 in `acceptance.md` for permitted anchor types.
 
-情景应对应真实机制和可观察条件，至少检验核心下行与上行；不强制三情景或概率。若给概率，明确为主观假设并检验敏感性；无法校准则用定性置信程度。两情景盈亏平衡概率=(当前价-下行价)/(上行价-下行价)，仅在下行<当前<上行且忽略费用、时间时成立，不是实际胜率。不同期限比较需考虑时间价值、流动性及机会成本。
+Scenarios should reflect real mechanisms and observable conditions; test at least the core downside and upside. Three scenarios or probabilities are not mandatory. If assigning probabilities, identify them as subjective assumptions and test sensitivity; use qualitative confidence when calibration is impossible. Two-scenario break-even probability = (current price − downside price) / (upside price − downside price), valid only when downside < current < upside and ignoring costs and time; it is not the actual probability of success. Comparisons across horizons must account for time value, liquidity, and opportunity cost.
 
-## 仓位与执行
-方向正确不等于仓位应大。依据潜在永久损失、尾部风险、相关性、集中度、流动性、杠杆及置信程度调整。若组合信息缺失，明确参考假设（例如无杠杆、分散组合），给条件性参考仓位或现有持股调整比例；不声称适合用户实际财务状况。不要虚构一个仓位比例再让它驱动结论；仓位未知且会改变动作时，按仓位区间给出动作（例如占账户 10% 以内卖出三分之一，10%–30% 卖出一半，30% 以上卖出四分之三）。若给风险预算 B 和压力跌幅 L，可用 B/L 作为单标的仓位上限的一个约束，非最优仓位；考虑跳空及相关性。执行区分立即、分批、价格触发、事件触发；止损不保证成交价。
+## Position Sizing and Execution
+A correct direction does not imply a large position. Adjust for potential permanent loss, tail risk, correlation, concentration, liquidity, leverage, and confidence. If portfolio information is missing, state reference assumptions (such as an unleveraged, diversified portfolio) and provide a conditional reference position size or adjustment to the existing holding; do not claim it suits the user's actual financial situation. Do not invent a position percentage and let it drive the conclusion. When the position is unknown and would change the action, give actions by position range (for example, sell one-third if it is at most 10% of the account, half at 10%–30%, and three-quarters above 30%). Given risk budget B and stress decline L, B/L can constrain the maximum single-name position, but is not an optimal position; account for gaps and correlation. Distinguish immediate, staged, price-triggered, and event-triggered execution; stop-loss orders do not guarantee an execution price.
 
-## 反方与审查
-独立审查任务：提供研究问题、约束及原始证据入口，先不提供主结论；要求独立解释、最强反证、替代行动、关键缺口。之后比较结论，处理会改变决策的异议。无子代理时主动构造最强反方并测试。主代理承担最终判断。
+## Opposition and Review
+For an independent review, provide the research question, constraints, and access to original evidence without initially providing the main conclusion. Request an independent interpretation, the strongest counterevidence, alternative actions, and key gaps. Then compare conclusions and address objections that would change the decision. Without a subagent, proactively construct and test the strongest opposing case. The main agent owns the final judgment.
 
-## 动态纠错
-列出关键假设、观察指标、验证期限、证伪阈值及触发行动。区分价格变化、基本面变化和估值变化。重新决策时以当前信息和价格为起点，不维护旧观点。判断质量与结果分开评价。
+## Dynamic Correction
+List key assumptions, monitoring indicators, verification deadlines, invalidation thresholds, and triggered actions. Distinguish price changes, fundamental changes, and valuation changes. When deciding again, start with current information and prices rather than defending an old view. Evaluate decision quality separately from outcomes.

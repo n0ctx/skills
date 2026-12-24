@@ -30,7 +30,7 @@ def char_turns(text: str, char_label: str, user_label: str) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("file", type=Path, help="transcript, or - for stdin")
-    ap.add_argument("--terms", required=True, help="comma-separated details, e.g. 痣,戒指,烟")
+    ap.add_argument("--terms", required=True, help="comma-separated details, e.g. mole,ring,cigarette")
     ap.add_argument("--char", default="{{char}}", help="speaker label of the character (default {{char}})")
     ap.add_argument("--user", default="{{user}}", help="speaker label of the user (default {{user}})")
     args = ap.parse_args()
@@ -40,7 +40,7 @@ def main() -> int:
         print(f"FAIL: cannot read file: {ex}")
         return 2
 
-    terms = [t.strip() for t in re.split(r"[,，、]", args.terms) if t.strip()]
+    terms = [t.strip() for t in re.split(r"[,\uff0c\u3001]", args.terms) if t.strip()]
     turns = char_turns(text, args.char, args.user)
     if not re.search(rf"(?m)^\s*{re.escape(args.char)}\s*[:：]", text):
         print(f"WARN: no `{args.char}:` speaker labels found; counting the whole text, user lines included")

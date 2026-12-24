@@ -13,11 +13,11 @@ The sentence performs a finding arriving instead of stating it. Check headings, 
 | Manufactured reversal | The real issue isn't the interface. It's that the service loses data. | The main problem is that the service loses data. |
 | Suspense set-up | The numbers tell a surprising story: revenue fell 10%. | Revenue fell 10%. |
 | Announced candor | To be completely honest, I would choose A. | I would choose A. |
-| Empty significance | 值得注意的是，延迟下降了 20%。 | 延迟下降了 20%。 |
+| Empty significance | It is worth noting that latency dropped by 20%. | Latency dropped by 20%. |
 | Dramatic fragments | One constraint. No compromise. A 50 ms limit. | The 50 ms limit is mandatory. |
 | Heading that sells instead of naming | ## The Hidden Cost of Retries (the section shows that retries double the load during an outage) | ## Retries double the load during an outage |
 | Concluding moral | The deployment requires no server. That is the power of simplicity. | The deployment requires no server. |
-| Decorative metaphor | 资金缺口像一堵越来越高的墙。 | 资金缺口持续扩大。 |
+| Decorative metaphor | The funding gap is like a wall that keeps growing higher. | The funding gap keeps widening. |
 
 When it earns its place: a contrast that corrects a belief the reader actually holds; a surprise the author genuinely had; a heading that states the section's finding, as in the row above, rather than a teaser or a verdict the section does not support; a metaphor that is the clearest available description; a closing line that states a fact, consequence, or next step rather than a moral.
 
@@ -73,20 +73,20 @@ After changing one section, check related sections and files for descriptions of
 
 ## 7. Chinese
 
-Chinese has its own failure modes; do not import English rules wholesale.
+Chinese has its own failure modes; do not import English rules wholesale. The examples below are given in English translation of the Chinese structures so you can recognize them in prose and diagnose them when editing Chinese.
 
-| Pattern | Before | Better |
+| Pattern | Before (Chinese structure in English translation) | Better (meaning rendered naturally) |
 |---|---|---|
-| 进行／作出／开展 + 动名词 | 对数据进行分析，并作出调整 | 分析数据并做调整 |
-| 长定语链 | 已完成交付但尚未进行验收的全部设备 | 已交付、尚未验收的全部设备 |
-| 的字连用 | 公司的产品的市场的反馈 | 市场对公司产品的反馈 |
-| 被字句滥用 | 该问题被我们发现于测试阶段 | 我们在测试阶段发现了这个问题 |
-| 翻译腔 | 对于用户来说，作为一个新功能，它使得导出变得更加容易 | 新功能让用户导出更方便 |
-| 公文套话 | 基于……的综合考虑，为进一步推动……，现就有关事项通知如下 | 直接写要求、时间和对象 |
-| 空泛口号词 | 赋能、抓手、打通、闭环、沉淀、全方位、双重跃升 | 写出具体动作或结果；原文没有就保持概括 |
-| 四字格堆砌 | 高效便捷、安全可靠、智能精准 | 只留有依据的那一项，并写具体 |
+| Light verb plus nominalized verb (words meaning "carry out", "conduct", or "make" before a verbal noun) | Carry out an analysis of the data and make adjustments | Analyze the data and make adjustments |
+| Long pre-noun modifier chain before the attributive particle | All the equipment that has been delivered but has not yet undergone acceptance inspection | All delivered equipment still awaiting acceptance inspection |
+| Repeated possessive particle chains (equivalent to stacked "'s") | The company's products' market's feedback | Market feedback on the company's products |
+| Overuse of the passive marker (equivalent to "by") | This problem was discovered by us during the testing phase | We found this problem during testing |
+| Translation-ese scaffolding | For users, as a new feature, it makes exporting become easier | The new feature makes exporting easier for users |
+| Official-document boilerplate | Based on comprehensive consideration of..., in order to further advance..., we hereby notify everyone of the relevant matters as follows | State the requirement, the deadline, and who must act, directly |
+| Empty buzzword nouns and slogans | Empowerment, levers, breaking through silos, closed loops, knowledge precipitation, all-round coverage, dual leaps | State the specific action or result; if the source has none, keep the statement general |
+| Stacking four-character set phrases | Efficient and convenient, safe and reliable, smart and precise (used in strings) | Keep only the claim the evidence supports, and state it concretely |
 
-Chinese routinely omits a subject that context makes obvious ("明天下午三点开会，记得带电脑"); restore it only when the referent is unclear. Established terms such as "经营活动产生的现金流量净额" stay intact even though they are long. Do not convert full-width punctuation or impose English sentence rhythm.
+Chinese routinely omits a subject that context makes obvious—for example, a message literally reading "Tomorrow afternoon three o'clock meeting, remember bring laptop" naturally means "The meeting is at 3 p.m. tomorrow; remember to bring your laptop" without a stated subject on the second clause; restore the subject only when the referent is unclear. Established terms such as the standard accounting term translated as "net cash flow from operating activities" stay intact even though they are long. Do not convert full-width Chinese punctuation to half-width or impose English sentence rhythm.
 
 ## 8. English
 

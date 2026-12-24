@@ -2,9 +2,11 @@
 """Build Character Card V2 JSON from card markdown.
 
 Reads the layout in references/output-templates.md#card-markdown: top-level
-headings 角色提示词, 场景, 开场白, 备选开场白, 示例对话, 世界书, 角色注释.
+headings Character Prompt, Scenario, Opening, Alternate Greetings,
+Example Dialogue, Lorebook, Character's Note.
 Fenced code blocks directly under a heading are unwrapped. The bible is never
-part of the card and is ignored if present.
+part of the card and is ignored if present. Chinese headings and lorebook
+meta labels are also accepted for backwards compatibility.
 """
 from __future__ import annotations
 
@@ -14,17 +16,27 @@ import re
 import sys
 from pathlib import Path
 
-FIELDS = {
-    "角色提示词": "description",
-    "场景": "scenario",
-    "开场白": "first_mes",
-    "备选开场白": "alternate_greetings",
-    "示例对话": "mes_example",
-    "世界书": "character_book",
-    "角色注释": "depth_prompt",
+# Canonical English heading -> V2 field, plus accepted Chinese aliases.
+FIELD_ALIASES = {
+    "Character Prompt": "description",
+    "Scenario": "scenario",
+    "Opening": "first_mes",
+    "First Message": "first_mes",
+    "Alternate Greetings": "alternate_greetings",
+    "Example Dialogue": "mes_example",
+    "Lorebook": "character_book",
+    "Character's Note": "depth_prompt",
+    "\u89d2\u8272\u63d0\u793a\u8bcd": "description",
+    "\u573a\u666f": "scenario",
+    "\u5f00\u573a\u767d": "first_mes",
+    "\u5907\u9009\u5f00\u573a\u767d": "alternate_greetings",
+    "\u793a\u4f8b\u5bf9\u8bdd": "mes_example",
+    "\u4e16\u754c\u4e66": "character_book",
+    "\u89d2\u8272\u6ce8\u91ca": "depth_prompt",
 }
+EXPECTED_HEADINGS = "Character Prompt, Scenario, Opening, Alternate Greetings, Example Dialogue, Lorebook, Character's Note"
 FENCE = re.compile(r"^```[^\n]*\n(.*?)\n?```$", re.S)
-META = re.compile(r"^(关键词|keys|常驻|constant)\s*[:：]\s*(.*)$", re.I)
+META = re.compile(r"^(keywords?|keys?|constant|\u5173\u952e\u8bcd|\u5e38\u9a7b)\s*[:\uff1a]\s*(.*)$", re.I)
 
 
 def unwrap(body: str) -> str:
@@ -56,10 +68,10 @@ def split_top(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for title, body in split_headings(text, 1):
         key = title.split("/")[0].strip()
-        if key in FIELDS:
-            out[FIELDS[key]] = body
+        if key in FIELD_ALIASES:
+            out[FIELD_ALIASES[key]] = body
         else:
-            print(f"WARN: ignored unknown heading `# {title}` — expected one of: {', '.join(FIELDS)}", file=sys.stderr)
+            print(f"WARN: ignored unknown heading `# {title}` — expected one of: {EXPECTED_HEADINGS}", file=sys.stderr)
     return out
 
 
@@ -73,10 +85,10 @@ def parse_book(body: str) -> list[dict]:
             meta = META.match(line.strip())
             if meta and not content_lines:
                 label, value = meta.group(1).lower(), meta.group(2).strip()
-                if label in ("关键词", "keys"):
-                    keys = [k.strip() for k in re.split(r"[,，、]", value) if k.strip()]
+                if label in ("keyword", "keywords", "keys", "\u5173\u952e\u8bcd"):
+                    keys = [k.strip() for k in re.split(r"[,\uff0c\u3001]", value) if k.strip()]
                 else:
-                    constant = value.lower() in ("是", "yes", "true", "1")
+                    constant = value.lower() in ("yes", "true", "1", "\u662f")
                 continue
             content_lines.append(line)
         entries.append({
@@ -101,7 +113,7 @@ def parse_book(body: str) -> list[dict]:
 def build(text: str, name: str) -> dict:
     parts = split_top(text)
     if "description" not in parts or "first_mes" not in parts:
-        raise ValueError("card markdown needs at least `# 角色提示词` and `# 开场白`")
+        raise ValueError("card markdown needs at least `# Character Prompt` and `# Opening`")
     greetings = [g.strip() for g in re.split(r"(?m)^---\s*$", unwrap(parts.get("alternate_greetings", ""))) if g.strip()]
     data = {
         "name": name,
@@ -123,7 +135,7 @@ def build(text: str, name: str) -> dict:
         entries = parse_book(parts["character_book"])
         for e in entries:
             if not e["keys"] and not e["constant"]:
-                print(f"WARN: lorebook entry `{e['name']}` has no 关键词 and is not 常驻; it will never fire", file=sys.stderr)
+                print(f"WARN: lorebook entry `{e['name']}` has no keys and is not constant; it will never fire", file=sys.stderr)
         if entries:
             data["character_book"] = {"name": f"{name} lorebook", "entries": entries, "extensions": {}}
     note = unwrap(parts.get("depth_prompt", ""))

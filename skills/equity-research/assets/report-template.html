@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>示例精密 · 等待 · 研究报告（虚构示例）</title>
+<title>Example Precision · Wait · Research Report (Fictional Example)</title>
 <style>
 /* equity-research report template 1.4 — keep these rules; append new ones at the end. */
 /* ── Tokens ──────────────────────────────────────────────
-   A 股惯例：红涨绿跌。美股等市场对调 --up / --down 即可。 */
+   A-share convention: red for gains, green for losses. Swap --up / --down for US and similar markets. */
 :root {
   --paper: #fbfbf8;
   --paper-2: #f2f1ec;
@@ -125,7 +125,7 @@ section.part:first-of-type { border-top: 0; }
 .contents a:hover { color: var(--ink); }
 .contents a[aria-current] { color: var(--ink); border-bottom-color: var(--blue); }
 
-/* ── Claim marks: ● 事实  ○ 推断  ◆ 判断  □ 假设 ── */
+/* ── Claim marks: ● Fact  ○ Inference  ◆ Judgment  □ Assumption ── */
 .mk { display: inline-block; width: 0.62em; height: 0.62em; margin: 0 0.32em 0.08em 0; vertical-align: middle; flex: none; }
 .mk.fact { border-radius: 50%; background: var(--ink); }
 .mk.infer { border-radius: 50%; border: 1.5px solid var(--ink); }
@@ -205,7 +205,7 @@ td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabul
 .results dt { font-size: 0.78rem; color: var(--ink-3); }
 .results dd { margin: 0; font-weight: 600; font-size: 1.08rem; }
 .results .up, .strip .up { color: var(--up); } .results .down, .strip .down { color: var(--down); }
-/* 涨跌除颜色外再配三角，色弱也能分辨 */
+/* Triangles supplement color to distinguish gains and losses for color-blind readers. */
 .results .up::before, .results .down::before, .strip .up::before, .strip .down::before {
   content: ""; display: inline-block; width: 0.56em; height: 0.5em; margin: 0 0.22em 0.1em 0; background: currentColor; }
 .results .up::before, .strip .up::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
@@ -337,8 +337,8 @@ tr[hidden] { display: none !important; }
 details { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: var(--s5) 0; }
 summary { cursor: pointer; padding: var(--s3) 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: var(--s4); }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "展开"; font-weight: 400; font-size: 0.82rem; color: var(--blue); }
-details[open] summary::after { content: "收起"; }
+summary::after { content: "Expand"; font-weight: 400; font-size: 0.82rem; color: var(--blue); }
+details[open] summary::after { content: "Collapse"; }
 details > div { padding: 0 0 var(--s4); }
 code { font: 0.9em/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--paper-2); padding: 1px 5px; border-radius: 2px; }
 footer { margin: var(--s8) 0 var(--s7); padding-top: var(--s4); border-top: 2px solid var(--rule-strong); font-size: 0.82rem; color: var(--ink-3); }
@@ -355,94 +355,94 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
 </style>
 </head>
 <body>
-<!-- 模板：所有数字、事件、来源均为虚构示例，交付前必须全部替换或删除。
-     模块可整块删除：data-module 的脚本会自动跳过缺失模块。 -->
+<!-- Template: all figures, events and sources are fictional examples; replace or remove them before delivery.
+     Modules may be removed in full: the data-module scripts automatically skip missing modules. -->
 <div class="wrap">
   <header>
     <div class="running">
-      <b>示例精密 · 000000.XX</b>
-      <span>信息截止 2026-01-01 15:00 UTC+8</span>
-      <span>第 2 版 · 上一版 2025-10-01</span>
-      <span class="sample">虚构示例 · 非真实研究</span>
+      <b>Example Precision · 000000.XX</b>
+      <span>Data as of 2026-01-01 15:00 UTC+8</span>
+      <span>Version 2 · Prior version 2025-10-01</span>
+      <span class="sample">Fictional Example · Not Real Research</span>
     </div>
     <div class="lede">
-      <h1><span class="clause">等待：</span><span class="clause">现价下行补偿不足，</span><span class="clause">9.33 元以下再建仓</span></h1>
-      <p class="deck">需求增长已被股价计入，但新增供应会压低单位利润。现价 10.00 元的盈亏比只有 1.33 : 1，达不到我们要求的 2 : 1。</p>
+      <h1><span class="clause">Wait:</span><span class="clause">the current price offers insufficient downside compensation;</span><span class="clause">build a position at or below RMB 9.33</span></h1>
+      <p class="deck">Demand growth is priced in, but new supply will pressure unit profit. At RMB 10.00, the reward-to-risk ratio is only 1.33 : 1, below our 2 : 1 requirement.</p>
       <dl class="strip">
-        <div class="act"><dt>主要行动</dt><dd>等待<small>不追高，不做空</small></dd></div>
-        <div><dt>价格条件</dt><dd class="num">≤ 9.33<small>元，满足 2 : 1 盈亏比</small></dd></div>
-        <div><dt>参考仓位</dt><dd class="num">0% → 5%<small>触发后分两笔建仓</small></dd></div>
-        <div><dt>主要周期</dt><dd>6 个月<small>至 2026-07 中报</small></dd></div>
-        <div><dt>风险收益</dt><dd class="num"><span class="up">+40%</span>/<span class="down">−30%</span><small>上行 14 元，下行 7 元</small></dd></div>
-        <div><dt>置信程度</dt><dd>中低<small>单位利润证据不足</small></dd></div>
+        <div class="act"><dt>Primary action</dt><dd>Wait<small>Do not chase the price or short</small></dd></div>
+        <div><dt>Price condition</dt><dd class="num">≤ RMB 9.33<small>Meets the 2 : 1 reward-to-risk ratio</small></dd></div>
+        <div><dt>Indicative position</dt><dd class="num">0% → 5%<small>Build in two tranches once triggered</small></dd></div>
+        <div><dt>Primary horizon</dt><dd>6 months<small>Until the July 2026 interim report</small></dd></div>
+        <div><dt>Risk and reward</dt><dd class="num"><span class="up">+40%</span>/<span class="down">−30%</span><small>Upside RMB 14, downside RMB 7</small></dd></div>
+        <div><dt>Confidence</dt><dd>Medium-low<small>Insufficient unit-profit evidence</small></dd></div>
       </dl>
       <dl class="risk-line">
-        <dt>主要风险</dt><dd>技术壁垒比我们判断的高，供应增长慢于预期，股价不回落直接上涨。</dd>
-        <dt>改判条件</dt><dd>两个季度订单与单位利润同时稳定，即使价格高于 9.33 元也重新评估。</dd>
+        <dt>Main risk</dt><dd>Technical barriers are higher than we expect, supply grows more slowly, and the share price rises without a pullback.</dd>
+        <dt>Reassessment trigger</dt><dd>Reassess if orders and unit profit are both stable for two quarters, even above RMB 9.33.</dd>
       </dl>
-      <ul class="legend" aria-label="论断标记">
-        <li><span class="mk fact" aria-hidden="true"></span>事实：有可追溯来源</li>
-        <li><span class="mk infer" aria-hidden="true"></span>推断：由事实推出</li>
-        <li><span class="mk judge" aria-hidden="true"></span>判断：研究者的观点</li>
-        <li><span class="mk assume" aria-hidden="true"></span>假设：无法核实，用于计算</li>
+      <ul class="legend" aria-label="Claim markers">
+        <li><span class="mk fact" aria-hidden="true"></span>Fact: traceable to a source</li>
+        <li><span class="mk infer" aria-hidden="true"></span>Inference: derived from facts</li>
+        <li><span class="mk judge" aria-hidden="true"></span>Judgment: the researcher's view</li>
+        <li><span class="mk assume" aria-hidden="true"></span>Assumption: unverifiable input used in calculations</li>
       </ul>
     </div>
   </header>
 </div>
 
-<nav class="contents" data-module="contents" aria-label="报告目录">
+<nav class="contents" data-module="contents" aria-label="Report contents">
   <ol>
-    <li><a href="#mispricing">市场错在哪里</a></li>
-    <li><a href="#mechanism">现实机制</a></li>
-    <li><a href="#flows">资金结构</a></li>
-    <li><a href="#valuation">估值检验</a></li>
-    <li><a href="#boundary">决策边界</a></li>
-    <li><a href="#catalysts">催化剂</a></li>
-    <li><a href="#playbook">决策树</a></li>
-    <li><a href="#counter">最强反方</a></li>
-    <li><a href="#evidence">证据台账</a></li>
-    <li><a href="#changes">较上一版</a></li>
+    <li><a href="#mispricing">Expectation gap</a></li>
+    <li><a href="#mechanism">Causal chain and profit bridge</a></li>
+    <li><a href="#flows">Flow structure</a></li>
+    <li><a href="#valuation">Valuation test</a></li>
+    <li><a href="#boundary">Decision boundaries</a></li>
+    <li><a href="#catalysts">Catalysts</a></li>
+    <li><a href="#playbook">Decision tree</a></li>
+    <li><a href="#counter">Strongest opposing case and invalidation conditions</a></li>
+    <li><a href="#evidence">Evidence ledger</a></li>
+    <li><a href="#changes">Changes since the prior version</a></li>
   </ol>
 </nav>
 
 <main class="wrap">
 
-  <!-- 模块：预期差。适用于公司研究、持仓复核。图由表格行的 data-implied / data-ours（单位 %）生成，改表即改图。 -->
+  <!-- Module: expectation gap. For company research and position reviews. The chart uses table-row data-implied / data-ours (percent); edit the table to update the chart. -->
   <section class="part sheet" id="mispricing" data-module="gap">
-    <h2>市场错在哪里</h2>
-    <p><span class="mk fact" aria-hidden="true"></span>2025 年行业需求增长 18%<a class="ref" href="#e1">E1</a>，公司收入同步增长<a class="ref" href="#e2">E2</a>。<span class="mk infer" aria-hidden="true"></span>现价对应的估值要求未来三年单位利润基本不变。</p>
-    <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>反推估值见“估值检验”：15 倍市盈率、一年兑现、10% 折现率。</p></aside>
-    <p><span class="mk judge" aria-hidden="true"></span>我们认为这个前提站不住：三家竞争者公告的新增产能合计相当于现有供给的 35%<a class="ref" href="#e3">E3</a>，单位利润大概率下行。市场看到了需求，没算供给。</p>
+    <h2>Expectation gap</h2>
+    <p><span class="mk fact" aria-hidden="true"></span>Industry demand grew 18% in 2025<a class="ref" href="#e1">E1</a>, and company revenue grew alongside it<a class="ref" href="#e2">E2</a>. <span class="mk infer" aria-hidden="true"></span>The current valuation requires unit profit to remain broadly flat for the next three years.</p>
+    <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>See the valuation test for the implied valuation: 15× earnings, realization in one year and a 10% discount rate.</p></aside>
+    <p><span class="mk judge" aria-hidden="true"></span>We do not think this premise holds: three competitors have announced new capacity equivalent to 35% of existing supply<a class="ref" href="#e3">E3</a>, and unit profit is likely to fall. The market has priced the demand and missed the supply.</p>
     <figure class="note gapfig">
       <div data-chart="gap"></div>
-      <figcaption><b>图 1</b> 灰圈为市场隐含，蓝点为我们的判断，单位 %，短竖线为 0。由下表生成。来源：<a href="#e1">E1</a>、<a href="#e3">E3</a>。</figcaption>
+      <figcaption><b>Figure 1</b> Gray circles show market-implied expectations; blue dots are our judgment, in percent. The short vertical line marks zero. Generated from the table below. Sources: <a href="#e1">E1</a>, <a href="#e3">E3</a>.</figcaption>
     </figure>
     <div class="table-scroll wide">
       <table class="stack">
-        <caption class="vh">市场隐含预期与我们判断的对比</caption>
-        <thead><tr><th scope="col">指标</th><th scope="col" class="n">市场隐含</th><th scope="col" class="n">我们的判断</th><th scope="col" class="n">差异</th><th scope="col">依据</th></tr></thead>
+        <caption class="vh">Market-implied expectations versus our judgment</caption>
+        <thead><tr><th scope="col">Metric</th><th scope="col" class="n">Market-implied</th><th scope="col" class="n">Our judgment</th><th scope="col" class="n">Difference</th><th scope="col">Basis</th></tr></thead>
         <tbody>
-          <tr data-implied="25" data-ours="22"><td>2026 收入增速</td><td class="n implied">25%</td><td class="n ours">22%</td><td class="n delta">−3 pct</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>需求增速放缓</span> <a class="ref" href="#e1">E1</a></td></tr>
-          <tr data-implied="0" data-ours="-8"><td>单位毛利变化</td><td class="n implied">0%</td><td class="n ours">−8%</td><td class="n delta">−8 pct</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>新增供给压价</span> <a class="ref" href="#e3">E3</a></td></tr>
-          <tr data-implied="10" data-ours="35"><td>行业新增供给</td><td class="n implied">+10%</td><td class="n ours">+35%</td><td class="n delta">+25 pct</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>竞争者公告</span> <a class="ref" href="#e3">E3</a></td></tr>
+          <tr data-implied="25" data-ours="22"><td>2026 revenue growth</td><td class="n implied">25%</td><td class="n ours">22%</td><td class="n delta">−3 pct</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>Slowing demand growth</span> <a class="ref" href="#e1">E1</a></td></tr>
+          <tr data-implied="0" data-ours="-8"><td>Change in gross profit per unit</td><td class="n implied">0%</td><td class="n ours">−8%</td><td class="n delta">−8 pct</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>New supply pressures prices</span> <a class="ref" href="#e3">E3</a></td></tr>
+          <tr data-implied="10" data-ours="35"><td>New industry supply</td><td class="n implied">+10%</td><td class="n ours">+35%</td><td class="n delta">+25 pct</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Competitor announcements</span> <a class="ref" href="#e3">E3</a></td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 模块：因果链。节点和正负号按本次研究改写。 -->
+  <!-- Module: causal chain. Adapt the nodes and signs to the research. -->
   <section class="part sheet" id="mechanism">
-    <h2>现实机制</h2>
-    <p>股东利润 = 销量 × 单位利润。需求增长推高销量，新增供给压低单价，进而压低单位利润；两者谁快，决定利润方向。</p>
+    <h2>Causal chain and profit bridge</h2>
+    <p>Shareholder profit = volume × unit profit. Demand growth raises volume. New supply lowers the selling price, and thus unit profit. Whichever moves faster sets the direction of profit.</p>
     <figure class="wide">
-      <svg class="chain chain-h" viewBox="0 0 720 210" role="img" aria-label="因果链：需求增长推高销量；竞争者扩产压低产品单价，单价决定单位利润；销量与单位利润共同决定股东利润。">
+      <svg class="chain chain-h" viewBox="0 0 720 210" role="img" aria-label="Causal chain: demand growth increases sales volume; competitor expansion lowers selling prices, which determine unit profit; volume and unit profit together determine shareholder profit.">
         <defs><marker id="arrow-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
-        <g class="node"><rect x="1" y="14" width="150" height="56" rx="3"/><text x="76" y="38" text-anchor="middle">需求增长</text><text class="sub" x="76" y="57" text-anchor="middle">+18%（E1）</text></g>
-        <g class="node"><rect x="1" y="138" width="150" height="56" rx="3"/><text x="76" y="162" text-anchor="middle">竞争者扩产</text><text class="sub" x="76" y="181" text-anchor="middle">+35% 供给（E3）</text></g>
-        <g class="node"><rect x="190" y="14" width="150" height="56" rx="3"/><text x="265" y="38" text-anchor="middle">销量</text><text class="sub" x="265" y="57" text-anchor="middle">量增</text></g>
-        <g class="node"><rect x="190" y="138" width="150" height="56" rx="3"/><text x="265" y="162" text-anchor="middle">产品单价</text><text class="sub" x="265" y="181" text-anchor="middle">价跌</text></g>
-        <g class="node key"><rect x="380" y="138" width="150" height="56" rx="3"/><text x="455" y="162" text-anchor="middle">单位利润</text><text class="sub" x="455" y="181" text-anchor="middle">关键变量 −8%</text></g>
-        <g class="node"><rect x="568" y="76" width="150" height="56" rx="3"/><text x="643" y="100" text-anchor="middle">股东利润</text><text class="sub" x="643" y="119" text-anchor="middle">销量 × 单位利润</text></g>
+        <g class="node"><rect x="1" y="14" width="150" height="56" rx="3"/><text x="76" y="38" text-anchor="middle">Demand growth</text><text class="sub" x="76" y="57" text-anchor="middle">+18% (E1)</text></g>
+        <g class="node"><rect x="1" y="138" width="150" height="56" rx="3"/><text x="76" y="162" text-anchor="middle">Competitor capacity</text><text class="sub" x="76" y="181" text-anchor="middle">+35% supply (E3)</text></g>
+        <g class="node"><rect x="190" y="14" width="150" height="56" rx="3"/><text x="265" y="38" text-anchor="middle">Volume</text><text class="sub" x="265" y="57" text-anchor="middle">Volume rises</text></g>
+        <g class="node"><rect x="190" y="138" width="150" height="56" rx="3"/><text x="265" y="162" text-anchor="middle">Selling price</text><text class="sub" x="265" y="181" text-anchor="middle">Price falls</text></g>
+        <g class="node key"><rect x="380" y="138" width="150" height="56" rx="3"/><text x="455" y="162" text-anchor="middle">Unit profit</text><text class="sub" x="455" y="181" text-anchor="middle">Key variable −8%</text></g>
+        <g class="node"><rect x="568" y="76" width="150" height="56" rx="3"/><text x="643" y="100" text-anchor="middle">Shareholder profit</text><text class="sub" x="643" y="119" text-anchor="middle">Volume × unit profit</text></g>
         <g marker-end="url(#arrow-h)">
           <path class="edge" d="M151 42 H188"/><path class="edge neg" d="M151 166 H188"/><path class="edge" d="M340 166 H378"/>
           <path class="edge" d="M340 42 C470 42 520 90 566 98"/><path class="edge" d="M530 166 C552 166 552 120 566 114"/>
@@ -450,14 +450,14 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
         <text class="sign" x="170" y="34" text-anchor="middle">+</text><text class="sign" x="170" y="158" text-anchor="middle">−</text><text class="sign" x="359" y="158" text-anchor="middle">+</text>
         <text class="sign" x="480" y="50">+</text><text class="sign" x="556" y="150">+</text>
       </svg>
-      <svg class="chain chain-v" viewBox="0 0 340 390" role="img" aria-label="因果链：需求增长推高销量；竞争者扩产压低产品单价，单价决定单位利润；销量与单位利润共同决定股东利润。">
+      <svg class="chain chain-v" viewBox="0 0 340 390" role="img" aria-label="Causal chain: demand growth increases sales volume; competitor expansion lowers selling prices, which determine unit profit; volume and unit profit together determine shareholder profit.">
         <defs><marker id="arrow-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
-        <g class="node"><rect x="1" y="1" width="158" height="56" rx="3"/><text x="80" y="25" text-anchor="middle">需求增长</text><text class="sub" x="80" y="44" text-anchor="middle">+18%（E1）</text></g>
-        <g class="node"><rect x="181" y="1" width="158" height="56" rx="3"/><text x="260" y="25" text-anchor="middle">竞争者扩产</text><text class="sub" x="260" y="44" text-anchor="middle">+35% 供给（E3）</text></g>
-        <g class="node"><rect x="1" y="105" width="158" height="56" rx="3"/><text x="80" y="129" text-anchor="middle">销量</text><text class="sub" x="80" y="148" text-anchor="middle">量增</text></g>
-        <g class="node"><rect x="181" y="105" width="158" height="56" rx="3"/><text x="260" y="129" text-anchor="middle">产品单价</text><text class="sub" x="260" y="148" text-anchor="middle">价跌</text></g>
-        <g class="node key"><rect x="181" y="209" width="158" height="56" rx="3"/><text x="260" y="233" text-anchor="middle">单位利润</text><text class="sub" x="260" y="252" text-anchor="middle">关键变量 −8%</text></g>
-        <g class="node"><rect x="91" y="321" width="158" height="56" rx="3"/><text x="170" y="345" text-anchor="middle">股东利润</text><text class="sub" x="170" y="364" text-anchor="middle">销量 × 单位利润</text></g>
+        <g class="node"><rect x="1" y="1" width="158" height="56" rx="3"/><text x="80" y="25" text-anchor="middle">Demand growth</text><text class="sub" x="80" y="44" text-anchor="middle">+18% (E1)</text></g>
+        <g class="node"><rect x="181" y="1" width="158" height="56" rx="3"/><text x="260" y="25" text-anchor="middle">Competitor capacity</text><text class="sub" x="260" y="44" text-anchor="middle">+35% supply (E3)</text></g>
+        <g class="node"><rect x="1" y="105" width="158" height="56" rx="3"/><text x="80" y="129" text-anchor="middle">Volume</text><text class="sub" x="80" y="148" text-anchor="middle">Volume rises</text></g>
+        <g class="node"><rect x="181" y="105" width="158" height="56" rx="3"/><text x="260" y="129" text-anchor="middle">Selling price</text><text class="sub" x="260" y="148" text-anchor="middle">Price falls</text></g>
+        <g class="node key"><rect x="181" y="209" width="158" height="56" rx="3"/><text x="260" y="233" text-anchor="middle">Unit profit</text><text class="sub" x="260" y="252" text-anchor="middle">Key variable −8%</text></g>
+        <g class="node"><rect x="91" y="321" width="158" height="56" rx="3"/><text x="170" y="345" text-anchor="middle">Shareholder profit</text><text class="sub" x="170" y="364" text-anchor="middle">Volume × unit profit</text></g>
         <g marker-end="url(#arrow-v)">
           <path class="edge" d="M80 57 V103"/><path class="edge neg" d="M260 57 V103"/><path class="edge" d="M260 161 V207"/>
           <path class="edge" d="M80 161 V280 C80 300 110 312 128 319"/><path class="edge" d="M260 265 V285 C260 302 232 312 214 319"/>
@@ -465,86 +465,86 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
         <text class="sign" x="90" y="86">+</text><text class="sign" x="270" y="86">−</text><text class="sign" x="270" y="190">+</text>
         <text class="sign" x="90" y="240">+</text><text class="sign" x="246" y="300">+</text>
       </svg>
-      <figcaption><b>图 2</b> 股东利润由销量和单位利润共同决定。实线为正向作用，虚线为负向作用。来源：<a href="#e1">E1</a>、<a href="#e3">E3</a>；数字为虚构示例。</figcaption>
+      <figcaption><b>Figure 2</b> Shareholder profit depends on volume and unit profit. Solid lines indicate positive effects; dashed lines indicate negative effects. Sources: <a href="#e1">E1</a>, <a href="#e3">E3</a>; figures are fictional examples.</figcaption>
     </figure>
-    <aside class="note"><p>收入增长与利润下降可以同时成立。只看收入会把这只股票当作成长股定价。</p></aside>
-    <p><span class="mk infer" aria-hidden="true"></span>如果新增供给如期投放，单位利润下降 8%，销量至少要增长约 9% 才能保住股东利润。</p>
-    <!-- 子模块：价值桥（瀑布图）。适用于利润变化拆解、市值增量对账（题材最多能贡献多少价值 vs 市值涨了多少）、分部估值加总、产业链利润分配。
-         行 data-value 为数值，data-role="total" 为起点、小计或终点；表格 data-unit 为单位。改表即改图。 -->
+    <aside class="note"><p>Revenue can grow while profit falls. Looking only at revenue would lead investors to price this as a growth stock.</p></aside>
+    <p><span class="mk infer" aria-hidden="true"></span>If new supply arrives on schedule and unit profit falls 8%, volume must grow by at least about 9% to maintain shareholder profit.</p>
+    <!-- Submodule: value bridge (waterfall). Use for profit changes, market-cap changes versus the maximum value a theme can contribute, sum-of-the-parts valuations, or value-chain profit allocation.
+         Row data-value is the number; data-role="total" marks a starting point, subtotal or endpoint; table data-unit is the unit. Edit the table to update the chart. -->
     <div class="wide" data-module="waterfall">
-      <h3>利润桥：需求增量被竞争者拿走，单位利润下降 8%</h3>
+      <h3>Profit bridge: competitors capture incremental demand and unit profit falls 8%</h3>
       <figure><div data-chart="waterfall"></div>
-        <figcaption><b>图 3</b> 下行情景下归母利润从 2025 年到 2026E 的拆解，单位亿元。红色增加，绿色减少。来源：<a href="#e2">E2</a>、<a href="#e3">E3</a>；2026E 为假设<a href="#e6">E6</a>。</figcaption></figure>
-      <details><summary>图 3 数据</summary><div>
-        <div class="table-scroll"><table class="stack" data-unit=" 亿">
-          <thead><tr><th scope="col">项目</th><th scope="col" class="n">亿元</th><th scope="col">依据</th></tr></thead>
+        <figcaption><b>Figure 3</b> Bridge from 2025 to 2026E profit attributable to shareholders in the downside scenario, in RMB 100 million. Red is an increase; green is a decrease. Sources: <a href="#e2">E2</a>, <a href="#e3">E3</a>. 2026E is an assumption <a href="#e6">E6</a>.</figcaption></figure>
+      <details><summary>Figure 3 data</summary><div>
+        <div class="table-scroll"><table class="stack" data-unit="RMB 100m">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="n">RMB 100m</th><th scope="col">Basis</th></tr></thead>
           <tbody>
-            <tr data-value="3.90" data-role="total"><td>2025 归母利润</td><td class="n">3.90</td><td>年报口径</td></tr>
-            <tr data-value="0"><td>销量</td><td class="n">0.00</td><td>行业需求 +18%，增量被竞争者新产能拿走</td></tr>
-            <tr data-value="-0.25"><td>单价下降</td><td class="n">−0.25</td><td>新增供给 35% 压价</td></tr>
-            <tr data-value="-0.05"><td>原料成本</td><td class="n">−0.05</td><td>采购价小幅上行</td></tr>
-            <tr data-value="3.60" data-role="total"><td>2026E 归母利润</td><td class="n">3.60</td><td>每股 0.72 元（5 亿股）</td></tr>
+            <tr data-value="3.90" data-role="total"><td>2025 attributable profit</td><td class="n">3.90</td><td>Annual report basis</td></tr>
+            <tr data-value="0"><td>Volume</td><td class="n">0.00</td><td>Industry demand +18%; competitors capture the increase with new capacity</td></tr>
+            <tr data-value="-0.25"><td>Lower selling prices</td><td class="n">−0.25</td><td>35% new supply pressures prices</td></tr>
+            <tr data-value="-0.05"><td>Raw material costs</td><td class="n">−0.05</td><td>Purchase prices rise slightly</td></tr>
+            <tr data-value="3.60" data-role="total"><td>2026E attributable profit</td><td class="n">3.60</td><td>RMB 0.72 per share (500 million shares)</td></tr>
           </tbody></table></div></div></details>
     </div>
   </section>
 
-  <!-- 模块：估值检验。读者拖动正常化利润、目标市盈率、兑现年限和折现率，看每股价值和现价要求的利润。
-       section 上的 data-price（元）与 data-shares（亿股）必须改成本次研究的数值；滑块范围覆盖合理的悲观到乐观区间。 -->
+  <!-- Module: valuation test. Readers adjust normalized profit, target P/E, time to realization and discount rate to see value per share and the profit implied by the current price.
+       Set section data-price (RMB) and data-shares (100 million shares) for this research; slider ranges should span reasonable pessimistic to optimistic assumptions. -->
   <section class="part" id="valuation" data-module="valuation" data-price="10" data-shares="5">
     <div class="sheet">
-      <h2>估值检验：现价要求利润持平，我们预计下降 8%</h2>
-      <p><span class="mk infer" aria-hidden="true"></span>按 15 倍市盈率、一年后兑现、10% 折现率反推，现价 10 元需要约 3.7 亿元的正常化利润，相当于利润基本持平。利润持平（3.9 亿元）时每股约值 10.6 元；单位利润降 8%（3.6 亿元）时只值 9.8 元；若供给过剩时估值同步下修到约 10 倍，就是下行情景的 7 元。</p>
-      <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>15 倍取同业中位数；正常化利润为 2026E，见利润桥。</p></aside>
+      <h2>Valuation test: the current price requires flat profit; we expect an 8% decline</h2>
+      <p><span class="mk infer" aria-hidden="true"></span>At 15× earnings, realization in one year and a 10% discount rate, the current RMB 10 price implies roughly RMB 370m in normalized profit, or broadly flat profit. At flat profit (RMB 390m), each share is worth about RMB 10.6; if unit profit falls 8% (RMB 360m), it is worth only RMB 9.8. If oversupply also pushes the multiple down to about 10×, the downside price is RMB 7.</p>
+      <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>15× is the peer median; normalized profit is the 2026E estimate in the profit bridge.</p></aside>
     </div>
     <div class="sim">
-      <p class="ask">不认同某个假设时，直接拖动它，看结论对它有多敏感。</p>
+      <p class="ask">Change any assumption to see how sensitive the conclusion is to it.</p>
       <form>
         <div class="inputs">
-          <div class="ctl"><div class="ctl-head"><label for="val-profit">正常化年利润</label><output for="val-profit" data-show="profit" data-unit="亿元" aria-live="off"></output></div><input id="val-profit" name="profit" type="range" min="2.5" max="5" step="0.1" value="3.6" aria-describedby="val-profit-hint"><div class="ends" aria-hidden="true"><span>2.5</span><span>5</span></div><p class="ctl-hint" id="val-profit-hint">供需恢复正常后一年的归母利润</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="val-pe">目标市盈率</label><output for="val-pe" data-show="pe" data-unit="倍" aria-live="off"></output></div><input id="val-pe" name="pe" type="range" min="8" max="25" step="0.5" value="15" aria-describedby="val-pe-hint"><div class="ends" aria-hidden="true"><span>8</span><span>25</span></div><p class="ctl-hint" id="val-pe-hint">市场届时愿意给的估值</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="val-years">兑现年限</label><output for="val-years" data-show="years" data-unit="年" aria-live="off"></output></div><input id="val-years" name="years" type="range" min="0" max="3" step="0.5" value="1" aria-describedby="val-years-hint"><div class="ends" aria-hidden="true"><span>0</span><span>3</span></div><p class="ctl-hint" id="val-years-hint">利润兑现需要多久</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="val-rate">折现率</label><output for="val-rate" data-show="rate" data-unit="%" aria-live="off"></output></div><input id="val-rate" name="rate" type="range" min="6" max="14" step="0.5" value="10" aria-describedby="val-rate-hint"><div class="ends" aria-hidden="true"><span>6</span><span>14</span></div><p class="ctl-hint" id="val-rate-hint">你要求的年化回报</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="val-profit">Normalized annual profit</label><output for="val-profit" data-show="profit" data-unit="RMB 100m" aria-live="off"></output></div><input id="val-profit" name="profit" type="range" min="2.5" max="5" step="0.1" value="3.6" aria-describedby="val-profit-hint"><div class="ends" aria-hidden="true"><span>RMB 250m</span><span>RMB 500m</span></div><p class="ctl-hint" id="val-profit-hint">Annual profit attributable to shareholders once supply and demand normalize</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="val-pe">Target P/E</label><output for="val-pe" data-show="pe" data-unit="×" aria-live="off"></output></div><input id="val-pe" name="pe" type="range" min="8" max="25" step="0.5" value="15" aria-describedby="val-pe-hint"><div class="ends" aria-hidden="true"><span>8</span><span>25</span></div><p class="ctl-hint" id="val-pe-hint">The multiple the market will assign at that time</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="val-years">Years to realization</label><output for="val-years" data-show="years" data-unit="years" aria-live="off"></output></div><input id="val-years" name="years" type="range" min="0" max="3" step="0.5" value="1" aria-describedby="val-years-hint"><div class="ends" aria-hidden="true"><span>0</span><span>3</span></div><p class="ctl-hint" id="val-years-hint">Time needed to realize the profit</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="val-rate">Discount rate</label><output for="val-rate" data-show="rate" data-unit="%" aria-live="off"></output></div><input id="val-rate" name="rate" type="range" min="6" max="14" step="0.5" value="10" aria-describedby="val-rate-hint"><div class="ends" aria-hidden="true"><span>6</span><span>14</span></div><p class="ctl-hint" id="val-rate-hint">Your required annual return</p></div>
         </div>
         <p class="verdict" data-out="verdict" aria-live="polite"></p>
         <dl class="kpis">
-          <div><dt>折现后每股价值</dt><dd data-out="value"></dd></div>
-          <div><dt>相对现价</dt><dd data-out="upside"></dd></div>
-          <div><dt>现价要求的正常化利润</dt><dd data-out="need"></dd></div>
+          <div><dt>Discounted value per share</dt><dd data-out="value"></dd></div>
+          <div><dt>Change versus current price</dt><dd data-out="upside"></dd></div>
+          <div><dt>Normalized profit implied by current price</dt><dd data-out="need"></dd></div>
         </dl>
-        <div class="sim-actions"><button type="reset">恢复基准假设</button><small>每股价值 = 正常化利润 × 目标市盈率 ÷ 股本 ÷ (1 + 折现率)<sup>年限</sup>。简化模型，不含分红与稀释。</small></div>
+        <div class="sim-actions"><button type="reset">Reset base assumptions</button><small>Value per share = normalized profit × target P/E ÷ shares outstanding ÷ (1 + discount rate)<sup>years</sup>. Simplified model; excludes dividends and dilution.</small></div>
       </form>
     </div>
   </section>
 
 
-  <!-- 模块：资金结构。适用于资金博弈可能影响结论的研究（题材股、小市值高换手、无基本面解释的异动、解禁/质押/两融压力）。
-       先写数据等级；行为置信度与身份置信度分开评级。资金影响小时删除本模块，正文一句话说明已检查。 -->
+  <!-- Module: flow structure (trading structure and participant interaction). Use when participant behavior may change the conclusion: theme stocks, small-cap high turnover, moves with no fundamental explanation, lock-up expiry, pledges, or margin-financing pressure.
+       State the data grade first. Rate confidence in the behavior and confidence in the identity separately. If flows are unlikely to matter, delete this module and say in one sentence that they were checked. -->
   <section class="part sheet" id="flows">
-    <h2>资金结构</h2>
-    <p><span class="mk fact" aria-hidden="true"></span>本次数据等级 D1：日频行情、龙虎榜、个股两融、解禁日程。没有分钟和 Level-2 数据，未分析分时成交和盘口撤单。</p>
-    <p><span class="mk fact" aria-hidden="true"></span>前十大流通股东合计持有 41%，其中三家公募基金合计 15%；股东户数 2.1 万户<a class="ref" href="#e10">E10</a>。<span class="mk infer" aria-hidden="true"></span>筹码相对集中、机构占比高，研究参与者的约束和行为有意义。</p>
-    <p><span class="mk infer" aria-hidden="true"></span>近期资金面的主要变化来自杠杆资金和短线席位<a class="ref" href="#e7">E7</a><a class="ref" href="#e8">E8</a>。<span class="mk judge" aria-hidden="true"></span>这不改变等待的方向判断，但意味着回落时会有被动卖压，建仓应分批并避开 3 月解禁前后<a class="ref" href="#e9">E9</a>。</p>
-    <aside class="note"><p>置信度分两轴：行为指正在发生什么交易，身份指谁在交易。S1 直接披露，S2 多源独立印证，S3 强行为推断，S4 弱线索，S5 传闻。</p><p>异常不等于操纵；未点名任何主体。</p></aside>
+    <h2>Flow structure</h2>
+    <p><span class="mk fact" aria-hidden="true"></span>The data grade here is D1: daily prices, the exchange top-broker list (Longhubang), single-stock margin data, and the lock-up calendar. There are no minute or Level-2 data, so intraday prints and order-book cancellations were not analyzed.</p>
+    <p><span class="mk fact" aria-hidden="true"></span>The top ten free-float shareholders hold 41% in total, of which three mutual funds hold 15%. There are 21,000 shareholder accounts<a class="ref" href="#e10">E10</a>. <span class="mk infer" aria-hidden="true"></span>Ownership is relatively concentrated and institutions own a large share, so participant constraints and behavior are worth studying.</p>
+    <p><span class="mk infer" aria-hidden="true"></span>The main recent change in flows comes from margin financing and short-term seats<a class="ref" href="#e7">E7</a><a class="ref" href="#e8">E8</a>. <span class="mk judge" aria-hidden="true"></span>That does not change the decision to wait, but a pullback would bring forced selling. Build any position in tranches, and avoid the days around the March lock-up expiry<a class="ref" href="#e9">E9</a>.</p>
+    <aside class="note"><p>Confidence has two axes. Behavior means which trades are happening; identity means who is trading. S1 is direct disclosure, S2 is independent confirmation from more than one source, S3 is a strong inference from behavior, S4 is a weak clue, and S5 is a rumor.</p><p>An anomaly is not manipulation. No party is named.</p></aside>
     <div class="table-scroll wide">
       <table class="stack">
-        <caption class="vh">资金行为假设</caption>
-        <thead><tr><th scope="col">参与者类型</th><th scope="col">观察到的行为</th><th scope="col" class="n">行为置信</th><th scope="col" class="n">身份置信</th><th scope="col">反证与替代解释</th><th scope="col">对行动的影响</th></tr></thead>
+        <caption class="vh">Assumptions about participant behavior</caption>
+        <thead><tr><th scope="col">Participant type</th><th scope="col">Observed behavior</th><th scope="col" class="n">Behavior confidence</th><th scope="col" class="n">Identity confidence</th><th scope="col">Contrary evidence and other explanations</th><th scope="col">Effect on the action</th></tr></thead>
         <tbody>
-          <tr><td>杠杆资金</td><td>融资余额两周升至流通市值 8%<a class="ref" href="#e7">E7</a></td><td class="n">S1</td><td class="n">S1</td><td>—</td><td>回落时可能被动卖出；分两笔建仓</td></tr>
-          <tr><td>短线席位</td><td>两家营业部三个月内三次出现在本股及同题材股龙虎榜买方前五，均在板块启动初期<a class="ref" href="#e8">E8</a></td><td class="n">S3</td><td class="n">S4</td><td>营业部服务多个客户，未必同一资金；上榜不等于净买入</td><td>降低对短期趋势持续性的信任</td></tr>
-          <tr><td>限售股持有人</td><td>2026-03 解禁股份约占流通盘 12%<a class="ref" href="#e9">E9</a></td><td class="n">未发生</td><td class="n">S1</td><td>持有人可能不减持或走大宗</td><td>解禁前不追高</td></tr>
+          <tr><td>Margin financing</td><td>Margin balance rose to 8% of free-float market cap in two weeks<a class="ref" href="#e7">E7</a></td><td class="n">S1</td><td class="n">S1</td><td>—</td><td>May be forced to sell on a pullback; build in two tranches</td></tr>
+          <tr><td>Short-term seats</td><td>Two brokerage branches were in the top five buyers on the top-broker list three times in three months, in this stock and in the same theme, each time early in a sector rally<a class="ref" href="#e8">E8</a></td><td class="n">S3</td><td class="n">S4</td><td>A branch serves many clients, so it may not be the same capital; appearing on the list is not net buying</td><td>Trust the short-term trend less</td></tr>
+          <tr><td>Restricted-share holders</td><td>Shares unlocking in March 2026 are about 12% of the free float<a class="ref" href="#e9">E9</a></td><td class="n">Not yet</td><td class="n">S1</td><td>Holders may not sell, or may use a block trade</td><td>Do not chase before the unlock</td></tr>
         </tbody>
       </table>
     </div>
-    <!-- 子模块：成交结构。看真实成交而不是资金分类：区间成交均价 = 区间成交额 ÷ 成交量，约等于本轮换手筹码的平均成本；
-         累计换手 = 区间成交量 ÷ 流通股本。行 data-volume 单位亿股、data-amount 单位亿元；data-from 标记区间起点；表格 data-float 为流通股本（亿股）。 -->
+    <!-- Submodule: trading structure. Read actual trades, not flow classifications. Period VWAP = period traded value ÷ volume, approximately the average cost of shares that changed hands in this move.
+         Cumulative turnover = period volume ÷ free-float shares. Row data-volume is in 100 million shares; data-amount is in RMB 100m. data-from marks the start of the range. Table data-float is free-float shares, in 100 million shares. -->
     <div class="wide" data-module="tape">
-      <h3>成交结构：本轮买入者平均成本 <span data-out="vwap"></span>，现价相对它 <span data-out="vwap-gap"></span></h3>
+      <h3>Trading structure: average cost of buyers in this move <span data-out="vwap"></span>; current price versus that cost <span data-out="vwap-gap"></span></h3>
       <figure><div data-chart="tape"></div>
-        <figcaption><b>图 4</b> 收盘价（黑线）、成交额（柱，红涨绿跌）与本轮上涨以来的区间成交均价（蓝虚线），浅蓝底为统计区间。区间累计换手 <span data-out="turnover"></span>。来源：交易所日行情（虚构）。</figcaption></figure>
-      <details><summary>图 4 数据</summary><div>
+        <figcaption><b>Figure 4</b> Close (black line), traded value (bars; red for a rise, green for a fall), and the volume-weighted average price since this rally began (blue dashed line). The light-blue band is the measurement window. Cumulative turnover in the window is <span data-out="turnover"></span>. Source: exchange daily quotes (Fictional).</figcaption></figure>
+      <details><summary>Figure 4 data</summary><div>
         <div class="table-scroll"><table class="stack" data-float="4">
-          <thead><tr><th scope="col">日期</th><th scope="col" class="n">收盘（元）</th><th scope="col" class="n">成交量（亿股）</th><th scope="col" class="n">成交额（亿元）</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col" class="n">Close (RMB)</th><th scope="col" class="n">Volume (100 million shares)</th><th scope="col" class="n">Traded value (RMB 100m)</th></tr></thead>
           <tbody>
             <tr data-date="12-08" data-close="8.6" data-volume="0.12" data-amount="1.036"><td>12-08</td><td class="n">8.60</td><td class="n">0.12</td><td class="n">1.04</td></tr>
             <tr data-date="12-09" data-close="8.5" data-volume="0.1" data-amount="0.846"><td>12-09</td><td class="n">8.50</td><td class="n">0.10</td><td class="n">0.85</td></tr>
@@ -566,176 +566,176 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
             <tr data-date="12-31" data-close="10.0" data-volume="0.3" data-amount="2.985"><td>12-31</td><td class="n">10.00</td><td class="n">0.30</td><td class="n">2.98</td></tr>
           </tbody></table></div></div></details>
     </div>
-    <!-- 子模块：参与者博弈。正值为未来边际买盘，负值为卖压；强度是研究者的相对判断（−3 到 +3），在表中写明依据和置信度。 -->
+    <!-- Submodule: participant interaction. Positive values are future marginal buying; negative values are selling pressure. Strength is the researcher's relative judgment, from −3 to +3. State the basis and the confidence in the table. -->
     <div class="wide" data-module="players">
-      <h3>参与者博弈：未来一个季度边际卖压占优</h3>
+      <h3>Participant interaction: marginal selling pressure dominates over the next quarter</h3>
       <figure><div data-chart="players"></div>
-        <figcaption><b>图 5</b> 各类参与者对未来边际供需的相对影响，−3 为强卖压，+3 为强买盘，为研究者判断，各项不相加：不同参与者的规模和时点不同，合计没有意义。</figcaption></figure>
+        <figcaption><b>Figure 5</b> Relative effect of each participant on future marginal supply and demand. −3 is strong selling pressure; +3 is strong buying. These are the researcher's judgments and are not added together: participants differ in size and timing, so a total would mean nothing.</figcaption></figure>
       <div class="table-scroll"><table class="stack" data-unit="">
-        <thead><tr><th scope="col">参与者</th><th scope="col" class="n">强度</th><th scope="col">利益与约束</th><th scope="col">可能行为</th></tr></thead>
+        <thead><tr><th scope="col">Participant</th><th scope="col" class="n">Strength</th><th scope="col">Interests and constraints</th><th scope="col">Likely behavior</th></tr></thead>
         <tbody>
-          <tr data-pressure="-2"><td>杠杆资金</td><td class="n">−2</td><td>维持担保比例，回落时被动卖出</td><td>跌破 9 元后加速减仓<a class="ref" href="#e7">E7</a></td></tr>
-          <tr data-pressure="-1"><td>短线席位</td><td class="n">−1</td><td>持有期以天计，追逐题材扩散</td><td>板块退潮即兑现<a class="ref" href="#e8">E8</a></td></tr>
-          <tr data-pressure="-2"><td>限售股持有人</td><td class="n">−2</td><td>3 月解禁，成本远低于现价</td><td>部分减持或大宗转让<a class="ref" href="#e9">E9</a></td></tr>
-          <tr data-pressure="1"><td>行业指数被动资金</td><td class="n">+1</td><td>按指数权重配置，不看估值</td><td>份额稳定时持续持有</td></tr>
+          <tr data-pressure="-2"><td>Margin financing</td><td class="n">−2</td><td>Must maintain the collateral ratio, and may be forced to sell on a pullback</td><td>Sells faster once the price breaks RMB 9<a class="ref" href="#e7">E7</a></td></tr>
+          <tr data-pressure="-1"><td>Short-term seats</td><td class="n">−1</td><td>Holding period is measured in days; they chase a spreading theme</td><td>Sell when the theme fades<a class="ref" href="#e8">E8</a></td></tr>
+          <tr data-pressure="-2"><td>Restricted-share holders</td><td class="n">−2</td><td>Unlock in March; cost is far below the current price</td><td>Partial sales or a block transfer<a class="ref" href="#e9">E9</a></td></tr>
+          <tr data-pressure="1"><td>Passive industry-index funds</td><td class="n">+1</td><td>Holds by index weight and does not look at valuation</td><td>Keeps holding while fund size is stable</td></tr>
         </tbody></table></div>
     </div>
   </section>
 
-  <!-- 模块：决策边界模拟。默认值是研究者的基准假设；只重算数学，不重新研究。 -->
+  <!-- Module: decision boundaries (scenario ranges and risk-reward simulation). Defaults are the researcher's base assumptions. The sliders recalculate the math only; they do not rerun the research. -->
   <section class="part" id="boundary">
     <div class="sheet">
-      <h2>决策边界</h2>
-      <p>两情景估算：上行 14 元（供给受限、利润稳定），下行 7 元（单位利润下降 8%）。要求盈亏比 2 : 1 时，买入价上限为 9.33 元，现价高于上限，所以等待。</p>
-      <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>上行价、下行价均为假设，见计算说明。盈亏平衡概率不是对胜率的预测。</p></aside>
+      <h2>Decision boundaries</h2>
+      <p>Two-scenario estimate: upside RMB 14 (supply constrained, profit stable) and downside RMB 7 (unit profit down 8%). At a required reward-to-risk ratio of 2 : 1, the buy-price ceiling is RMB 9.33. The current price is above that ceiling, so wait.</p>
+      <aside class="note"><p><span class="mk assume" aria-hidden="true"></span>The upside and downside prices are assumptions; see the calculation notes. The breakeven probability is not a forecast of the win rate.</p></aside>
     </div>
-    <!-- 子模块：风险收益分布。每个情景给价格区间和触发条件，不画虚假的概率分布。图上 data-now 为现价。 -->
+    <!-- Submodule: scenario ranges. Give each scenario a price range and the condition that would make it hold. Do not draw a false probability distribution. data-now on the chart is the current price. -->
     <div class="sheet" data-module="ranges">
       <figure class="wide"><div data-chart="ranges" data-now="10"></div>
-        <figcaption><b>图 6</b> 三种情景的价格区间，括号内为区间中点相对现价的涨跌。区间为假设<a href="#e6">E6</a>。</figcaption></figure>
+        <figcaption><b>Figure 6</b> Price ranges for the three scenarios. The number in parentheses is the change from the current price to the midpoint of the range. The ranges are assumptions <a href="#e6">E6</a>.</figcaption></figure>
       <div class="table-scroll wide"><table class="stack">
-        <thead><tr><th scope="col">情景</th><th scope="col" class="n">价格区间（元）</th><th scope="col">成立条件</th><th scope="col">最早可见的信号</th></tr></thead>
+        <thead><tr><th scope="col">Scenario</th><th scope="col" class="n">Price range (RMB)</th><th scope="col">Condition</th><th scope="col">Earliest visible signal</th></tr></thead>
         <tbody>
-          <tr data-low="6.5" data-high="7.5" data-tone="down"><td>下行</td><td class="n">6.5–7.5</td><td>新增供给如期投放，单位利润降 8%，估值下修</td><td>竞争者 4 月投产公告</td></tr>
-          <tr data-low="9" data-high="10.5" data-tone="base"><td>基准</td><td class="n">9.0–10.5</td><td>供给延期一个季度，价格小幅下行</td><td>一季度单位毛利环比 −3% 以内</td></tr>
-          <tr data-low="13" data-high="15" data-tone="up"><td>上行</td><td class="n">13–15</td><td>技术壁垒限制供给，单位利润持平</td><td>竞争者再次延期</td></tr>
+          <tr data-low="6.5" data-high="7.5" data-tone="down"><td>Downside</td><td class="n">6.5–7.5</td><td>New supply arrives on schedule, unit profit falls 8%, and the multiple is cut</td><td>A competitor's April announcement that production has started</td></tr>
+          <tr data-low="9" data-high="10.5" data-tone="base"><td>Base</td><td class="n">9.0–10.5</td><td>Supply is delayed by one quarter, and the price drifts slightly lower</td><td>Q1 gross profit per unit down by no more than 3% quarter on quarter</td></tr>
+          <tr data-low="13" data-high="15" data-tone="up"><td>Upside</td><td class="n">13–15</td><td>Technical barriers limit supply, and unit profit is flat</td><td>The competitor delays again</td></tr>
         </tbody></table></div>
     </div>
     <div class="sim" data-module="scenario">
-      <p class="ask">拖动滑块，看在什么价格、什么情景假设下“等待”会变成“买入”。蓝色区间是满足盈亏比要求的买入价。</p>
+      <p class="ask">Move the sliders to see at what price, and under what scenario assumptions, "wait" becomes "buy". The blue band is the buy-price range that meets the reward-to-risk requirement.</p>
       <form>
         <div class="inputs">
-          <div class="ctl"><div class="ctl-head"><label for="sim-price">买入价</label><output for="sim-price" data-show="price" data-unit="元" aria-live="off"></output></div><input id="sim-price" name="price" type="range" min="7.5" max="13" step="0.01" value="10" aria-describedby="sim-price-hint"><div class="ends" aria-hidden="true"><span>7.5</span><span>13</span></div><p class="ctl-hint" id="sim-price-hint">默认是现价；拖到你考虑的成交价</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="sim-up">上行情景价</label><output for="sim-up" data-show="up" data-unit="元" aria-live="off"></output></div><input id="sim-up" name="up" type="range" min="13.5" max="20" step="0.1" value="14" aria-describedby="sim-up-hint"><div class="ends" aria-hidden="true"><span>13.5</span><span>20</span></div><p class="ctl-hint" id="sim-up-hint">供给受限、单位利润持平时的合理价</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="sim-down">下行情景价</label><output for="sim-down" data-show="down" data-unit="元" aria-live="off"></output></div><input id="sim-down" name="down" type="range" min="3" max="7.4" step="0.1" value="7" aria-describedby="sim-down-hint"><div class="ends" aria-hidden="true"><span>3</span><span>7.4</span></div><p class="ctl-hint" id="sim-down-hint">单位利润下降 8%、估值下修时的价格</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="sim-ratio">要求的盈亏比</label><output for="sim-ratio" data-show="ratio" data-unit="倍" aria-live="off"></output></div><input id="sim-ratio" name="ratio" type="range" min="1" max="4" step="0.1" value="2" aria-describedby="sim-ratio-hint"><div class="ends" aria-hidden="true"><span>1</span><span>4</span></div><p class="ctl-hint" id="sim-ratio-hint">每承担 1 元下行，至少要换来多少上行</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="sim-weight">计划仓位</label><output for="sim-weight" data-show="weight" data-unit="%" aria-live="off"></output></div><input id="sim-weight" name="weight" type="range" min="0" max="20" step="0.5" value="5" aria-describedby="sim-weight-hint"><div class="ends" aria-hidden="true"><span>0</span><span>20</span></div><p class="ctl-hint" id="sim-weight-hint">用于估算对整个组合的影响</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-price">Buy price</label><output for="sim-price" data-show="price" data-unit="RMB" aria-live="off"></output></div><input id="sim-price" name="price" type="range" min="7.5" max="13" step="0.01" value="10" aria-describedby="sim-price-hint"><div class="ends" aria-hidden="true"><span>7.5</span><span>13</span></div><p class="ctl-hint" id="sim-price-hint">The default is the current price. Drag to the price you would actually pay.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-up">Upside price</label><output for="sim-up" data-show="up" data-unit="RMB" aria-live="off"></output></div><input id="sim-up" name="up" type="range" min="13.5" max="20" step="0.1" value="14" aria-describedby="sim-up-hint"><div class="ends" aria-hidden="true"><span>13.5</span><span>20</span></div><p class="ctl-hint" id="sim-up-hint">Fair price if supply is constrained and unit profit is flat</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-down">Downside price</label><output for="sim-down" data-show="down" data-unit="RMB" aria-live="off"></output></div><input id="sim-down" name="down" type="range" min="3" max="7.4" step="0.1" value="7" aria-describedby="sim-down-hint"><div class="ends" aria-hidden="true"><span>3</span><span>7.4</span></div><p class="ctl-hint" id="sim-down-hint">Price if unit profit falls 8% and the multiple is cut</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-ratio">Required reward-to-risk</label><output for="sim-ratio" data-show="ratio" data-unit="×" aria-live="off"></output></div><input id="sim-ratio" name="ratio" type="range" min="1" max="4" step="0.1" value="2" aria-describedby="sim-ratio-hint"><div class="ends" aria-hidden="true"><span>1</span><span>4</span></div><p class="ctl-hint" id="sim-ratio-hint">How much upside is required for each RMB 1 of downside</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="sim-weight">Planned position</label><output for="sim-weight" data-show="weight" data-unit="%" aria-live="off"></output></div><input id="sim-weight" name="weight" type="range" min="0" max="20" step="0.5" value="5" aria-describedby="sim-weight-hint"><div class="ends" aria-hidden="true"><span>0</span><span>20</span></div><p class="ctl-hint" id="sim-weight-hint">Used to estimate the effect on the whole portfolio</p></div>
         </div>
         <p class="error" data-error role="alert"></p>
         <p class="verdict" data-out="verdict" aria-live="polite"></p>
-        <figure class="payoff" data-chart="payoff" aria-label="价格轴"></figure>
+        <figure class="payoff" data-chart="payoff" aria-label="Price axis"></figure>
         <dl class="results">
-          <div><dt>上行空间</dt><dd class="up" data-out="upside"></dd></div>
-          <div><dt>下行空间</dt><dd class="down" data-out="downside"></dd></div>
-          <div><dt>盈亏比</dt><dd data-out="rr"></dd></div>
-          <div><dt>买入价上限</dt><dd data-out="limit"></dd></div>
+          <div><dt>Upside</dt><dd class="up" data-out="upside"></dd></div>
+          <div><dt>Downside</dt><dd class="down" data-out="downside"></dd></div>
+          <div><dt>Reward-to-risk</dt><dd data-out="rr"></dd></div>
+          <div><dt>Buy-price ceiling</dt><dd data-out="limit"></dd></div>
         </dl>
         <p class="book" data-out="book"></p>
         <div class="sim-actions">
-          <button type="reset">恢复基准假设</button>
-          <small>买入价上限 = (上行价 + 要求盈亏比 × 下行价) ÷ (1 + 要求盈亏比)。不计费用、时间价值与其他情景。</small>
+          <button type="reset">Reset base assumptions</button>
+          <small>Buy-price ceiling = (upside price + required reward-to-risk × downside price) ÷ (1 + required reward-to-risk). Excludes fees, the time value of money, and other scenarios.</small>
         </div>
       </form>
       <details class="sens">
-        <summary>敏感性：盈亏比随上行价、下行价变化</summary>
+        <summary>Sensitivity: reward-to-risk as the upside and downside prices change</summary>
         <div>
-          <div class="table-scroll"><table data-chart="sensitivity" aria-label="盈亏比敏感性表，行为下行价，列为上行价"></table></div>
-          <p class="fine">着色格满足要求盈亏比；粗框为当前滑块位置。</p>
+          <div class="table-scroll"><table data-chart="sensitivity" aria-label="Reward-to-risk sensitivity table. Rows are downside prices; columns are upside prices."></table></div>
+          <p class="fine">Shaded cells meet the required reward-to-risk ratio. The heavy border is the current slider position.</p>
         </div>
       </details>
     </div>
   </section>
 
-  <!-- 模块：催化剂时间线。实心为已发生，空心为待验证。 -->
+  <!-- Module: catalysts. Filled marks have happened; open marks are still to be tested. -->
   <section class="part sheet" id="catalysts">
-    <h2>催化剂</h2>
-    <p>决定是否改判的是竞争者产能能否按时投产，以及公司单位利润的季度数据。</p>
+    <h2>Catalysts</h2>
+    <p>Whether the conclusion changes depends on whether competitor capacity starts on time, and on the company's quarterly unit profit.</p>
     <ol class="timeline wide">
-      <li class="done"><time datetime="2025-11-20">2025-11-20</time><span class="ev">竞争者 A 公告扩产</span><span class="so">新增供给的主要来源<a class="ref" href="#e3">E3</a></span></li>
-      <li class="now"><time datetime="2026-01-01">2026-01-01</time><span class="ev">信息截止（今天）</span><span class="so">之前为已发生，之后为待验证</span></li>
-      <li><time datetime="2026-03">2026-03</time><span class="ev">公司年报；限售股解禁</span><span class="so">核实单位利润与订单结构；观察解禁后减持<a class="ref" href="#e9">E9</a></span></li>
-      <li><time datetime="2026-04">2026-04</time><span class="ev">竞争者 A 产线投产</span><span class="so">若延期，上行情景的依据增强</span></li>
-      <li><time datetime="2026-07">2026-07</time><span class="ev">公司中报</span><span class="so">本次研究的主要检验点</span></li>
+      <li class="done"><time datetime="2025-11-20">2025-11-20</time><span class="ev">Competitor A announces an expansion</span><span class="so">The main source of new supply<a class="ref" href="#e3">E3</a></span></li>
+      <li class="now"><time datetime="2026-01-01">2026-01-01</time><span class="ev">Data as of (today)</span><span class="so">Before this date has happened; after it is still to be tested</span></li>
+      <li><time datetime="2026-03">2026-03</time><span class="ev">Company annual report; restricted shares unlock</span><span class="so">Check unit profit and order mix; watch selling after the unlock<a class="ref" href="#e9">E9</a></span></li>
+      <li><time datetime="2026-04">2026-04</time><span class="ev">Competitor A starts production</span><span class="so">If delayed, the basis for the upside scenario is stronger</span></li>
+      <li><time datetime="2026-07">2026-07</time><span class="ev">Company interim report</span><span class="so">The main test of this research</span></li>
     </ol>
-    <p class="timeline-key wide"><span>实心点：已发生</span><span>蓝点：信息截止</span><span>空心点：待验证</span></p>
+    <p class="timeline-key wide"><span>Filled: happened</span><span>Blue: data as of</span><span>Open: still to be tested</span></p>
   </section>
 
-  <!-- 模块：决策树。写清每个证据出现时怎么调整，让报告在之后几个月仍有指导价值。用嵌套 ul.tree 表达分支。 -->
+  <!-- Module: decision tree. State how to adjust when each piece of evidence arrives, so the report still guides action over the following months. Use a nested ul.tree for the branches. -->
   <section class="part sheet" id="playbook">
-    <h2>决策树：证据出现后怎么调</h2>
-    <p>现在等待；之后的动作由两类证据决定，而不是由股价涨跌决定。</p>
-    <ul class="tree wide" aria-label="决策树">
-      <li><span class="node">现在：等待，0% 仓位</span>
+    <h2>Decision tree: how to adjust when evidence arrives</h2>
+    <p>Wait now. Later action depends on two kinds of evidence, not on whether the share price is up or down.</p>
+    <ul class="tree wide" aria-label="Decision tree">
+      <li><span class="node">Now: wait, 0% position</span>
         <ul>
-          <li><span class="if">股价 ≤ 9.33 元</span><span class="act">分两笔建仓至 5%</span><span class="why">盈亏比达到 2 : 1</span>
+          <li><span class="if">Price ≤ RMB 9.33</span><span class="act">Build to 5% in two tranches</span><span class="why">Reward-to-risk reaches 2 : 1</span>
             <ul>
-              <li><span class="if">一季度单位毛利环比降幅 &gt; 5%</span><span class="act">停在 2.5%，不加第二笔</span><span class="why">下行情景的依据增强</span></li>
-              <li><span class="if">竞争者投产延期</span><span class="act">加到 5%，上调目标至上行区间</span><span class="why">供给受限的反方成立</span></li>
+              <li><span class="if">Q1 gross profit per unit falls by more than 5% quarter on quarter</span><span class="act">Stop at 2.5% and do not add the second tranche</span><span class="why">The downside scenario is better supported</span></li>
+              <li><span class="if">Competitor production is delayed</span><span class="act">Add to 5%, and raise the target to the upside range</span><span class="why">The opposing case, that supply is constrained, holds</span></li>
             </ul></li>
-          <li><span class="if">股价不回落，竞争者再次延期</span><span class="act">重新研究，可高于 9.33 元建仓</span><span class="why">核心论点被削弱</span></li>
-          <li><span class="if">解禁后大宗折价成交 &gt; 8%</span><span class="act">继续等待，买入价上限下调</span><span class="why">供给压力超出预期</span></li>
+          <li><span class="if">The price does not pull back, and the competitor delays again</span><span class="act">Research again; a position above RMB 9.33 is allowed</span><span class="why">The core thesis is weaker</span></li>
+          <li><span class="if">Block trades after the unlock are done at a discount above 8%</span><span class="act">Keep waiting, and lower the buy-price ceiling</span><span class="why">Supply pressure is worse than expected</span></li>
         </ul></li>
     </ul>
   </section>
 
-  <!-- 模块：最强反方与证伪条件。决定性反证不得折叠。 -->
+  <!-- Module: strongest opposing case and invalidation conditions. Do not fold decisive contrary evidence away. -->
   <section class="part sheet" id="counter">
-    <h2>最强反方</h2>
+    <h2>Strongest opposing case and invalidation conditions</h2>
     <div class="versus wide">
       <div>
-        <h3>反方：供给受技术壁垒限制</h3>
-        <p><span class="mk infer" aria-hidden="true"></span>竞争者此前两次扩产都延期超过一年<a class="ref" href="#e4">E4</a>。如果这次也延期，需求增量会转化为超额利润，股价可能直接涨向 14 元，等待就会踏空。</p>
+        <h3>Opposing case: technical barriers limit supply</h3>
+        <p><span class="mk infer" aria-hidden="true"></span>Competitors delayed each of their two previous expansions by more than a year<a class="ref" href="#e4">E4</a>. If this one is delayed too, incremental demand becomes excess profit, the price may go straight to RMB 14, and waiting means missing the move.</p>
       </div>
       <div>
-        <h3>我们为何仍然等待</h3>
-        <p><span class="mk judge" aria-hidden="true"></span>本次扩产采用成熟设备，延期理由不同<a class="ref" href="#e5">E5</a>。踏空的代价是错过 40% 上行；追高的代价是 30% 下行且盈亏比不足。在 9.33 元以下买入，两种结果都可接受。</p>
+        <h3>Why we still wait</h3>
+        <p><span class="mk judge" aria-hidden="true"></span>This expansion uses mature equipment, and the reason for any delay would be different<a class="ref" href="#e5">E5</a>. Missing the move means forgoing 40% upside. Chasing means taking 30% downside, with an inadequate reward-to-risk ratio. Buying at or below RMB 9.33 makes both outcomes acceptable.</p>
       </div>
     </div>
-    <h3 id="invalidation">证伪条件与预测</h3>
+    <h3 id="invalidation">Invalidation conditions and forecasts</h3>
     <div class="table-scroll wide">
       <table class="stack">
-        <thead><tr><th scope="col">观察指标</th><th scope="col">期限</th><th scope="col">我们的预测</th><th scope="col">若相反则</th><th scope="col">结果</th></tr></thead>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Horizon</th><th scope="col">Our forecast</th><th scope="col">If the opposite happens</th><th scope="col">Result</th></tr></thead>
         <tbody>
-          <tr><td>单位毛利</td><td class="num">2026-07</td><td>同比下降 5% 以上</td><td>持平或上升：重新评估，可高于 9.33 元建仓</td><td class="fine">待验证</td></tr>
-          <tr><td>融资余额占流通市值</td><td class="num">2026-02</td><td>回落到 5% 以下</td><td>继续上升：下调参考仓位上限，推迟建仓</td><td class="fine">待验证</td></tr>
-          <tr><td>竞争者 A 投产</td><td class="num">2026-04</td><td>按期投产</td><td>延期半年以上：上调上行情景价格区间</td><td class="fine">待验证</td></tr>
+          <tr><td>Gross profit per unit</td><td class="num">2026-07</td><td>Down 5% or more year on year</td><td>Flat or up: reassess, and a position above RMB 9.33 is allowed</td><td class="fine">Still to be tested</td></tr>
+          <tr><td>Margin balance as a share of free-float market cap</td><td class="num">2026-02</td><td>Falls back to 5% or lower</td><td>Keeps rising: lower the ceiling on the indicative position and delay the entry</td><td class="fine">Still to be tested</td></tr>
+          <tr><td>Competitor A start-up</td><td class="num">2026-04</td><td>Starts on schedule</td><td>Delayed by six months or more: raise the upside price range</td><td class="fine">Still to be tested</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 模块：证据台账。每条论断就近引用 E 编号；外部文本须转义。 -->
+  <!-- Module: evidence ledger. Cite an E number next to each claim. Escape external text. -->
   <section class="part sheet evidence" id="evidence" data-module="evidence">
-    <h2>证据台账</h2>
-    <p>正文中的 E 编号指向这里。点击编号会高亮对应行。</p>
-    <div class="filters wide" role="group" aria-label="按论断类型筛选">
-      <button type="button" data-filter="all">全部</button>
-      <button type="button" data-filter="fact"><span class="mk fact" aria-hidden="true"></span>事实</button>
-      <button type="button" data-filter="infer"><span class="mk infer" aria-hidden="true"></span>推断</button>
-      <button type="button" data-filter="judge"><span class="mk judge" aria-hidden="true"></span>判断</button>
-      <button type="button" data-filter="assume"><span class="mk assume" aria-hidden="true"></span>假设</button>
+    <h2>Evidence ledger</h2>
+    <p>E numbers in the text point here. Selecting a number highlights the matching row.</p>
+    <div class="filters wide" role="group" aria-label="Filter by claim type">
+      <button type="button" data-filter="all">All</button>
+      <button type="button" data-filter="fact"><span class="mk fact" aria-hidden="true"></span>Fact</button>
+      <button type="button" data-filter="infer"><span class="mk infer" aria-hidden="true"></span>Inference</button>
+      <button type="button" data-filter="judge"><span class="mk judge" aria-hidden="true"></span>Judgment</button>
+      <button type="button" data-filter="assume"><span class="mk assume" aria-hidden="true"></span>Assumption</button>
       <span data-count aria-live="polite"></span>
     </div>
     <div class="table-scroll wide">
       <table class="stack">
-        <thead><tr><th scope="col">编号</th><th scope="col">类型</th><th scope="col">内容</th><th scope="col">来源</th><th scope="col">日期</th></tr></thead>
+        <thead><tr><th scope="col">ID</th><th scope="col">Type</th><th scope="col">Claim</th><th scope="col">Source</th><th scope="col">Date</th></tr></thead>
         <tbody>
-          <tr id="e1" data-kind="fact"><td>E1</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>2025 年行业需求增长 18%</td><td>示例行业协会年度数据（虚构）</td><td class="num">2025-12-15</td></tr>
-          <tr id="e2" data-kind="fact"><td>E2</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>公司前三季度收入同比增长 21%</td><td>示例公司三季报（虚构）</td><td class="num">2025-10-28</td></tr>
-          <tr id="e3" data-kind="fact"><td>E3</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>三家竞争者公告新增产能合计约为现有供给的 35%</td><td>竞争者公告汇总（虚构）</td><td class="num">2025-11-20</td></tr>
-          <tr id="e4" data-kind="infer"><td>E4</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>推断</span></td><td>竞争者历史扩产两次延期，存在执行风险</td><td>由历年公告对比得出（虚构）</td><td class="num">2025-12-01</td></tr>
-          <tr id="e5" data-kind="judge"><td>E5</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>判断</span></td><td>本次扩产采用成熟设备，延期可能性低于历史</td><td>研究者判断</td><td class="num">2026-01-01</td></tr>
-          <tr id="e6" data-kind="assume"><td>E6</td><td><span class="kind"><span class="mk assume" aria-hidden="true"></span>假设</span></td><td>上行价 14 元、下行价 7 元</td><td>两情景估值，见计算说明</td><td class="num">2026-01-01</td></tr>
-          <tr id="e7" data-kind="fact"><td>E7</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>融资余额两周内升至流通市值约 8%</td><td>交易所融资融券明细（虚构）</td><td class="num">2025-12-31</td></tr>
-          <tr id="e8" data-kind="infer"><td>E8</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>推断</span></td><td>两家营业部三个月内三次在本股及同题材股板块启动初期出现在龙虎榜买方前五，呈短线接力风格</td><td>由三个月龙虎榜记录整理（虚构）</td><td class="num">2025-12-31</td></tr>
-          <tr id="e10" data-kind="fact"><td>E10</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>前十大流通股东合计 41%，三家公募基金合计 15%；股东户数 2.1 万户</td><td>公司三季报股东信息（虚构）</td><td class="num">2025-10-28</td></tr>
-          <tr id="e9" data-kind="fact"><td>E9</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>事实</span></td><td>2026-03 限售股解禁约占流通盘 12%</td><td>公司限售股上市流通公告（虚构）</td><td class="num">2025-12-20</td></tr>
+          <tr id="e1" data-kind="fact"><td>E1</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>Industry demand grew 18% in 2025</td><td>Example industry-association annual data (Fictional)</td><td class="num">2025-12-15</td></tr>
+          <tr id="e2" data-kind="fact"><td>E2</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>Company revenue grew 21% year on year in the first three quarters</td><td>Example Corp Q3 report (Fictional)</td><td class="num">2025-10-28</td></tr>
+          <tr id="e3" data-kind="fact"><td>E3</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>New capacity announced by three competitors totals about 35% of existing supply</td><td>Summary of competitor announcements (Fictional)</td><td class="num">2025-11-20</td></tr>
+          <tr id="e4" data-kind="infer"><td>E4</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>Inference</span></td><td>Competitors delayed two previous expansions, so execution risk is real</td><td>Comparison of past announcements (Fictional)</td><td class="num">2025-12-01</td></tr>
+          <tr id="e5" data-kind="judge"><td>E5</td><td><span class="kind"><span class="mk judge" aria-hidden="true"></span>Judgment</span></td><td>This expansion uses mature equipment, so a delay is less likely than in the past</td><td>Researcher's judgment</td><td class="num">2026-01-01</td></tr>
+          <tr id="e6" data-kind="assume"><td>E6</td><td><span class="kind"><span class="mk assume" aria-hidden="true"></span>Assumption</span></td><td>Upside price RMB 14, downside price RMB 7</td><td>Two-scenario valuation; see the calculation notes</td><td class="num">2026-01-01</td></tr>
+          <tr id="e7" data-kind="fact"><td>E7</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>Margin balance rose to about 8% of free-float market cap within two weeks</td><td>Exchange margin-trading detail (Fictional)</td><td class="num">2025-12-31</td></tr>
+          <tr id="e8" data-kind="infer"><td>E8</td><td><span class="kind"><span class="mk infer" aria-hidden="true"></span>Inference</span></td><td>Two brokerage branches appeared in the top five buyers on the top-broker list three times in three months, in this stock and the same theme, early in sector rallies, in a short-term relay pattern</td><td>Compiled from three months of top-broker lists (Fictional)</td><td class="num">2025-12-31</td></tr>
+          <tr id="e10" data-kind="fact"><td>E10</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>The top ten free-float shareholders hold 41% in total, three mutual funds hold 15%, and there are 21,000 shareholder accounts</td><td>Shareholder data in the company Q3 report (Fictional)</td><td class="num">2025-10-28</td></tr>
+          <tr id="e9" data-kind="fact"><td>E9</td><td><span class="kind"><span class="mk fact" aria-hidden="true"></span>Fact</span></td><td>Restricted shares unlocking in March 2026 are about 12% of the free float</td><td>Company notice of restricted shares becoming tradable (Fictional)</td><td class="num">2025-12-20</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 模块：较上一版。首次研究删除本模块。 -->
+  <!-- Module: changes since the prior version. Delete this module on a first-time study. -->
   <section class="part sheet" id="changes">
-    <h2>较上一版</h2>
-    <p>上一版（2025-10-01）建议“观察”。三个月后，新增供给从传闻变成公告，结论从观察收紧为有价格条件的等待。</p>
+    <h2>Changes since the prior version</h2>
+    <p>The prior version (2025-10-01) recommended "watch". Three months later, new supply went from rumor to announcement, and the conclusion tightened from watch to wait, with a price condition.</p>
     <div class="table-scroll wide">
       <table class="stack">
-        <thead><tr><th scope="col">项目</th><th scope="col">上一版</th><th scope="col">本版</th><th scope="col">原因</th></tr></thead>
+        <thead><tr><th scope="col">Item</th><th scope="col">Prior version</th><th scope="col">This version</th><th scope="col">Reason</th></tr></thead>
         <tbody>
-          <tr><td>行动</td><td>观察</td><td>等待，≤ 9.33 元建仓</td><td>供给增长已确认<a class="ref" href="#e3">E3</a></td></tr>
-          <tr><td>下行价</td><td class="num">8.00</td><td class="num">7.00</td><td>单位利润下调 8%</td></tr>
-          <tr><td>上一版预测：前三季度收入增速 &gt; 15%</td><td colspan="2">已兑现（21%）</td><td>需求判断正确<a class="ref" href="#e2">E2</a></td></tr>
+          <tr><td>Action</td><td>Watch</td><td>Wait; build a position at or below RMB 9.33</td><td>Supply growth is confirmed<a class="ref" href="#e3">E3</a></td></tr>
+          <tr><td>Downside price</td><td class="num">8.00</td><td class="num">7.00</td><td>Unit profit cut by 8%</td></tr>
+          <tr><td>Prior-version forecast: revenue growth in the first three quarters &gt; 15%</td><td colspan="2">Realized (21%)</td><td>The demand judgment was right<a class="ref" href="#e2">E2</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -743,18 +743,18 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
 
   <section class="part sheet" id="method">
     <details class="wide">
-      <summary>计算说明与数据口径</summary>
+      <summary>Calculation notes</summary>
       <div>
-        <p>盈亏比 = (上行价 − 当前价) ÷ (当前价 − 下行价)。两情景盈亏平衡概率 = (当前价 − 下行价) ÷ (上行价 − 下行价)。</p>
-        <p>上行价 14 元：每股收益 0.78 元（单位利润持平）× 18 倍市盈率。下行价 7 元：每股收益降至 0.72 元（单位利润下降 8%）× 9.7 倍，供给过剩时估值同步下修。两者均为假设<a class="ref" href="#e6">E6</a>。</p>
-        <p>反推估值：10 元 × 5 亿股 × 1.1 ÷ 15 倍 ≈ 3.7 亿元，即现价要求利润基本持平。所有数据为虚构示例。</p>
+        <p>Reward-to-risk = (upside price − current price) ÷ (current price − downside price). Two-scenario breakeven probability = (current price − downside price) ÷ (upside price − downside price).</p>
+        <p>Upside price of RMB 14: earnings per share of RMB 0.78 (unit profit flat) × 18× earnings. Downside price of RMB 7: earnings per share falls to RMB 0.72 (unit profit down 8%) × 9.7×, with the multiple cut at the same time because supply is in surplus. Both are assumptions <a class="ref" href="#e6">E6</a>.</p>
+        <p>Reverse valuation: RMB 10 × 500 million shares × 1.1 ÷ 15× ≈ RMB 370m, so the current price requires profit to stay broadly flat. All figures are a fictional example.</p>
       </div>
     </details>
   </section>
 
   <footer>
-    <p>本报告为研究与决策建议，最终决策与执行由你本人负责。我不是金融顾问，不执行交易。</p>
-    <p>信息截止 2026-01-01 15:00 UTC+8。来源链接可联网打开，正文离线可读。</p>
+    <p>This report is research and a decision recommendation. You make and execute the final decision. I am not a financial advisor, and I do not execute trades.</p>
+    <p>Data as of 2026-01-01 15:00 UTC+8. Source links open online; the text is readable offline.</p>
   </footer>
 </main>
 <script>
@@ -765,7 +765,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const trim = n => String(+n.toFixed(4)); // 1.25 → "1.25", 2 → "2"
-  const fmt = (n, d = 2) => n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   const pct = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d) + '%';
   const svg = (tag, attrs = {}, text) => {
     const el = document.createElementNS(NS, tag);
@@ -796,13 +796,13 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   /* Names the first offending field and how to fix it. */
   function explain(v) {
     const empty = Object.keys(v).find(k => !Number.isFinite(v[k]));
-    if (empty) return [empty, '每一项都需要填写数字。'];
-    if (v.price <= 0) return ['price', '买入价必须大于 0。'];
-    if (v.up <= v.price) return ['up', '上行情景价必须高于买入价，否则没有上行空间。'];
-    if (v.down >= v.price) return ['down', '下行情景价必须低于买入价，否则没有下行风险。'];
-    if (v.down < 0) return ['down', '下行价不能为负。'];
-    if (v.ratio <= 0) return ['ratio', '要求盈亏比必须大于 0。'];
-    return ['weight', '仓位需在 0–100% 之间。'];
+    if (empty) return [empty, 'Enter a number in every field.'];
+    if (v.price <= 0) return ['price', 'Purchase price must be greater than 0.'];
+    if (v.up <= v.price) return ['up', 'Upside price must exceed the purchase price.'];
+    if (v.down >= v.price) return ['down', 'Downside price must be below the purchase price.'];
+    if (v.down < 0) return ['down', 'Downside price cannot be negative.'];
+    if (v.ratio <= 0) return ['ratio', 'Required reward-to-risk ratio must be greater than 0.'];
+    return ['weight', 'Position size must be between 0% and 100%.'];
   }
 
   function drawPayoff(host, v, r) {
@@ -812,14 +812,14 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const pad = (hi - lo) * 0.08;
     const x = n => L + (W - L - R) * (n - (lo - pad)) / (hi - lo + 2 * pad);
     const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-      'aria-label': `价格轴：下行 ${fmt(v.down)}，买入上限 ${fmt(r.limit)}，买入价 ${fmt(v.price)}，上行 ${fmt(v.up)}` });
+      'aria-label': `Price axis: downside ${fmt(v.down)}, purchase limit ${fmt(r.limit)}, purchase price ${fmt(v.price)}, upside ${fmt(v.up)}` });
     root.append(
       svg('rect', { class: 'zone', x: x(v.down), y: axisY - 26, width: Math.max(0, x(r.limit) - x(v.down)), height: 26 }),
       svg('line', { class: 'axis', x1: L, x2: W - R, y1: axisY, y2: axisY }),
     );
     const zw = x(r.limit) - x(v.down);
-    const inZone = v.price >= v.down && v.price <= r.limit; // the 现价 line would strike the label
-    const zl = inZone ? '' : zw >= 150 ? '满足盈亏比的买入区间' : zw >= 64 ? '买入区间' : '';
+    const inZone = v.price >= v.down && v.price <= r.limit; // the current-price line would strike the label
+    const zl = inZone ? '' : zw >= 150 ? 'Required buy range' : zw >= 64 ? 'Buy range' : '';
     if (zl) root.append(svg('text', { class: 'zone-label', x: (x(v.down) + x(r.limit)) / 2, y: axisY - 9, 'text-anchor': 'middle' }, zl));
     const mark = (n, cls, label, side) => {
       const g = svg('g', { class: `mark ${cls}` });
@@ -835,10 +835,10 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     };
     const near = Math.abs(x(v.price) - x(r.limit)) < 64;
     root.append(
-      mark(v.down, 'down', '下行', 'bottom'),
-      mark(v.up, 'up', '上行', 'bottom'),
-      mark(r.limit, 'limit', '买入上限', near && v.price < r.limit ? 'bottom' : 'top'),
-      mark(v.price, 'now', '买入价', near && v.price >= r.limit ? 'bottom' : 'top'),
+      mark(v.down, 'down', 'Downside', 'bottom'),
+      mark(v.up, 'up', 'Upside', 'bottom'),
+      mark(r.limit, 'limit', 'Buy limit', near && v.price < r.limit ? 'bottom' : 'top'),
+      mark(v.price, 'now', 'Buy price', near && v.price >= r.limit ? 'bottom' : 'top'),
     );
     host.append(root);
   }
@@ -846,7 +846,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   function drawSensitivity(table, v) {
     const ups = [-0.2, -0.1, 0, 0.1, 0.2].map(k => v.up * (1 + k));
     const downs = [-0.15, -0.075, 0, 0.075, 0.15].map(k => v.down * (1 + k));
-    const head = `<tr><th scope="col" aria-label="行：下行价；列：上行价">下行 \\ 上行</th>${ups.map(u => `<th scope="col">${fmt(u)}</th>`).join('')}</tr>`;
+    const head = `<tr><th scope="col" aria-label="Rows: downside price; columns: upside price">Downside \\ Upside</th>${ups.map(u => `<th scope="col">${fmt(u)}</th>`).join('')}</tr>`;
     const rows = downs.map(d => `<tr><th scope="row">${fmt(d)}</th>${ups.map(u => {
       const r = scenario({ ...v, up: u, down: d });
       if (!r) return '<td class="na">—</td>';
@@ -855,6 +855,16 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     }).join('')}</tr>`).join('');
     table.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
   }
+
+  const formatUnitValue = (v, d, unit) => {
+    const text = fmt(v, d);
+    if (!unit) return text;
+    if (unit === 'RMB') return 'RMB ' + text;
+    if (unit === 'RMB 100m') return 'RMB ' + fmt(v * 100, 0) + 'm';
+    if (unit === '%' || unit === '×') return text + unit;
+    if (unit === 'years') return Number(v) === 1 ? '1 year' : text + ' years';
+    return text + ' ' + unit;
+  };
 
   function bindScenario(root) {
     const form = root.querySelector('form');
@@ -866,9 +876,9 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const decimals = el => { const st = parseFloat(el.step); return !(st > 0) || st >= 1 ? 0 : st >= 0.1 ? 1 : 2; };
     const showValues = () => root.querySelectorAll('output[data-show]').forEach(o => {
       const el = form.elements[o.dataset.show]; if (!el) return;
-      const text = Number.isFinite(el.valueAsNumber) ? fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '') : '—';
+      const text = Number.isFinite(el.valueAsNumber) ? formatUnitValue(el.valueAsNumber, decimals(el), o.dataset.unit) : '—';
       write(o, text);
-      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "10.00 元", not "10".
+      if (el.type === 'range') el.setAttribute('aria-valuetext', text); // screen readers hear "RMB 10.00", not "10".
     });
     const err = root.querySelector('[data-error]');
     if (err) { err.id ||= 'scenario-error'; keys.forEach(k => form.elements[k].setAttribute('aria-describedby', err.id)); }
@@ -892,10 +902,10 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       set('rr', fmt(r.rr) + ' : 1'); set('breakeven', fmt(r.breakeven, 1) + '%');
       set('limit', fmt(r.limit)); set('gap', pct(r.gap));
       set('stress', pct(r.stress, 2)); set('gain', pct(r.gain, 2));
-      set('book', v.weight > 0 ? `按 ${trim(v.weight)}% 仓位：下行情景组合损失 ${pct(r.stress, 2)}，上行情景组合收益 ${pct(r.gain, 2)}。` : '');
+      set('book', v.weight > 0 ? `At a ${trim(v.weight)}% position: downside portfolio loss ${pct(r.stress, 2)}; upside portfolio gain ${pct(r.gain, 2)}.` : '');
       set('verdict', r.meets
-        ? `在 ${fmt(v.price)} 元买入，盈亏比 ${fmt(r.rr)} : 1，达到 ${trim(v.ratio)} : 1 的要求，可以建仓。`
-        : `在 ${fmt(v.price)} 元买入，盈亏比只有 ${fmt(r.rr)} : 1，不到 ${trim(v.ratio)} : 1；价格回到 ${fmt(r.limit)} 元以下才划算。`);
+        ? `At RMB ${fmt(v.price)}, the reward-to-risk ratio is ${fmt(r.rr)} : 1, meeting the ${trim(v.ratio)} : 1 requirement; a position can be initiated.`
+        : `At RMB ${fmt(v.price)}, the reward-to-risk ratio is only ${fmt(r.rr)} : 1, below the ${trim(v.ratio)} : 1 requirement; buy only at or below RMB ${fmt(r.limit)}.`);
       root.dataset.meets = r.meets;
       if (payoff) drawPayoff(payoff, v, r);
       if (sens) drawSensitivity(sens, v);
@@ -918,7 +928,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       let n = 0;
       rows.forEach(tr => { const show = kind === 'all' || tr.dataset.kind === kind; tr.hidden = !show; n += show; });
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
-      if (count) count.textContent = `${n} 条`;
+      if (count) count.textContent = `${n} items`;
     };
     buttons.forEach(b => b.addEventListener('click', () => apply(b.dataset.filter)));
     // An E-reference must land on a visible row, whatever filter is on.
@@ -972,7 +982,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.12 || 1;
       const L = 40, R = 40, x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
       const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': rows.map(r => `${r.label}：市场隐含 ${r.imp}%，我们 ${r.our}%`).join('；') });
+        'aria-label': rows.map(r => `${r.label}: market-implied ${r.imp}%, ours ${r.our}%`).join('; ') });
       rows.forEach((r, i) => {
         const y = top + i * rowH + 34, a = x(r.imp), b = x(r.our), gap = r.our - r.imp;
         s.append(svg('text', { class: 'lbl', x: 0, y: y - 16 }, `${r.label}  ${gap > 0 ? '+' : gap < 0 ? '−' : ''}${Math.abs(gap)} pct`));
@@ -1038,7 +1048,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       const vals = bars.flatMap(b => [b.a, b.b, 0]), lo = Math.min(...vals), hi = Math.max(...vals);
       const x = n => labW + (W - labW - R) * (n - lo) / ((hi - lo) || 1);
       const s = svg('svg', { class: 'wf', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': bars.map(b => `${b.label} ${valTxt(b)}${unit}`).join('；') });
+        'aria-label': bars.map(b => `${b.label} ${valTxt(b)}${unit ? ` (${unit})` : ''}`).join('; ') });
       s.append(svg('line', { class: 'zero', x1: x(0), x2: x(0), y1: 0, y2: H }));
       bars.forEach((b, i) => {
         const y = top + i * rowH, x1 = x(Math.min(b.a, b.b)), x2 = x(Math.max(b.a, b.b));
@@ -1052,7 +1062,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       if (mismatch) {
         const p = document.createElement('p');
         p.className = 'error';
-        p.textContent = `数据不平：“${mismatch.label}”与前面各项之和相差 ${signed(mismatch.gap)}${unit}，请核对表格。`;
+        p.textContent = `Data do not reconcile: "${mismatch.label}" differs from the preceding sum by ${signed(mismatch.gap)}${unit ? ` (${unit})` : ''}. Check the table.`;
         host.append(p);
       }
     });
@@ -1074,12 +1084,12 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       const vals = rows.flatMap(r => [r.lo, r.hi]).concat(now), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 1;
       const x = n => L + (W - L - R) * (n - lo + pad) / (hi - lo + 2 * pad);
       const s = svg('svg', { class: 'ranges', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': `现价 ${fmt(now)}；` + rows.map(r => `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}`).join('；') });
+        'aria-label': `Current price ${fmt(now)}; ` + rows.map(r => `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}`).join('; ') });
       s.append(svg('line', { class: 'now', x1: x(now), x2: x(now), y1: 16, y2: H }));
-      s.append(svg('text', { class: 'now-t', x: x(now), y: 12, 'text-anchor': 'middle' }, `现价 ${fmt(now)}`));
+      s.append(svg('text', { class: 'now-t', x: x(now), y: 12, 'text-anchor': 'middle' }, `Now ${fmt(now)}`));
       rows.forEach((r, i) => {
         const y = top + i * rowH, a = x(r.lo), b = x(r.hi), ret = 100 * ((r.lo + r.hi) / 2 / now - 1);
-        const text = `${r.label} ${fmt(r.lo)}–${fmt(r.hi)}（${pct(ret, 0)}）`, tw = textW(text);
+        const text = `${r.label} ${fmt(r.lo)}–${fmt(r.hi)} (${pct(ret, 0)})`, tw = textW(text);
         s.append(svg('rect', { class: `band ${r.tone}`, x: a, y: y + 24, width: Math.max(3, b - a), height: 12, rx: 2 }));
         // Beside the band when it fits, otherwise on its own line above, kept inside the chart.
         const t = b + 8 + tw <= W - R ? { x: b + 8, y: y + 34, a: 'start' }
@@ -1106,9 +1116,9 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       const m = Math.max(3, ...rows.map(r => Math.abs(r.v))), c = labW + (W - labW) / 2, half = (W - labW) / 2 - 40;
       const x = n => c + half * n / m;
       const s = svg('svg', { class: 'players', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': rows.map(r => `${r.label} ${r.v > 0 ? '买盘' : r.v < 0 ? '卖压' : '中性'} ${trim(Math.abs(r.v))}`).join('；') });
-      s.append(svg('text', { class: 'side', x: c - 8, y: 14, 'text-anchor': 'end' }, '← 卖压'));
-      s.append(svg('text', { class: 'side', x: c + 8, y: 14 }, '买盘 →'));
+        'aria-label': rows.map(r => `${r.label} ${r.v > 0 ? 'buying' : r.v < 0 ? 'selling' : 'neutral'} ${trim(Math.abs(r.v))}`).join('; ') });
+      s.append(svg('text', { class: 'side', x: c - 8, y: 14, 'text-anchor': 'end' }, '← Selling'));
+      s.append(svg('text', { class: 'side', x: c + 8, y: 14 }, 'Buying →'));
       s.append(svg('line', { class: 'zero', x1: c, x2: c, y1: 20, y2: H }));
       rows.forEach((r, i) => {
         const y = top + i * rowH, a = x(Math.min(0, r.v)), b = x(Math.max(0, r.v));
@@ -1121,8 +1131,8 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
   }
 
   /* Tape: closing prices, turnover bars and the volume-weighted average price since a marked day.
-     Rows: tr[data-date][data-close][data-volume][data-amount] (volume 亿股, amount 亿元);
-     data-from on the first row of the range (whole table if absent); optional data-float (亿股) on the table. */
+     Rows: tr[data-date][data-close][data-volume][data-amount] (volume in 100 million shares, amount in RMB 100 million);
+     data-from on the first row of the range (whole table if absent); optional data-float (100 million shares) on the table. */
   function bindTape(root) {
     const host = root.querySelector('[data-chart="tape"]');
     const table = root.querySelector('table');
@@ -1138,7 +1148,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const turn = float > 0 && volSum > 0 ? 100 * volSum / float : NaN;
     const last = rows[rows.length - 1].c;
     const out = (k, t) => root.querySelectorAll(`[data-out="${k}"]`).forEach(el => { el.textContent = t; });
-    out('vwap', Number.isFinite(vwap) ? fmt(vwap) + ' 元' : '—');
+    out('vwap', Number.isFinite(vwap) ? 'RMB ' + fmt(vwap) : '—');
     out('vwap-gap', Number.isFinite(vwap) ? pct(100 * (last / vwap - 1)) : '—');
     out('turnover', Number.isFinite(turn) ? fmt(turn, 0) + '%' : '—');
     onResize(host, () => {
@@ -1149,7 +1159,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       const y = p => pTop + pH * (1 - (p - lo + pad) / (hi - lo + 2 * pad));
       const vm = Math.max(...rows.map(r => (r.amt > 0 ? r.amt : 0))) || 1;
       const s = svg('svg', { class: 'tape', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-        'aria-label': `收盘价从 ${fmt(rows[0].c)} 到 ${fmt(last)}` + (Number.isFinite(vwap) ? `；区间成交均价 ${fmt(vwap)}` : '') });
+        'aria-label': `Closing price from ${fmt(rows[0].c)} to ${fmt(last)}` + (Number.isFinite(vwap) ? `; period VWAP ${fmt(vwap)}` : '') });
       [lo, (lo + hi) / 2, hi].forEach(p => {
         s.append(svg('line', { class: 'grid', x1: L, x2: W - R, y1: y(p), y2: y(p) }));
         s.append(svg('text', { class: 'tick', x: L - 6, y: y(p) + 4, 'text-anchor': 'end' }, fmt(p)));
@@ -1163,7 +1173,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       s.append(svg('path', { class: 'px', d: rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)} ${y(r.c)}`).join(' ') }));
       if (Number.isFinite(vwap)) {
         s.append(svg('line', { class: 'vwap', x1: L + step * start, x2: W - R, y1: y(vwap), y2: y(vwap) }));
-        s.append(svg('text', { class: 'vwap-t', x: L + step * start + 6, y: y(vwap) + (y(vwap) > pTop + pH - 24 ? -6 : 16) }, `区间成交均价 ${fmt(vwap)}`));
+        s.append(svg('text', { class: 'vwap-t', x: L + step * start + 6, y: y(vwap) + (y(vwap) > pTop + pH - 24 ? -6 : 16) }, `Period VWAP ${fmt(vwap)}`));
       }
       s.append(svg('circle', { class: 'last', cx: x(rows.length - 1), cy: y(last), r: 3.5 }));
       const minGap = Math.ceil(56 / step); // keep date ticks from overlapping
@@ -1171,13 +1181,13 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       if (start - 0 >= minGap && rows.length - 1 - start >= minGap) ticks.splice(1, 0, start);
       ticks.forEach(i => s.append(svg('text', { class: 'tick', x: x(i), y: H - 4,
         'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle' }, rows[i].d)));
-      s.append(svg('text', { class: 'tick', x: L - 6, y: vTop + 10, 'text-anchor': 'end' }, '成交额'));
+      s.append(svg('text', { class: 'tick', x: L - 6, y: vTop + 10, 'text-anchor': 'end' }, 'Value'));
       host.append(s);
     });
   }
 
   /* Valuation check: normalized profit × target P/E, discounted back by years to realize.
-     Root carries data-price (元) and data-shares (亿股); sliders: profit (亿元), pe, years, rate (%). */
+     Root carries data-price (RMB) and data-shares (100 million shares); sliders: profit (RMB 100 million), pe, years, rate (%). */
   function bindValuation(root) {
     const form = root.querySelector('form');
     const price = num(root, 'price'), shares = num(root, 'shares');
@@ -1187,7 +1197,7 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
     const update = () => {
       root.querySelectorAll('output[data-show]').forEach(o => {
         const el = form.elements[o.dataset.show]; if (!el) return;
-        const t = fmt(el.valueAsNumber, decimals(el)) + (o.dataset.unit ? ' ' + o.dataset.unit : '');
+        const t = formatUnitValue(el.valueAsNumber, decimals(el), o.dataset.unit);
         o.textContent = t; el.setAttribute('aria-valuetext', t);
       });
       const g = k => form.elements[k]?.valueAsNumber;
@@ -1196,17 +1206,17 @@ footer p { margin: 0 0 var(--s2); max-width: 48em; }
       root.toggleAttribute('data-invalid', !ok);
       if (!ok) { // never leave numbers from a previous valid state on screen
         ['value', 'upside', 'need'].forEach(k => set(k, '—'));
-        set('verdict', price > 0 && shares > 0 ? '参数无效，请调整滑块。' : '模块缺少 data-price 或 data-shares，无法计算。');
+        set('verdict', price > 0 && shares > 0 ? 'Invalid parameters; adjust the sliders.' : 'Cannot calculate: module is missing data-price or data-shares.');
         return;
       }
       const disc = Math.pow(1 + rate, years);
       const value = profit * pe / shares / disc, gap = 100 * (value / price - 1);
       const need = price * shares * disc / pe; // profit the current price requires at this P/E
-      set('value', fmt(value) + ' 元'); set('upside', pct(gap)); set('need', fmt(need, 1) + ' 亿元');
+      set('value', 'RMB ' + fmt(value)); set('upside', pct(gap)); set('need', 'RMB ' + fmt(need * 100) + 'm');
       root.querySelectorAll('[data-out="upside"]').forEach(el => { el.className = gap >= 0 ? 'up' : 'down'; });
       set('verdict', gap >= 0
-        ? `按这些假设，每股值 ${fmt(value)} 元，比现价高 ${fmt(gap, 1)}%。`
-        : `按这些假设，每股只值 ${fmt(value)} 元，比现价低 ${fmt(-gap, 1)}%；现价要求 ${fmt(need, 1)} 亿元的正常化利润。`);
+        ? `Under these assumptions, each share is worth RMB ${fmt(value)}, ${fmt(gap, 1)}% above the current price.`
+        : `Under these assumptions, each share is worth only RMB ${fmt(value)}, ${fmt(-gap, 1)}% below the current price; the current price requires normalized profit of RMB ${fmt(need * 100)}m.`);
     };
     form.addEventListener('input', update);
     form.addEventListener('reset', () => setTimeout(update));

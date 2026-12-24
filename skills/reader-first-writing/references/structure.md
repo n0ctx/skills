@@ -22,11 +22,11 @@ The passenger needs the destination before the explanation; the lead needs the s
 
 ## When the sentences are clear but the argument isn't
 
-Source order: “试点后，平均等候时间从30分钟降至20分钟。周末客流占六成。周末等候时间仍为40分钟。统计只覆盖工作日。” The last sentence qualifies the first figure, not the weekend observation, according to the author's notes. The editor may reorder.
+Source order: “After the pilot, average wait time fell from 30 minutes to 20 minutes. Weekends account for 60% of visitor traffic. Weekend wait times are still 40 minutes. The statistics cover weekdays only.” The last sentence qualifies the first figure, not the weekend observation, according to the author's notes. The editor may reorder.
 
-> **试点后，工作日等候时间缩短，周末未变**
+> **Weekday wait times fell after the pilot; weekend waits did not**
 >
-> 工作日平均等候时间从30分钟降至20分钟。周末仍要等40分钟，而六成客流集中在周末。
+> Average weekday wait time fell from 30 minutes to 20 minutes. On weekends, visitors still wait 40 minutes, and 60% of visitor traffic comes on weekends.
 
 The headline carries the boundary of the result. Put the denominator beside the figure instead of asking readers to revise an earlier impression. The weekend share explains why the distinction matters. Don't claim the pilot caused the drop or compute a population average without compatible weights and measures.
 

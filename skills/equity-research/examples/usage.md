@@ -1,9 +1,9 @@
-# 使用示例
-- 我持有某股，成本 X，今天跌停了，明天怎么办？走持仓问诊：先找旧底稿；没有就按通用步骤窄做，判断这次事件是否改变利润桥或现价隐含的预期，在回复里一屏以内给出行动，附验收表，存一份底稿。
-- 某公司现在值不值得买？走公司研究：读完整年报和最近两期定期报告，做利润桥、反向估值、可比公司，交付 HTML 报告和底稿。
-- 研究某个产业链里最值得投资的环节和公司。走行业研究：画产业链和各环节利润池，找瓶颈，给出三到五家候选；要对其中一家做决定时，再单独走公司研究。
-- 某小盘股连续涨停但没有公告，背后是谁？走持仓问诊或公司研究，按 `shadow-flow.md` 排查资金结构；不猜具体身份，给出资金行为假设、两轴置信度，以及它对仓位和执行的影响。
-- 更新上次的研究，或者看看上次的判断对不对。走复查与复盘：`er.py new` 生成带入旧状态的草稿，先只看新事实独立判断，再对照旧论点给到期预测打分，写 `score`，用 `er.py save` 存新版本。
-- 最近有哪些研究该复查了？运行 `er.py due`，列出所有标的里已到期或即将到期的预测和证伪条件，逐个走复查。
+# Usage Examples
+- I hold a stock at cost X; it hit its daily lower price limit today. What should I do tomorrow? Use the holding check route: first find the old dossier; if none exists, use the general steps for a narrow investigation, decide whether the event changes the profit bridge or expectations implied by the current price, give an action within one screen in the reply, attach the acceptance table, and save a dossier.
+- Is a company worth buying now? Use company research: read the full annual report and the two most recent periodic reports, prepare a profit bridge, reverse valuation, and comparable-company analysis, and deliver an HTML report and dossier.
+- Research the most investable links and companies in an industry value chain. Use industry research: map the chain and each stage's profit pool, find bottlenecks, and present three to five candidates; when deciding on one company, conduct separate company research.
+- A small-cap stock has hit its daily upper price limit repeatedly without an announcement. Who is behind it? Use holding check or company research and investigate flow structure using `shadow-flow.md`; do not guess specific identities. Give capital behavior hypotheses, two-axis confidence, and their implications for position size and execution.
+- Update the last research, or check whether its judgment was right. Use review and post-mortem: `er.py new` creates a draft carrying forward the old state; first make an independent judgment using only new facts, then compare the old thesis and score due predictions, write `score`, and save the new version with `er.py save`.
+- Which studies are due for review? Run `er.py due`, list overdue or upcoming predictions and invalidation conditions across all subjects, and review each one.
 
-`worked-example.md` 示范持仓问诊的初稿怎样经过追问变成合格版本。`dossier.json` 是一份通过验收的虚构底稿。模板、范例和底稿样例都是虚构的，正式研究不得复用其中的数字。
+`worked-example.md` shows how follow-up questions turn an initial holding check into an acceptable version. `dossier.json` is a fictional dossier that passes acceptance. The template, examples, and sample dossier are fictional; do not reuse their figures in actual research.

@@ -11,9 +11,12 @@ from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "report-template.html"
 KINDS = {"fact", "infer", "judge", "assume"}
-SAMPLE_MARKERS = ["虚构示例", "示例精密", "000000.XX", 'class="sample"', "（虚构）", "竞争者 A", "示例公司"]
+SAMPLE_MARKERS = ["Fictional Example", "Example Precision", "000000.XX", 'class="sample"', "(Fictional)", "Competitor A", "Example Corp"]
 PLACEHOLDERS = re.compile(r"\{\{|\}\}|\bTODO\b|\bTBD\b|XXX|[Ll]orem ipsum")
-PROXY_FLOW = re.compile(r"大单|主力(资金)?净?流[入出]|主力资金")
+PROXY_FLOW = re.compile(
+    r"\b(?:large[- ]order|main[- ]capital|main[- ]force)\s+(?:net\s+)?(?:inflows?|outflows?|flows?)\b"
+    r"|\bmain[- ]capital\b"
+    r"|\u5927\u5355|\u4e3b\u529b(\u8d44\u91d1)?\u51c0?\u6d41[\u5165\u51fa]|\u4e3b\u529b\u8d44\u91d1", re.I)
 REMOTE = re.compile(r"(https?:)?//", re.I)
 REMOTE_URL = re.compile(r"url\(\s*['\"]?(https?:)?//", re.I)
 
@@ -83,41 +86,41 @@ def main(path):
     if TEMPLATE.exists():
         tpl = TEMPLATE.read_text(encoding="utf-8")
         if squash(block(tpl, "style")) not in squash(block(html, "style")):
-            errors.append("模板 <style> 未原样保留：复制模板整份文件，只在 <style> 末尾追加新规则，不改写或压缩已有规则。")
+            errors.append("The template <style> was not preserved verbatim: copy the entire template and only append new rules at the end of <style>; do not rewrite or minify existing rules.")
         if squash(block(tpl, "script")) not in squash(block(html, "script")):
-            errors.append("模板 <script> 未原样保留：请使用模板中的内联脚本，不要重写。")
+            errors.append("The template <script> was not preserved verbatim: use the inline script from the template without rewriting it.")
     else:
-        warnings.append(f"找不到模板 {TEMPLATE}，跳过样式与脚本核对。")
+        warnings.append(f"Template {TEMPLATE} not found; style and script checks skipped.")
 
     for marker in SAMPLE_MARKERS:
         if marker in html:
-            errors.append(f"残留模板示例内容：{marker}")
+            errors.append(f"Template example content remains: {marker}")
     body = (re.search(r"<body\b[^>]*>(.*)</body>", html, re.S | re.I) or [None, html])[1]
     for m in PLACEHOLDERS.finditer(re.sub(r"<script.*?</script>", "", body, flags=re.S)):
-        errors.append(f"疑似占位符：{m.group(0)}")
+        errors.append(f"Possible placeholder: {m.group(0)}")
     if re.search(r"@import", block(html, "style")) or REMOTE_URL.search(block(html, "style")):
-        errors.append("<style> 引用了远程资源（@import 或远程 url()）。")
+        errors.append("<style> references a remote resource (@import or remote url()).")
 
     scan = Scan()
     scan.feed(html)
-    errors += [f"外部资源依赖：{e}" for e in scan.external]
+    errors += [f"External resource dependency: {e}" for e in scan.external]
     for target in sorted(set(scan.hrefs) - scan.ids):
-        errors.append(f"页内链接 #{target} 没有对应 id。")
+        errors.append(f"In-page link #{target} has no matching id.")
     for rid, kind in scan.kinds:
         if kind not in KINDS:
-            errors.append(f"证据行 {rid} 的 data-kind={kind!r} 不在 {sorted(KINDS)} 中。")
+            errors.append(f"Evidence row {rid} has data-kind={kind!r}, which is not in {sorted(KINDS)}.")
     for dup in sorted(scan.dup_ids):
-        errors.append(f"id 重复：{dup}")
+        errors.append(f"Duplicate id: {dup}")
     for name in scan.bad_ranges:
-        errors.append(f"滑块 {name} 的 value 不在 min–max 范围内，或数值无效。")
+        errors.append(f"Slider {name} has an invalid value or one outside its min–max range.")
     plain = re.sub(r"\s+", "", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", body, flags=re.S))
     if len(plain) > 1500 and len(scan.visuals) < 3:
-        warnings.append(f"只有 {len(scan.visuals)} 种可视化（{', '.join(sorted(scan.visuals)) or '无'}）：实质性研究通常至少用三种，见 report-design.md 的组件表。")
+        warnings.append(f"Only {len(scan.visuals)} visualization types ({', '.join(sorted(scan.visuals)) or 'none'}): substantive research normally uses at least three; see the component table in report-design.md.")
     if scan.number_inputs:
-        warnings.append(f"有 {scan.number_inputs} 个数字输入框：交互参数应使用滑块 input type=\"range\"。")
+        warnings.append(f"There are {scan.number_inputs} number inputs: interactive parameters should use sliders with input type=\"range\".")
     text = re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", body, flags=re.S)
     if PROXY_FLOW.search(text):
-        warnings.append("报告出现“大单/主力资金流”：这类按单笔大小划分的数据不能作为任何参与者行为的证据，确认它没有被当作依据。")
+        warnings.append("The report mentions large-order or main-capital flows. Trade-size or 'main capital' flow labels are not evidence of participant behavior; confirm they are not used as such.")
 
     for e in errors:
         print(f"ERROR  {e}")

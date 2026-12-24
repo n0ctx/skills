@@ -3,39 +3,39 @@
   "route": "company",
   "as_of": "2026-01-15T07:00:00Z",
   "instrument": {
-    "name": "示例材料（虚构）",
+    "name": "Example Materials (Fictional)",
     "code": "000000",
     "market": "CN",
     "currency": "CNY"
   },
   "question": {
-    "literal": "示例材料三个月跌了 25%，现在能买吗？",
-    "real_decision": "现价 13 元是否低估了下季度合同调价后的利润，值得在参考组合中建多大仓位"
+    "literal": "Example Materials has fallen 25% in three months. Is it a buy now?",
+    "real_decision": "Does the current price of RMB 13 undervalue profit after next quarter’s contract price reset, and how large a position belongs in the reference portfolio?"
   },
   "user_context": {
     "position_pct": 0,
     "cost": null,
-    "horizon": "6–12 个月",
+    "horizon": "6–12 months",
     "constraints": [
-      "无杠杆"
+      "No leverage"
     ],
     "assumed": [
-      "分散组合，单一标的上限 10%"
+      "Diversified portfolio, with a 10% single-name limit"
     ]
   },
   "facts": {
-    "business": "单一主业：向下游客户供应加工材料，原料占成本约七成（S1 附注七）",
-    "pricing": "与客户的合同按季度滞后调价，原料涨价先压毛利、一个季度后传导（S2）",
-    "shares": "总股本 4 亿股（S3）",
+    "business": "Single core business: supplies processed materials to downstream customers; raw materials account for about 70% of costs (S1 note 7)",
+    "pricing": "Customer contracts reset prices with a one-quarter lag; raw material inflation initially compresses gross margin before being passed through a quarter later (S2)",
+    "shares": "400 million shares outstanding (S3)",
     "series": [
       {
-        "metric": "毛利率",
+        "metric": "Gross margin",
         "period": "2025Q2",
         "value": "30%",
         "source": "S1"
       },
       {
-        "metric": "毛利率",
+        "metric": "Gross margin",
         "period": "2025Q3",
         "value": "18%",
         "source": "S1"
@@ -50,56 +50,56 @@
   "sources": [
     {
       "id": "S1",
-      "title": "示例材料 2025 年三季度报告",
+      "title": "Example Materials Q3 2025 report",
       "kind": "primary",
       "date": "2025-10-28",
-      "locator": "利润表；附注七·营业成本构成"
+      "locator": "Income statement; note 7, composition of cost of sales"
     },
     {
       "id": "S2",
-      "title": "示例材料 2024 年年度报告",
+      "title": "Example Materials 2024 annual report",
       "kind": "primary",
       "date": "2025-04-20",
-      "locator": "经营情况讨论·销售模式：合同按季度滞后调价"
+      "locator": "Operating review, sales model: contract prices reset with a one-quarter lag"
     },
     {
       "id": "S3",
-      "title": "交易所行情",
+      "title": "Exchange market data",
       "kind": "data_vendor",
       "date": "2026-01-15",
-      "locator": "收盘价、总股本 4 亿股"
+      "locator": "Closing price, 400 million shares outstanding"
     },
     {
       "id": "S4",
-      "title": "行业协会原料月度价格",
+      "title": "Industry association monthly raw material prices",
       "kind": "secondary",
       "date": "2026-01-10",
-      "locator": "2025 年 7–12 月均价表"
+      "locator": "July–December 2025 monthly average price table"
     }
   ],
   "profit_bridge": {
-    "period": "2025 年前三季度 vs 2024 年前三季度",
-    "metric": "扣非归母净利润（亿元）",
+    "period": "First three quarters of 2025 vs first three quarters of 2024",
+    "metric": "Net profit attributable to shareholders excluding nonrecurring items (RMB 100m)",
     "from": 8.0,
     "to": 4.0,
     "items": [
       {
-        "driver": "原料涨价 40%、售价尚未调整",
+        "driver": "Raw materials rose 40%; selling prices had not yet been adjusted",
         "amount": -4.4,
         "source": "S1"
       },
       {
-        "driver": "销量下降 5%",
+        "driver": "Sales volume fell 5%",
         "amount": -0.6,
         "source": "S1"
       },
       {
-        "driver": "费用率下降",
+        "driver": "Lower expense ratio",
         "amount": 0.5,
         "source": "S1"
       },
       {
-        "driver": "新并表子公司",
+        "driver": "Newly consolidated subsidiary",
         "amount": 0.4,
         "source": "S1"
       }
@@ -108,107 +108,107 @@
   },
   "anomalies": [
     {
-      "fact": "收入只降 5%，扣非利润却降 50%",
+      "fact": "Revenue fell only 5%, while profit excluding nonrecurring items fell 50%",
       "source": "S1",
-      "explanation": "合同按季度滞后调价，原料涨价先压缩毛利，售价下季度才跟上",
+      "explanation": "Contracts reset prices with a one-quarter lag: raw material inflation first compresses gross margin, and selling prices catch up the following quarter",
       "resolved": true
     }
   ],
   "hypotheses": [
     {
       "id": "H1",
-      "claim": "毛利下滑是调价时滞，下季度机械性修复",
-      "predicts": "四季度合同价公告上调约 10%，毛利率回到 25% 以上",
+      "claim": "The gross margin decline reflects the pricing lag and will mechanically reverse next quarter",
+      "predicts": "Q4 contract price announcement shows an increase of about 10%, and gross margin recovers above 25%",
       "evidence_for": [
-        "S2 合同条款",
-        "S4 原料价格已企稳"
+        "S2 contract terms",
+        "S4 raw material prices have stabilized"
       ],
       "evidence_against": [],
       "status": "supported"
     },
     {
       "id": "H2",
-      "claim": "行业产能过剩，公司失去议价权",
-      "predicts": "同行同期也无法提价，库存上升",
+      "claim": "Industry overcapacity has eroded the company’s bargaining power",
+      "predicts": "Peers also cannot raise prices in the same period, and inventory rises",
       "evidence_for": [],
       "evidence_against": [
-        "两家可比公司已公告提价"
+        "Two comparable companies have announced price increases"
       ],
       "status": "refuted"
     }
   ],
   "event_driven": false,
   "implied_expectations": {
-    "method": "市值 52 亿元 ÷ 同业 12 倍市盈率",
+    "method": "RMB 5.2 billion market capitalization ÷ peer P/E of 12",
     "market_cap": 52.0,
     "required": 4.33,
     "normalized_estimate": 6.0,
-    "gap": "正常化利润比现价要求高约 1.7 亿元"
+    "gap": "Normalized profit exceeds the level implied by the current price by about RMB 170 million"
   },
   "narrative_check": null,
-  "thesis": "市场把调价时滞造成的单季利润下滑当成周期见顶，调价落地后正常化利润约 6 亿元，对应 18 元。",
+  "thesis": "Market mistakes a one-quarter price-reset lag for a cyclical peak; normalized profit is ~RMB 600m, implying RMB 18.",
   "mispricing": {
     "exists": true,
-    "why_exists": "季报读者按单季利润外推，合同调价机制只写在年报经营讨论里",
-    "how_it_closes": "四季度合同价公告与一季报毛利率回升",
+    "why_exists": "Quarterly report readers extrapolate one quarter’s profit; the contract price-reset mechanism appears only in the annual report operating review",
+    "how_it_closes": "Q4 contract price announcement and a gross margin recovery in the first-quarter report",
     "why_market_right": null
   },
   "scenarios": {
     "up": {
       "price": 18.0,
-      "mechanism": "正常化利润 6 亿元 × 12 倍 ÷ 4 亿股",
-      "condition": "四季度调价落地，毛利率回到 25% 以上"
+      "mechanism": "RMB 600 million normalized profit × 12 ÷ 400 million shares",
+      "condition": "Q4 price reset takes effect and gross margin recovers above 25%"
     },
     "down": {
       "price": 10.0,
-      "mechanism": "每股净资产 10 元，资产以存货和设备为主，可变现",
-      "condition": "调价失败且原料继续上涨"
+      "mechanism": "Book value per share is RMB 10; assets consist mainly of inventory and equipment and can be liquidated",
+      "condition": "Price reset fails and raw materials continue to rise"
     }
   },
   "decision": {
     "action": "buy",
-    "sizing": "参考组合 5%，分两笔",
-    "execution": "现价买入 2.5%；合同价公告确认后再买 2.5%",
-    "horizon": "6–12 个月",
+    "sizing": "5% of the reference portfolio, in two tranches",
+    "execution": "Buy 2.5% at the current price; buy another 2.5% after confirmation in the contract price announcement",
+    "horizon": "6–12 months",
     "price_conditions": [
       {
         "price": 14.5,
         "anchor_type": "valuation",
-        "basis": "按调价落地前的 5 亿元利润 × 12 倍得出的公允价，高于此价不追加第一笔"
+        "basis": "Fair value based on RMB 500 million profit before the price reset × 12; do not add to the first tranche above this price"
       },
       {
         "price": 10.0,
         "anchor_type": "book_value",
-        "basis": "每股净资产，下行锚"
+        "basis": "Book value per share, the downside anchor"
       }
     ],
     "branches": [
       {
-        "trigger": "四季度合同价公告上调幅度低于 5%",
-        "action": "不买第二笔，重新做利润桥"
+        "trigger": "Q4 contract price announcement shows an increase below 5%",
+        "action": "Do not buy the second tranche; rebuild the profit bridge"
       },
       {
-        "trigger": "原料价格单月再涨 15% 以上",
-        "action": "暂停建仓，等下一次调价窗口"
+        "trigger": "Raw material prices rise another 15% or more in a single month",
+        "action": "Pause position building and wait for the next price-reset window"
       }
     ],
     "alternatives": [
-      "现金：等待公告再买，代价是公告后价格可能已修复一半",
-      "同业 B：已提价完成，估值 15 倍，剩余空间更小"
+      "Cash: wait for the announcement before buying, at the cost that the price may already have recovered half the gap",
+      "Peer B: price increases are already complete and its 15× valuation leaves less upside"
     ]
   },
   "invalidation": [
     {
       "id": "X1",
-      "metric": "四季度合同售价调整幅度",
-      "threshold": "低于 5%",
+      "metric": "Q4 contract selling price adjustment",
+      "threshold": "below 5%",
       "deadline": "2026-03-31",
       "status": "pending"
     },
     {
       "id": "X2",
-      "metric": "2026 年一季度毛利率",
-      "threshold": "低于 22%",
+      "metric": "Q1 2026 gross margin",
+      "threshold": "below 22%",
       "deadline": "2026-04-30",
       "status": "pending"
     }
@@ -217,8 +217,8 @@
     {
       "id": "P1",
       "kind": "event",
-      "metric": "四季度合同售价调整",
-      "expected": "上调 8%–12%",
+      "metric": "Q4 contract selling price adjustment",
+      "expected": "up 8%–12%",
       "deadline": "2026-03-31",
       "result": null,
       "note": null
@@ -226,8 +226,8 @@
     {
       "id": "P2",
       "kind": "operating",
-      "metric": "2026 年一季度毛利率",
-      "expected": "不低于 25%",
+      "metric": "Q1 2026 gross margin",
+      "expected": "at least 25%",
       "deadline": "2026-04-30",
       "result": null,
       "note": null
@@ -235,17 +235,17 @@
   ],
   "gaps": [
     {
-      "item": "大客户合同的具体调价公式",
+      "item": "Specific price-reset formula in major customer contracts",
       "sources_tried": [
-        "年报",
-        "投资者关系活动记录",
-        "交易所问询回复"
+        "Annual report",
+        "Investor relations event records",
+        "Response to exchange inquiry"
       ],
-      "effect": "调价幅度用行业惯例估算，第一笔仓位只建一半",
+      "effect": "Estimate the price adjustment using industry practice; build only half the position in the first tranche",
       "waives": []
     }
   ],
-  "confidence": "中：调价机制有年报原文支持，调价幅度为估算",
+  "confidence": "Medium: the annual report supports the price-reset mechanism, but the size of the adjustment is estimated",
   "acceptance": {
     "checker_run": true,
     "reviewer": "subagent",
@@ -253,37 +253,37 @@
       {
         "id": "M1",
         "status": "pass",
-        "note": "复核利润桥四项、股本、净资产、原料涨幅"
+        "note": "Rechecked the four profit bridge items, share count, book value, and raw material price increase"
       },
       {
         "id": "M2",
         "status": "pass",
-        "note": "论点解释了唯一的反常事实"
+        "note": "The thesis explains the sole anomalous fact"
       },
       {
         "id": "M3",
         "status": "pass",
-        "note": "落到合同按季度滞后调价这一付款条款"
+        "note": "Traced to the contract payment term providing for a one-quarter price-reset lag"
       },
       {
         "id": "M4",
         "status": "pass",
-        "note": "报告数字与底稿一致"
+        "note": "Report figures agree with the dossier"
       },
       {
         "id": "M5",
         "status": "pass",
-        "note": "七个问题均在首屏和正文中回答"
+        "note": "All seven questions are answered on the opening screen and in the body"
       },
       {
         "id": "M6",
         "status": "pass",
-        "note": "新建仓位，反事实测试即买入测试本身"
+        "note": "This is a new position, so the counterfactual test is the buy test itself"
       },
       {
         "id": "M7",
         "status": "pass",
-        "note": "子代理认为调价可能延后一季度，已把 P2 截止日放在一季报"
+        "note": "The subagent noted that the price reset could be delayed by one quarter; P2’s deadline was set at the first-quarter report"
       }
     ]
   },

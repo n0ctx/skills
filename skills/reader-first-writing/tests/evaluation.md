@@ -31,6 +31,8 @@ Read the outputs yourself as well: every hard failure in every condition, and ev
 
 ## Results for 2.0.0
 
+Historical note: these 2.0.0 numbers were measured on the original mixed Chinese-and-English suite. The current `tests/` suite converts those cases into all-English equivalents with the same case IDs and count (33 regression cases, 10 held out), so re-running today measures the English suite rather than reproducing this exact table.
+
 Writer and judge: Claude Haiku 5.5 at low effort, run through `claude -p` with user settings and installed skills disabled. One sample per case and condition; each case judged twice with different shuffles, so each condition received 66 judgments over 33 cases. Ten cases (H1–H10) were written after tuning ended and are reported separately. The other 23 cases were used while tuning, and some of 2.0.0's wording was changed in response to them.
 
 | Condition | Avg. rank (1–4) | Ranked first (of 66) | Hard failures flagged | Fidelity | Voice | Held-out avg. rank | Held-out hard failures |
@@ -48,11 +50,11 @@ Failures in the initial draft that shaped 2.0.0:
 |---|---|
 | Replaced a named CTO's quotation with a paraphrase | Quotations stay verbatim; a named source is not vague authority |
 | Kept "Quiet Revolution" and adverb strings in a release note in the name of voice | Restraint protects the author's voice, not generic staging |
-| Kept 沉淀 and 闭环 as "industry terms" | A term must name one specific thing; common buzzwords are listed |
+| Kept buzzwords meaning "knowledge accumulation" and "closed loop" as "industry terms" | A term must name one specific thing; common buzzwords are listed |
 | Questioned an author's own explanation of their cash flow | Do not ask for proof of facts the author states from their own knowledge |
 | Gave first-time users the history of a removed feature, or dropped a current instruction along with the history | Current-state rule, plus keeping instructions the history carried |
 | Added follow-up offers and firmer verdicts when drafting replies | Drafting adds no fact, offer, or commitment that was not given |
 | Silently deleted an author's overclaim from a postmortem | Keep the claim, fix its wording, and flag it |
-| Widened scope when splitting a Chinese modifier chain | Keep every restriction on the noun it limits; the example introduces the set with "有一批" |
+| Widened scope when splitting a long modifier chain (originally a Chinese example) | Keep every restriction on the noun it limits; the example introduces the set first ("there is a batch of...") before restricting it |
 
 Still seen with 2.0.0 at low effort: small optional edits to text that was already fine, a short process note after the text, and illustrative templates that contain placeholder details.

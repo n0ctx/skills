@@ -1,27 +1,27 @@
-# 推理模型库
-按问题选择模型；每个模型都应产生可检验的解释或改变决策的变量，而不是一个章节标题。
+# Reasoning Model Library
+Select models for the question; each must produce a testable explanation or a variable that changes the decision, not just a section heading.
 
-## 1 数据生成机制
-追问谁生成数据、为何生成、统计对象和遗漏是什么、能否被策略性操纵。成交每笔都有买卖双方；按订单大小或主动方向分类不能识别最终受益人。机构拆单、被动交易、对冲都会污染资金流代理。股价异动先验证事件、板块、流动性和可观测供需，再区分解释与猜测。
-## 2 产业价值分配
-画出客户付款到各环节利润和现金的路径。识别稀缺资源、替代成本、议价权、资本强度、进入壁垒及利润池迁移。行业增长不等于每个环节赚钱；收入份额不等于利润份额。
-## 3 企业经营机器
-从客户为何付钱出发，拆解客户数、使用量、价格、获客、交付、成本、资本开支、营运资本、税费和股东可分配现金。区分一次性利润与可重复现金流。财报用来检验经营模型，不替代模型。
-## 4 反向估值
-从现价、市值、净债务、稀释和资本成本反推市场需要的增长、利润率、持续期或退出估值。检验这些要求是否符合产能、市场容量、竞争和融资约束。不同假设可能解释同一价格，不把反推当成唯一真实共识。常用形式是一张表：市值 ÷ 一组市盈率 = 现价需要的正常化利润，再逐个业务检验能否做到。报表利润被公允价值变动、减值、汇兑等扭曲时，先用扣非利润和经营现金流还原正常化利润，不用失真的 TTM 市盈率下结论。
-## 5 异质市场参与者
-识别主动投资者、指数资金、套利、做市、杠杆资金、内部人等不同约束、周期与交易动机。只在证据支持时归因；不假设统一的“主力”或意图。持仓披露有滞后，交易动机常不可观察。A 股资金博弈的参与者地图、数据等级和两轴置信度见 `shadow-flow.md`。
-## 6 边际定价
-价格由边际可成交供需决定，不由全体持有人平均观点决定。考察流通盘、深度、被迫卖出、增量买家、解禁及流动性。成交量本身没有方向；每笔卖出都有对应买入，要判断的是卖方的出售意愿、买方的承接意愿和双方接受的价格。区分价格变化与基本面变化。A 股可用日频数据观察真实成交，方法见 `shadow-flow.md`“真实成交结构”。
-## 7 反身性
-画出价格、融资能力、客户信任、人才、经营结果与价格之间的反馈环。识别正负反馈、时滞、融资阈值和断点。区分自我强化的暂时趋势与可持续价值。
-## 8 二阶推理
-区分事实、市场预期、自己的预期和未来预期修正。好公司未必是好交易；坏消息可能已定价。识别共识形成机制、催化剂、兑现路径、拥挤及反向风险。非共识本身没有价值。
-## 9 竞争性假设
-构建最强替代解释，列出各自预测的可观察现象、区分性证据和证伪条件。优先寻找能区分假设的证据而非堆积支持材料。区分缺失证据与反证；说明剩余不确定性如何影响行动。
+## 1 Data-Generating Mechanism
+Ask who generates the data, why, what is measured or omitted, and whether it can be manipulated strategically. Every trade has a buyer and seller; classification by order size or aggressor side cannot identify the ultimate beneficiary. Institutional order splitting, passive trading, and hedging contaminate flow proxies. For unusual price moves, first verify events, sector conditions, liquidity, and observable supply and demand, then distinguish explanation from speculation.
+## 2 Industry Value Distribution
+Map the path from customer payments to profit and cash at each stage. Identify scarce resources, substitution costs, bargaining power, capital intensity, entry barriers, and profit-pool migration. Industry growth does not mean every stage makes money; revenue share is not profit share.
+## 3 Business Operating Machine
+Start with why customers pay; break down customer count, usage, price, acquisition, delivery, costs, capital expenditure, working capital, taxes and fees, and cash distributable to shareholders. Separate one-off profit from repeatable cash flow. Financial statements test the operating model; they do not replace it.
+## 4 Reverse Valuation
+Use the current price, market capitalization, net debt, dilution, and cost of capital to infer the growth, margins, duration, or exit valuation the market requires. Test those requirements against capacity, market size, competition, and financing constraints. Different assumptions can explain the same price; do not treat a reverse calculation as the sole true consensus. A common format is a table: market capitalization ÷ a range of P/E ratios = normalized earnings required by the current price, followed by a business-by-business feasibility test. When reported earnings are distorted by fair-value changes, impairments, foreign exchange, or similar items, first reconstruct normalized earnings using earnings excluding nonrecurring items and operating cash flow; do not draw conclusions from a distorted TTM P/E.
+## 5 Heterogeneous Market Participants
+Identify the different constraints, horizons, and trading motives of active investors, index funds, arbitrageurs, market makers, leveraged investors, insiders, and others. Attribute behavior only when supported by evidence; do not assume a unified "main force", a market label for dominant capital, or a shared intent. Holdings disclosures lag, and trading motives are often unobservable. See `shadow-flow.md` for the participant map, data tiers, and two-axis confidence for A-share capital flows.
+## 6 Marginal Pricing
+Prices are determined by marginal executable supply and demand, not the average view of all holders. Examine free float, depth, forced selling, incremental buyers, lock-up expiry, and liquidity. Volume itself has no direction; every sale has a corresponding purchase. Assess sellers' willingness to sell, buyers' willingness to absorb supply, and the prices both accept. Distinguish price changes from fundamental changes. Daily A-share data can reveal actual trades; see "Actual Trading Structure" in `shadow-flow.md`.
+## 7 Reflexivity
+Map feedback loops among price, financing capacity, customer trust, talent, operating results, and price. Identify positive and negative feedback, lags, financing thresholds, and breaking points. Distinguish self-reinforcing temporary trends from sustainable value.
+## 8 Second-Order Reasoning
+Distinguish facts, market expectations, your expectations, and future revisions to expectations. A good company is not necessarily a good trade; bad news may already be priced in. Identify how consensus forms, catalysts, the path to realization, crowding, and reversal risk. Being non-consensus has no value by itself.
+## 9 Competing Hypotheses
+Construct the strongest alternative explanations and list each one's observable predictions, distinguishing evidence, and invalidation conditions. Prioritize evidence that discriminates between hypotheses over accumulating supporting material. Distinguish missing evidence from counterevidence; explain how remaining uncertainty affects action.
 
-## 10 叙事对账
-股价因题材或事件大幅变动时，把叙事换算成钱：这项业务或股权最多能给上市公司股东带来多少价值（参股比例 × 标的估值 × 实际享有的经济权益，或收入 × 利润率 × 合理倍数），再和本轮上涨增加的市值对账。差额就是市场在为期权价值、协同想象或纯粹人气付的钱。例如参股标的即使按乐观估值算只值 8 亿元，而市值涨了 200 亿元，就说明股权本身解释不了上涨，结论和风险都要围绕剩下的 192 亿元展开。按乐观假设都对不上账的叙事，是最有力的证伪。
+## 10 Reconciling the Narrative
+When a theme or event drives a large price move, translate the narrative into money: estimate the maximum value the business or stake can bring listed-company shareholders (ownership percentage × investee valuation × economic interest actually attributable, or revenue × margin × reasonable multiple), then reconcile it against the market capitalization added during the rally. The difference is what the market is paying for option value, imagined synergies, or sheer popularity. For example, if a stake is worth only RMB 800 million even at an optimistic valuation while market capitalization rises RMB 20 billion, the stake itself cannot explain the rally; the conclusion and risks must address the remaining RMB 19.2 billion. A narrative that fails to reconcile even under optimistic assumptions is the strongest invalidation.
 
-## 组合示例
-股价异动：数据机制→叙事对账→参与者与边际定价→竞争性解释→事件是否改变价值→行动。成长股：价值分配→经营机器→反向估值→二阶推理→证伪。困境反转：经营现金→融资约束→反身性→情景与生存边界。持仓者问短线去留：最反常的事实→经营机器拆解利润变化→反向估值得出下行锚→资金结构判断这次涨跌的性质→行动与执行。不是强制顺序。
+## Combination Examples
+Price move: data mechanism → narrative reconciliation → participants and marginal pricing → competing explanations → whether the event changes value → action. Growth stock: value distribution → operating machine → reverse valuation → second-order reasoning → invalidation. Turnaround: operating cash → financing constraints → reflexivity → scenarios and survival boundary. A holder asking whether to stay or exit short term: most anomalous fact → operating-machine breakdown of profit changes → reverse valuation for a downside anchor → flow structure to assess the nature of the move → action and execution. This is not a mandatory sequence.

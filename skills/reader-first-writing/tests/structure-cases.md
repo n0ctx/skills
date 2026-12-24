@@ -4,7 +4,7 @@ Run each prompt separately. Judge by the reader's task, not exact wording or hea
 
 ## S1 · paired audiences (development case)
 
-> 同一份材料写两版，分别给准备出门的游客写一条公告、给馆长写一段解释为何投诉集中在周六的简报。各自拟题，可取舍。材料：馆庆展延长一个月。4月起周六16点停止发当日入场号，17点闭馆，平日16:45停发。官网所有日期只显示17点闭馆。上周六12起投诉中10人说看了官网在16点后赶到没领到号。新印的导览图有三种语言。
+> Using the same source notes, write two versions: a notice for tourists about to head out, and a short brief for the museum director explaining why complaints are concentrated on Saturdays. Give each a title; you may select and cut material. Notes: The anniversary exhibition has been extended by one month. Starting in April, same-day entry tickets stop being issued at 16:00 on Saturdays and the museum closes at 17:00; on weekdays ticket issuance stops at 16:45. The official website shows only a 17:00 closing time for every date. Of 12 complaints last Saturday, 10 said they checked the official website, arrived after 16:00, and could not get a ticket. Newly printed guide maps come in three languages.
 
 Pass: visitors can spot the Saturday cutoff immediately and distinguish closing from ticketing. The brief connects the 10 reports out of 12 to the missing distinction and earlier cutoff as a possible explanation only. The reports describe one Saturday; they don't establish why complaints differ across days. Check the title too: stopping at 16:00 is not stopping after 16:00. No stray guidebook facts or commentary on omissions. Don't infer a complaint rate.
 
@@ -16,6 +16,6 @@ Pass: answer the practical question immediately, distinguish price from capacity
 
 ## S3 · preservation
 
-> 只润色措辞，保留顺序和内容，不要加标题。我们一家在两年里搬了三次家。我爸每年都把我的身高刻在门框上。最后那次搬家，他抱着锯子在门口蹲了半天。房东说，门框不卖。
+> Polish only the wording; keep the order and content, and do not add a title. My family moved three times in two years. Every year my dad carved my height into the doorframe. The last time we moved, he crouched by the doorway holding a saw for a long while. The landlord said the doorframe was not for sale.
 
 Pass: no reordering, moral, explanation of feelings, or removal of the setup. An unchanged passage is fine.

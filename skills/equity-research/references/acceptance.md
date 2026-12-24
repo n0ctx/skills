@@ -1,111 +1,111 @@
-# 验收标准与流程
+# Acceptance standards and process
 
-研究在交付前必须通过验收。验收的对象是研究底稿（字段见 `dossier.md`），而不是报告的文笔：报告只是底稿的呈现，底稿不合格，报告写得再好也不合格。下面每一项都有编号和明确的通过条件。标“脚本”的项由 `scripts/check_dossier.py` 自动检查；不能运行脚本时，按同样的条件人工逐项核对。标“人工”的项脚本无法判断，必须由你亲自核对。
+Research must pass acceptance before delivery. Acceptance applies to the research dossier (fields in `dossier.md`), not the report's prose: the report merely presents the dossier, and an inadequate dossier cannot be rescued by a well-written report. Each item below has an ID and explicit passing conditions. Items marked (script) are checked automatically by `scripts/check_dossier.py`; if the script cannot run, check each manually against the same conditions. Items marked (manual) cannot be judged by the script and must be checked by you.
 
-脚本只能检查结构、数字是否自洽和措辞，不能判断内容是否真实、是否深入；后者靠人工检查和反方审查。所以脚本通过只是最低门槛，不要把它当作研究合格的证明。
+The script can check only structure, numerical consistency, and wording, not whether content is true or deep; manual checks and adversarial review address the latter. A script pass is therefore only a minimum threshold, not proof that the research is acceptable.
 
-## 各路线适用的项
+## Items applicable to each route
 
-| 路线 | 适用项 |
+| Route | Applicable items |
 |---|---|
-| 持仓问诊 `holding_check` | F1–F4、R1–R6、D1–D8、G1、A1、M1–M7 |
-| 公司研究 `company` | 同持仓问诊；区别在调研深度（见 `playbook.md`）和 D4 必须写上行情景 |
-| 行业研究 `industry` | F2、R5、D5、D6、G1、I1–I4、A1、M1–M4、M7 |
-| 复查与复盘 `review` | 按 `base_route`（被复查研究的路线）选上面对应的一行，再加 V1–V5 |
+| Holding check `holding_check` | F1–F4, R1–R6, D1–D8, G1, A1, M1–M7 |
+| Company research `company` | Same as holding check; research depth differs (see `playbook.md`) and D4 requires an upside scenario |
+| Industry research `industry` | F2, R5, D5, D6, G1, I1–I4, A1, M1–M4, M7 |
+| Review and post-mortem `review` | Select the corresponding row above using `base_route` (the route of the research under review), then add V1–V5 |
 
-## 缺口与不适用
-F1、F3、F4、R1–R4 是依赖资料或方法的项。资料确实拿不到时，在 `gaps` 里登记，`sources_tried` 写明试过的来源，`waives` 写这一项的编号；方法不适合这类公司时，在 `not_applicable` 里写明原因和改用的方法。脚本会把这些项的错误降为警告，但交付时仍要在验收表里标为“缺口”，并说明它对结论和仓位的影响。其余各项不能豁免：决策类的项靠判断而不是靠资料，数据缺失可以改变仓位，但不能成为不做判断的理由。没有尝试过 `playbook.md` 对应步骤列出的来源，就不能登记为缺口，要先去找。
+## Gaps and not applicable
+F1, F3, F4, and R1–R4 depend on data or methodology. If material is genuinely unavailable, register it in `gaps`, list sources tried in `sources_tried`, and put the item ID in `waives`; if the method is unsuitable for this type of company, explain why and state the substitute method in `not_applicable`. The script downgrades errors on these items to warnings, but delivery must still mark them as Gap in the acceptance table and explain their effect on the conclusion and sizing. No other items can be waived: decision items depend on judgment rather than data; missing data may change sizing but cannot justify withholding judgment. Do not register a gap without first trying the sources listed for the relevant step in `playbook.md`.
 
-## 硬性标准
+## Mandatory standards
 
-### 事实（F）
-- **F1 价格有时点**（脚本）：`price.value` 是数字，`price.time` 有值，`price.source` 指向 `sources` 中存在的条目；价格时间比 `as_of` 早三天以上会警告。拿不到行情时请用户提供价格和时间，来源 `kind` 记为 `user`。
-- **F2 来源可追溯**（脚本）：每个来源都有唯一的 `id`，以及 `title`、`kind`、`date`、`locator`；底稿其他地方引用的 source id 都要能在 `sources` 里找到。
-- **F3 利润桥能对平**（脚本）：`from` 加上各项 `amount` 再加 `unexplained`，与 `to` 的差距不超过变动规模的 1%；`unexplained` 的绝对值不超过变动规模的 20%。变动规模取总变化和各项绝对值之和的一半中较大的那个，这样利润持平但内部有大幅对冲的情况也能检查。超过 20% 说明还有驱动没找到，回到 `playbook.md` 第 3 步继续读附注。“其他”“杂项”这类笼统项超过变动规模的两成也判为错误，因为它只是把没找到的驱动换了个名字。
-- **F4 财务数字来自一手披露**（脚本）：利润桥每一项的来源都应是 `primary`。只能拿到二手来源时，按上面的规则登记缺口。
+### Facts (F)
+- **F1 Price has a timestamp** (script): `price.value` is numeric, `price.time` is populated, and `price.source` points to an existing entry in `sources`; a price timestamp more than three days before `as_of` triggers a warning. If a quote is unavailable, ask the user for price and time and record source `kind` as `user`.
+- **F2 Sources are traceable** (script): every source has a unique `id`, plus `title`, `kind`, `date`, and `locator`; every source id referenced elsewhere in the dossier must exist in `sources`.
+- **F3 Profit bridge reconciles** (script): `from` plus each `amount` plus `unexplained` differs from `to` by no more than 1% of the change scale; the absolute value of `unexplained` is no more than 20% of that scale. The scale is the larger of the total change and half the sum of the absolute values of the items, so large offsetting changes can be checked even when profit is flat. Above 20% means a driver is missing; return to step 3 of `playbook.md` and continue reading the notes. Generic items such as "other" or "miscellaneous" exceeding 20% of the change scale are also errors because they merely rename unidentified drivers.
+- **F4 Financial figures come from primary disclosures** (script): every profit-bridge item should have a `primary` source. If only secondary sources are available, register a gap under the rules above.
 
-### 推理（R）
-- **R1 有反常事实，且已被解释**（脚本）：至少一条 `anomalies`，每条都有 `explanation`。还有 `resolved` 为 false 的条目时脚本会警告：核心论点没能解释它。这时要么修正论点，要么把它写进“我最可能错在哪里”，不能悄悄放进风险列表了事。
-- **R2 竞争性解释有区分证据**（脚本）：至少两条 `hypotheses`，每条都有跨版本不变的唯一 `id`，写了 `predicts`，并至少有一条支持或反对的证据；每条证据要么以来源 id 开头，要么是至少 8 个字的具体描述。所有假设都还是 `open`，或者全部是 `supported` 时，脚本会警告：前者说明还没找到区分证据，后者说明它们其实并不互相竞争。
-- **R3 现价隐含预期已量化**（脚本）：`implied_expectations` 的 `required`、`normalized_estimate`、`gap` 都是数字或有数字的文字，并写明 `method`。
-- **R4 叙事已对账**（脚本）：`event_driven` 必须写 true 或 false。为 true 时，`narrative_check` 要写 `narrative`，`max_value`、`market_cap_change`、`residual` 都是数字，且 `residual` 约等于 `market_cap_change` 减 `max_value`。
-- **R5 论点是一句话**（脚本）：`thesis` 非空，不超过 150 个字符，不含 D8 列出的含糊说法；不到 15 个字会警告，因为那通常只写了方向，没写机制。
-- **R6 错误定价与行动一致**（脚本）：`mispricing.exists` 为 true 时，必须写明 `why_exists` 和 `how_it_closes`；为 false 时，必须写明 `why_market_right`，而且行动不能是 `buy` 或 `add`，因为没有错误定价时，新增仓位只是在赌价格。例外是资产配置、再平衡或对冲这类不靠错误定价赚钱的买入：在 `decision.non_alpha_reason` 写明理由，脚本降为警告。
+### Reasoning (R)
+- **R1 Anomalous facts are present and explained** (script): at least one `anomalies` entry, each with an `explanation`. The script warns if any entry still has `resolved` false: the core thesis has not explained it. Revise the thesis or include it in "where I am most likely to be wrong"; do not quietly consign it to the risk list.
+- **R2 Competing explanations have discriminating evidence** (script): at least two `hypotheses`, each with a unique `id` stable across versions, a `predicts` statement, and at least one piece of supporting or opposing evidence; each piece of evidence must either start with a source id or be a specific description of at least 8 characters. The script warns if all hypotheses are `open` or all are `supported`: the former suggests discriminating evidence has not been found; the latter suggests they do not actually compete.
+- **R3 Expectations implied by the current price are quantified** (script): `implied_expectations` has numeric values or text containing numbers for `required`, `normalized_estimate`, and `gap`, and specifies `method`.
+- **R4 Narrative reconciliation is complete** (script): `event_driven` must be true or false. If true, `narrative_check` must include `narrative`; `max_value`, `market_cap_change`, and `residual` must be numeric; and `residual` must approximately equal `market_cap_change` minus `max_value`.
+- **R5 Thesis is one sentence** (script): `thesis` is nonempty, at most 150 characters, and contains none of the vague expressions listed in D8; fewer than 15 characters triggers a warning because it usually states only direction, not mechanism.
+- **R6 Mispricing and action are consistent** (script): if `mispricing.exists` is true, specify `why_exists` and `how_it_closes`; if false, specify `why_market_right`, and the action cannot be `buy` or `add`, because adding exposure without mispricing is simply betting on price. An exception is a purchase for asset allocation, rebalancing, or hedging that does not rely on mispricing for profit: explain in `decision.non_alpha_reason`, and the script downgrades the error to a warning.
 
-### 决策（D）
-决策类的项不能登记为缺口：数据缺失可以改变仓位，但不能成为不做判断的理由。
-- **D1 唯一的主要行动**（脚本）：`decision.action` 是 `dossier.md` 列出的七个值之一；`sizing`、`execution`、`horizon` 都非空。`execution` 提到技术指标或持仓成本时会警告：它们只能决定怎么下单，不能决定做不做。
-- **D2 条件分支不超过三条**（脚本）：每条分支都有可观察的 `trigger` 和对应的 `action`，触发条件不能是技术指标或持仓成本。分支多于三条，通常说明判断还没有做出来，只是把它推给了未来的行情。
-- **D3 价格锚有真实约束**（脚本）：`price_conditions` 中每个价位的 `anchor_type` 必须取以下值之一：
+### Decisions (D)
+Decision items cannot be registered as gaps: missing data may change sizing but cannot justify withholding judgment.
+- **D1 One primary action** (script): `decision.action` is one of the seven values listed in `dossier.md`; `sizing`, `execution`, and `horizon` are nonempty. Mentioning technical indicators or position cost in `execution` triggers a warning: they may determine how to place an order, not whether to act.
+- **D2 At most three conditional branches** (script): every branch has an observable `trigger` and corresponding `action`; triggers cannot be technical indicators or position cost. More than three branches usually means judgment has not been made but deferred to future price action.
+- **D3 Price anchors have real constraints** (script): each price in `price_conditions` must use one of these `anchor_type` values:
 
-  | 取值 | 含义 |
+  | Value | Meaning |
   |---|---|
-  | `valuation` | 估值模型推出的价格 |
-  | `issuance_price` | 定增、配股或发行价 |
-  | `buyback` | 回购价上限 |
-  | `incentive_price` | 股权激励行权价 |
-  | `block_trade` | 大宗交易成交价 |
-  | `pledge_line` | 质押平仓线 |
-  | `financing_cost` | 融资盘或杠杆资金的大致成本 |
-  | `book_value` | 每股净资产或清算价值 |
-  | `deal_price` | 并购、要约收购或私有化价格 |
-  | `conversion_price` | 可转债转股价 |
-  | `cost_curve` | 行业现金成本线：低于它，部分产能会被迫停产 |
-  | `traded_price` | 某一具体交易日实际发生的成交价，`basis` 写明日期和是什么价（当日最低价、成交均价、缺口边界） |
-  | `other_constraint` | 其他真实约束，`basis` 写明谁在这个价位被迫或愿意交易、为什么 |
-  | `event` | 由事件而非价位触发 |
+  | `valuation` | Price derived from a valuation model |
+  | `issuance_price` | Private placement, rights issue, or other issue price |
+  | `buyback` | Buyback price ceiling |
+  | `incentive_price` | Equity incentive exercise price |
+  | `block_trade` | Block trade execution price |
+  | `pledge_line` | Share-pledge liquidation line |
+  | `financing_cost` | Approximate cost of financed or leveraged positions |
+  | `book_value` | Book value per share or liquidation value |
+  | `deal_price` | Acquisition, tender offer, or privatization price |
+  | `conversion_price` | Convertible bond conversion price |
+  | `cost_curve` | Industry cash cost curve: below it, some capacity is forced to shut down |
+  | `traded_price` | Price actually traded on a specific trading day; `basis` states the date and price type (daily low, average traded price, or gap boundary) |
+  | `other_constraint` | Another real constraint; `basis` states who is forced or willing to trade at that price and why |
+  | `event` | Triggered by an event rather than a price |
 
-  `basis`、情景的 `mechanism` 和分支的 `trigger` 里，不能用技术指标（均线、布林带、筹码分布、支撑位、压力位、MACD 等）或用户的持仓成本作为依据，脚本会判错。`basis` 只写正面的依据，不要写“不用均线”这类否定句，因为脚本按关键词识别。原因见 `playbook.md` 第 8 步。没有任何价格条件时脚本会警告。
-- **D4 情景包住现价**（脚本）：`scenarios.down.price` 小于 `price.value`，`price.value` 小于 `scenarios.up.price`；两个情景都写了 `mechanism` 和 `condition`。持仓问诊时这一项可以只写下行情景，但下行情景必须有。
-- **D5 证伪条件可检验**（脚本）：至少一条 `invalidation`，每条都有唯一 `id`、`metric`、`threshold`，`deadline` 是日期，`status` 若填写则取 `pending`、`triggered`、`not_triggered` 之一。
-- **D6 至少一条可打分的预测**（脚本）：至少一条 `forecasts` 的截止日不早于 `as_of`（短线问诊可以是当天收盘）；预测 id 不重复；每条都写 `kind`；未到期的预测里至少一条不是 `price`；未到期的预测 `result` 必须是 null 或 `superseded`，写了 `supersedes` 的预测，被取代的那条必须在本底稿里且标为 `superseded`。三天内到期的价位预测会警告。`expected` 里没有数字或比较词（高于、低于、上调、跌破等）时会警告，因为到期时可能无法判断命中与否。
-- **D7 与替代方案比较过**（脚本）：`alternatives` 是至少一项的列表，例如“维持原仓位”“换成现金”或别的标的，每项写成“方案：为什么不如主要行动”。
-- **D8 没有不承担判断的措辞**（脚本）：`decision` 的 `sizing`、`execution`、`horizon` 和分支的 `action` 中，不出现“机会与风险并存”“建议关注”“继续关注”“谨慎乐观”“保持观察”“观望”“静待”“逢低布局”“视情况而定”“根据自身风险偏好”“短期看情绪”“长期看基本面”“仅供参考”等说法。完整列表在脚本的 `HEDGES` 里。被否决的替代方案写在 `alternatives` 里，不受这一项限制。
+  Do not base `basis`, a scenario's `mechanism`, or a branch's `trigger` on technical indicators (moving averages, Bollinger Bands, chip distribution, support/resistance levels, MACD, etc.) or the user's position cost; the script flags these as errors. State only positive rationale in `basis`, not negative sentences such as "no moving average", because the `TA_TEXT` keyword check matches them. See step 8 of `playbook.md` for the reason. The script warns if there are no price conditions.
+- **D4 Scenarios bracket the current price** (script): `scenarios.down.price` is less than `price.value`, which is less than `scenarios.up.price`; both scenarios specify `mechanism` and `condition`. A holding check may provide only the downside scenario, but must provide that scenario.
+- **D5 Invalidation conditions are testable** (script): at least one `invalidation`, each with a unique `id`, `metric`, and `threshold`; `deadline` is a date; if supplied, `status` is one of `pending`, `triggered`, or `not_triggered`.
+- **D6 At least one scoreable forecast** (script): at least one `forecasts` deadline is no earlier than `as_of` (the same day's close is acceptable for a short-term holding check); forecast IDs are unique; every forecast specifies `kind`; at least one unexpired forecast is not `price`; an unexpired forecast's `result` must be null or `superseded`; and when a forecast has `supersedes`, the replaced forecast must be in this dossier and marked `superseded`. A price forecast due within three days triggers a warning. An `expected` value without a number or a comparison word such as "above", "below", "up", "down", or "breaks above/below" triggers a warning, because it may be impossible to judge the outcome at expiry.
+- **D7 Alternatives have been compared** (script): `alternatives` is a list of at least one item, such as "keep the current position", "switch to cash", or another instrument; write each as "alternative: why it is inferior to the primary action".
+- **D8 No language that avoids judgment** (script): `decision`'s `sizing`, `execution`, and `horizon`, and branch `action` fields must not contain phrases such as "opportunities and risks coexist", "recommend watching", "continue watching", "continue monitoring", "cautiously optimistic", "remain on watch", "stay on the sidelines", "wait and see", "buy on dips", "depends on the situation", "according to your risk appetite", the paired cliché "short term, watch sentiment; long term, watch fundamentals", or "for reference only". The complete list is in the script's `HEDGES`. Rejected alternatives recorded in `alternatives` are exempt from this item.
 
-### 缺口（G）
-- **G1 缺口写明试过什么**（脚本）：每条 `gaps` 都要有非空的 `sources_tried` 和 `effect`；`waives` 只能写上文“缺口与不适用”允许的编号。每条 `not_applicable` 都要写 `reason` 和 `substitute`。
+### Gaps (G)
+- **G1 Gaps state what was tried** (script): every `gaps` entry has nonempty `sources_tried` and `effect`; `waives` may contain only IDs permitted in "Gaps and not applicable" above. Every `not_applicable` entry specifies `reason` and `substitute`.
 
-### 行业研究（I）
-- **I1 产业链有数字锚点**（脚本）：`value_chain` 至少三个环节，每个环节至少一家公司，并写有收入或毛利率中的至少一项，以及来源。
-- **I2 瓶颈有理由和打破条件**（脚本）：`bottleneck` 的 `segment`、`why`、`breaks_if` 都非空。
-- **I3 候选名单可执行**（脚本）：`candidates` 有三到五家公司，每家都写了 `why` 和 `next_check`。
-- **I4 供需有数量级**（脚本）：`supply_demand` 写明环节、公式、输入参数和带数字的结果。
+### Industry research (I)
+- **I1 Value chain has numerical anchors** (script): `value_chain` has at least three segments, each with at least one company, at least one of revenue or gross margin, and a source.
+- **I2 Bottleneck has a rationale and breaking conditions** (script): `bottleneck` has nonempty `segment`, `why`, and `breaks_if`.
+- **I3 Candidate list is actionable** (script): `candidates` has three to five companies, each with `why` and `next_check`.
+- **I4 Supply and demand are sized** (script): `supply_demand` specifies the segment, formula, input parameters, and a numerical result.
 
-### 复查与复盘（V）
-- **V1 引用旧版本**（脚本）：`prior`、`prior_sha256` 和 `changes` 都非空。
-- **V2 到期项已更新**（脚本）：截止日期早于或等于 `as_of` 的预测，`result` 都不是 null；已到期的证伪条件，`status` 不再是 `pending`。旧预测和证伪条件要从上一版原样复制过来，见 `dossier.md`。
-- **V3 旧预测原文未改**（脚本）：在研究根目录下找到 `prior` 指向的旧底稿，它的哈希要等于 `prior_sha256`；旧底稿里未到期的预测和证伪条件，在新底稿里都要出现，`metric`、`expected` 或 `threshold`、`deadline` 逐字相同。找不到旧底稿或旧底稿是 v1 记录时只警告，此时人工逐条对照原文。
-- **V4 有计分**（脚本）：`score` 写齐 `dossier.md` 列出的字段。
-- **V5 先独立判断**（脚本）：`blind.mode` 是 `isolated`、`procedural` 或 `none`；前两种要写 `blind.view`；`none` 会警告。
+### Review and post-mortem (V)
+- **V1 Prior version is referenced** (script): `prior`, `prior_sha256`, and `changes` are nonempty.
+- **V2 Due items are updated** (script): forecasts with deadlines on or before `as_of` have non-null `result`; expired invalidation conditions no longer have `status` of `pending`. Copy old forecasts and invalidation conditions verbatim from the prior version; see `dossier.md`.
+- **V3 Original forecast wording is unchanged** (script): find the old dossier referenced by `prior` under the research home; its hash must equal `prior_sha256`. Unexpired forecasts and invalidation conditions from the old dossier must appear in the new one, with `metric`, `expected` or `threshold`, and `deadline` identical character for character. If the old dossier cannot be found or is a v1 record, the script only warns; manually compare each item against the original.
+- **V4 Decision is scored** (script): `score` contains all fields marked required in `dossier.md`.
+- **V5 Independent judgment comes first** (script): `blind.mode` is `isolated`, `procedural`, or `none`; the first two require `blind.view`; `none` triggers a warning.
 
-### 验收记录（A）
-- **A1 人工检查和反方审查都有记录**（脚本）：`acceptance.manual` 包含本路线适用的每个 M 项，`status` 只能是 `pass` 或 `gap`；`acceptance.reviewer` 是 `subagent` 或 `self`。脚本只能确认记录存在，不能确认检查真的做过；如实记录是你的责任。
+### Acceptance records (A)
+- **A1 Manual checks and adversarial review are recorded** (script): `acceptance.manual` contains every M item applicable to the route, with `status` restricted to `pass` or `gap`; `acceptance.reviewer` is `subagent` or `self`. The script can confirm only that records exist, not that checks were actually performed; truthful recording is your responsibility.
 
-## 人工标准
-- **M1 数字可复核**：从底稿中挑出对结论影响最大的五个数字，回到来源原文逐一核对数值、单位、期间和口径（单季还是累计、合并还是母公司、是否扣非）。
-- **M2 论点解释了全部反常事实**：逐条对照 `anomalies`，确认 `thesis` 能解释每一条，而不是只解释了其中最方便的一条。
-- **M3 机制到底**：对核心论点连问“为什么”，确认最后落到具体的付款关系、约束或数字上，而不是停在“情绪”“题材”“资金”这类词。
-- **M4 报告与底稿一致**：报告和回复里的每个数字、行动和价位，都和底稿一致；报告里没有底稿以外的论据。
-- **M5 七个问题都有答案**：对照 `SKILL.md` 的 Output contract，逐个确认七个问题在报告或回复中有明确答案。
-- **M6 反事实买入测试**（仅涉及具体股票的路线）：对已有持仓，问自己：假设现在持有等额现金，按现价会买入同样规模的仓位吗？结论要和行动一致；不一致时，写明继续持有的具体理由。
-- **M7 独立反方审查**：按下面的流程完成。
+## Manual standards
+- **M1 Figures are verifiable** (manual): select the five figures in the dossier most consequential to the conclusion and check each against the original source for value, units, period, and measurement basis (single quarter or cumulative, consolidated or parent-only, inclusion or exclusion of non-recurring items).
+- **M2 Thesis explains all anomalous facts** (manual): check each `anomalies` entry and confirm that `thesis` explains every one, not just the most convenient.
+- **M3 Mechanism is fully traced** (manual): repeatedly ask why about the core thesis until it reaches specific payment relationships, constraints, or numbers rather than stopping at terms such as "sentiment", "theme", or "flows".
+- **M4 Report matches dossier** (manual): every figure, action, and price in the report and reply matches the dossier; the report contains no argument absent from the dossier.
+- **M5 All seven questions are answered** (manual): check each question in the `SKILL.md` Output contract for a clear answer in the report or reply.
+- **M6 Counterfactual buy test** (manual; routes involving individual stocks only): for an existing holding, ask: if I held an equivalent amount in cash now, would I buy the same-sized position at the current price? The answer must align with the action; if not, explain the specific reason to keep holding.
+- **M7 Independent adversarial review** (manual): complete the process below.
 
-## 验收流程
-1. **底稿检查**。能运行 Python 3 时，执行 `python3 scripts/check_dossier.py <底稿.json>`（Windows 上命令可能是 `python` 或 `py`；`scripts/` 在本 skill 的目录里，也就是这份文件上一级目录的旁边）。所有 ERROR 都要修复：回到 `playbook.md` 的对应步骤补做调研，而不是改写措辞让它通过；按“缺口与不适用”的规则可以豁免的项除外。WARN 逐条处理：要么修复，要么在 `acceptance.manual` 里写明为什么可以接受。不能运行脚本时，按上面标“脚本”的条件逐项人工核对，并在验收表中注明“人工核对”。
-2. **人工检查**。逐项完成适用的 M 项，把结果写进 `acceptance.manual`。
-3. **独立反方审查（M7）**。有子代理时，委托一个审查者。交给它研究问题、用户约束、`sources` 列表和价格，但不给你的论点和行动，并给它下面这段任务说明：
+## Acceptance process
+1. **Dossier check**. If Python 3 is available, run `python3 scripts/check_dossier.py <dossier.json>` (on Windows the command may be `python` or `py`; `scripts/` is in the skill directory, alongside the parent directory of this file). Fix every ERROR by returning to the corresponding step in `playbook.md` and doing additional research, not by rewriting wording to pass; exceptions are items waivable under "Gaps and not applicable". Address every WARN: fix it or explain in `acceptance.manual` why it is acceptable. If the script cannot run, check each item marked (script) manually against the conditions above and state "manually checked" in the acceptance table.
+2. **Manual checks**. Complete each applicable M item and record the results in `acceptance.manual`.
+3. **Independent adversarial review (M7)**. If a subagent is available, delegate to a reviewer. Provide the research question, user constraints, `sources` list, and price, but not your thesis or action, and give it the following brief:
 
-   > 你是这笔投资决策的独立审查者，没有参与前面的研究。请只根据下面的问题、约束和资料，独立回答四件事：最可能解释当前价格的是什么；你会采取什么行动、为什么；能推翻“{主研究的行动}”的最强证据或机制是什么；还缺哪些资料会改变结论。每个判断都给出处。只做研究和审查，不要交易，也不要修改任何文件。
+   > You are an independent reviewer of this investment decision and did not participate in the prior research. Using only the question, constraints, and materials below, independently answer four questions: what most likely explains the current price; what action would you take and why; what is the strongest evidence or mechanism that could overturn "{primary action}"; and what missing information could change the conclusion? Cite a source for each judgment. Conduct research and review only; do not trade or modify any files.
 
-   拿到结果后，逐条比较。审查者指出的问题如果会改变方向、仓位或执行，就回到调研补证据，然后修改结论，或者写明为什么不改；不会改变决策的分歧，记录在案即可。没有子代理时，你自己写出“与主要行动相反的那个行动”的最强论证，再逐条回应。审查方式记在 `acceptance.reviewer` 里，取值 `subagent` 或 `self`。
-4. **交付验收表**。在报告末尾或回复末尾附一张验收表，列出所有结果为“缺口”的项、反方审查的结论，最后一行写“其余 N 项通过”；完整逐项记录留在底稿的 `acceptance` 字段里。每项结果只能是“通过”或“缺口”；仍有未通过的项不能交付，要先回到第 1 步。环境限制（例如没有运行浏览器、没有运行脚本而是人工核对）写在表格下方的一行说明里。
+   Fill `{primary action}` with the action from the primary research when issuing the brief. Compare the results item by item. If a reviewer finding would change direction, sizing, or execution, return to research for evidence and then revise the conclusion or explain why it remains unchanged; record disagreements that do not change the decision. Without a subagent, write the strongest argument for the action opposite to the primary action, then respond to each point. Record the review method in `acceptance.reviewer` as `subagent` or `self`.
+4. **Deliver the acceptance table**. Append a table to the report or reply listing every item with a Gap result and the adversarial review conclusion; the final row states "All other N items passed". Keep full item-by-item records in the dossier's `acceptance` field. Each table result must be either Pass or Gap: record manual results in `acceptance.manual`, and record script-item gaps in `gaps[].waives` or `not_applicable`, as appropriate; do not deliver while any item remains failed—return to step 1 first. Record environment limitations (for example, no browser run, or manual checks instead of the script) in one line beneath the table.
 
-验收表示例（虚构）：
+Example acceptance table (fictional):
 
-| 项目 | 结果 | 说明 |
+| Item | Result | Note |
 |---|---|---|
-| F4 一手来源 | 缺口 | 三季报附注 PDF 无法下载，试过交易所网站与公司官网；分部毛利改用行情网站摘要，置信度下调，仓位上限因此减半 |
-| M7 反方审查 | 通过 | 子代理审查。审查者认为调价可能延后一个季度；已把预测截止日延后，行动不变 |
-| 其余 25 项 | 通过 | 逐项记录见底稿 |
+| F4 Primary source | Gap | Third-quarter report notes PDF could not be downloaded despite trying the exchange and company websites; used a quote website summary for segment gross margin, reduced confidence, and halved the position-size cap |
+| M7 Adversarial review | Pass | Subagent review. The reviewer thought repricing could be delayed by one quarter; forecast deadline extended, action unchanged |
+| All other 25 items | Pass | Item-by-item records are in the dossier |
 
-说明：已运行检查脚本；未运行浏览器，HTML 只做了静态检查。
+Note: The check script was run; no browser was run, so the HTML received static checks only.

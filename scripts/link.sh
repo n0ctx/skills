@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 将本仓库 skills/ 下的技能安装进一个或多个 Agent 技能目录。
-# 默认：全部技能软链到 ~/.agents/skills。
-# 用 -h 查看完整用法。
+# Install skills from this repository's skills/ directory into one or more agent skill directories.
+# By default: symlinks all skills into ~/.agents/skills.
+# Run with -h for full usage.
 
 set -euo pipefail
 
@@ -15,19 +15,19 @@ TARGETS=("$HOME/.agents/skills")
 
 usage() {
   cat <<'EOF'
-用法: link.sh [选项]
+Usage: link.sh [options]
 
-  --skill NAME       只安装指定技能，可重复或用逗号分隔
-  --agent NAME       安装到该 agent 的用户级 skills 目录，可重复或用逗号分隔
-                     可选: agents, claude, workbuddy, codex, cursor, all
-  --target DIR       追加自定义目标目录（可与 --agent 并用）
-  --copy             复制目录而非建立软链（不再随 git pull 自动更新）
-  --dry-run          只打印将要发生的改动
-  --force            覆盖同名实体目录（先移入目标目录的 .trash）
-  -h, --help         显示本说明
+  --skill NAME       Install only the specified skills; repeatable or comma-separated
+  --agent NAME       Install into that agent's user-level skills directory; repeatable or comma-separated
+                     Choices: agents, claude, workbuddy, codex, cursor, all
+  --target DIR       Append a custom target directory (can be combined with --agent)
+  --copy             Copy directories instead of symlinking (no auto-update on git pull)
+  --dry-run          Only print the changes that would be made
+  --force            Overwrite an existing real directory of the same name (moves it into .trash first)
+  -h, --help         Show this help message
 
-默认: 全部技能软链到 ~/.agents/skills
-示例:
+Default: symlink all skills into ~/.agents/skills
+Examples:
   ./scripts/link.sh --skill guard-ratchet --agent claude,workbuddy --dry-run
   ./scripts/link.sh --agent all
   ./scripts/link.sh --skill tavern-aesthetic --agent cursor --copy
@@ -53,7 +53,7 @@ while [ $# -gt 0 ]; do
     -h|--help) usage; exit 0 ;;
     --skill)
       shift
-      [ -n "${1:-}" ] || { echo "--skill 缺少参数" >&2; exit 2; }
+      [ -n "${1:-}" ] || { echo "--skill requires an argument" >&2; exit 2; }
       IFS=',' read -ra parts <<< "$1"
       for p in "${parts[@]}"; do
         p="$(printf '%s' "$p" | tr -d '[:space:]')"
@@ -62,7 +62,7 @@ while [ $# -gt 0 ]; do
       ;;
     --agent)
       shift
-      [ -n "${1:-}" ] || { echo "--agent 缺少参数" >&2; exit 2; }
+      [ -n "${1:-}" ] || { echo "--agent requires an argument" >&2; exit 2; }
       IFS=',' read -ra parts <<< "$1"
       for p in "${parts[@]}"; do
         a="$(printf '%s' "$p" | tr -d '[:space:]')"
@@ -74,7 +74,7 @@ while [ $# -gt 0 ]; do
           done
         else
           if ! d="$(agent_dir "$a")"; then
-            echo "未知 agent: ${a}（可选: agents, claude, workbuddy, codex, cursor, all）" >&2
+            echo "Unknown agent: ${a} (choices: agents, claude, workbuddy, codex, cursor, all)" >&2
             exit 2
           fi
           TARGETS+=("$d")
@@ -83,11 +83,11 @@ while [ $# -gt 0 ]; do
       ;;
     --target)
       shift
-      [ -n "${1:-}" ] || { echo "--target 缺少参数" >&2; exit 2; }
+      [ -n "${1:-}" ] || { echo "--target requires an argument" >&2; exit 2; }
       if [ "$TARGET_SET" -eq 0 ]; then TARGETS=(); TARGET_SET=1; fi
       TARGETS+=("$1")
       ;;
-    *) echo "未知参数: $1" >&2; usage >&2; exit 2 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
   shift
 done
@@ -102,7 +102,7 @@ if [ "${#SKILLS[@]}" -eq 0 ]; then
     if [ -f "$src/SKILL.md" ]; then
       SKILL_SRCS+=("${src%/}")
     else
-      echo "跳过 $(basename "$src")：缺少 SKILL.md"
+      echo "Skipping $(basename "$src"): missing SKILL.md"
       skipped=$((skipped+1))
     fi
   done
@@ -110,8 +110,8 @@ else
   for name in "${SKILLS[@]}"; do
     src="$REPO/skills/$name"
     if [ ! -f "$src/SKILL.md" ]; then
-      echo "找不到 skill: $name" >&2
-      echo "可用: $available" >&2
+      echo "Skill not found: $name" >&2
+      echo "Available: $available" >&2
       exit 2
     fi
     SKILL_SRCS+=("$src")
@@ -129,13 +129,13 @@ install_one() {
 for target in "${TARGETS[@]}"; do
   if [ ! -d "$target" ]; then
     if [ "$DRY_RUN" -eq 1 ]; then
-      echo "[dry] 创建目录 $target"
+      echo "[dry] Creating directory $target"
     else
       mkdir -p "$target"
-      echo "创建目录 $target"
+      echo "Creating directory $target"
     fi
   fi
-  if [ "$COPY" -eq 1 ]; then mode="复制"; else mode="软链"; fi
+  if [ "$COPY" -eq 1 ]; then mode="copy"; else mode="symlink"; fi
   echo "→ $target [$mode]"
 
   for src in "${SKILL_SRCS[@]}"; do
@@ -145,20 +145,20 @@ for target in "${TARGETS[@]}"; do
     if [ -L "$dest" ]; then
       current="$(readlink "$dest")"
       if [ "$COPY" -eq 0 ] && [ "$current" = "$src" ]; then
-        echo "  已是最新 $name"
+        echo "  Already up to date: $name"
         kept=$((kept+1))
         continue
       fi
       if [ "$DRY_RUN" -eq 1 ]; then
         if [ "$COPY" -eq 1 ]; then
-          echo "[dry] 移除软链并复制 $name"
+          echo "[dry] Removing symlink and copying $name"
         else
-          echo "[dry] 重设软链 ${name}：$current → $src"
+          echo "[dry] Resetting symlink $name: $current → $src"
         fi
       else
         rm "$dest"
         install_one
-        echo "  重设 $name"
+        echo "  Reset $name"
       fi
       linked=$((linked+1))
       continue
@@ -166,17 +166,17 @@ for target in "${TARGETS[@]}"; do
 
     if [ -e "$dest" ]; then
       if [ "$FORCE" -ne 1 ]; then
-        echo "  冲突 ${name}：目标已是实体目录，未改动（加 --force 覆盖）"
+        echo "  Conflict $name: target is an existing real directory, left unchanged (use --force to overwrite)"
         conflicts=$((conflicts+1))
         continue
       fi
       if [ "$DRY_RUN" -eq 1 ]; then
-        echo "[dry] 移走 $dest 并重新安装 $name"
+        echo "[dry] Moving $dest aside and reinstalling $name"
       else
         mkdir -p "$target/.trash"
         mv "$dest" "$target/.trash/$name.$(date +%Y%m%d%H%M%S)"
         install_one
-        echo "  已替换 $name"
+        echo "  Replaced $name"
       fi
       linked=$((linked+1))
       continue
@@ -184,18 +184,18 @@ for target in "${TARGETS[@]}"; do
 
     if [ "$DRY_RUN" -eq 1 ]; then
       if [ "$COPY" -eq 1 ]; then
-        echo "[dry] 复制 $name → $dest"
+        echo "[dry] Copying $name → $dest"
       else
-        echo "[dry] 新建软链 $name → $src"
+        echo "[dry] Creating symlink $name → $src"
       fi
     else
       install_one
-      echo "  安装 $name"
+      echo "  Installed $name"
     fi
     linked=$((linked+1))
   done
 done
 
 echo "---"
-echo "安装 $linked 个 / 已是最新 $kept 个 / 冲突 $conflicts 个 / 跳过 $skipped 个"
+echo "Installed $linked / Up to date $kept / Conflicts $conflicts / Skipped $skipped"
 [ "$conflicts" -eq 0 ] || exit 1

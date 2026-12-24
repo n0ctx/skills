@@ -1,104 +1,104 @@
-# 调研手册
+# Research playbook
 
-这份手册规定每条路线做哪些调研步骤、每一步去哪里找、找什么、填进底稿的哪个字段。表格里的资料名称以 A 股为主，并给出美股、港股的对应资料；研究其他市场时，找当地监管和交易所的等价披露。字段定义见 `dossier.md`，每个字段怎样算合格见 `acceptance.md`。步骤顺序是要求：后一步依赖前一步的产出，例如没有利润桥就找不出真正反常的事实，没有反常事实就没有值得检验的假设。每一步内部怎么搜、先看哪份文件，由你按可得资料自行安排。
+This playbook specifies the research steps for each route, where to look, what to find, and which dossier fields to fill. The materials in the tables primarily concern A-shares, with US and Hong Kong equivalents; for other markets, find equivalent local regulatory and exchange disclosures. See `dossier.md` for field definitions and `acceptance.md` for what makes each field acceptable. The order of steps is mandatory: later steps depend on earlier outputs. For example, without a profit bridge you cannot identify genuinely anomalous facts, and without anomalous facts there are no hypotheses worth testing. Within each step, decide how to search and which documents to read first based on available material.
 
-## 通用步骤（所有涉及具体股票的路线）
+## Common steps (all routes involving individual stocks)
 
-### 第 1 步 定题 → `question`、`user_context`、`route`
-写下用户的字面问题和真实决策。真实决策通常是：这笔仓位在现价下还值不值得持有或买入、该持有多少。记录持仓比例、成本、周期、约束；用户没给的写成参考假设，放进 `user_context.assumed`。成本只在税费等真实约束下影响决策，不作为价格锚。
+### Step 1 Frame the question → `question`, `user_context`, `route`
+Write down the user's literal question and the real decision. The real decision is usually whether this position is still worth holding or buying at the current price, and how much to hold. Record position size, cost, horizon, and constraints; put missing user inputs into `user_context.assumed` as reference assumptions. Cost affects the decision only through real constraints such as taxes and fees; it is not a price anchor.
 
-### 第 2 步 价格与时点 → `price`
-取最新成交价和时间。优先交易所或券商行情，其次财经网站行情页；记下来源和时间。拿不到实时价就用最近收盘价，并注明“收盘价，非实时”。不能联网时请用户提供价格和时间，来源记为用户提供。同时取总股本、总市值、净现金或净负债，后面的估值都要用。
+### Step 2 Price and time → `price`
+Obtain the latest traded price and time. Prefer exchange or broker quotes, then financial website quote pages; record the source and time. If a real-time quote is unavailable, use the latest close and label it "closing price, not real-time". Without internet access, ask the user for the price and time and record the source as user-provided. Also obtain total shares outstanding, market capitalization, and net cash or net debt for subsequent valuations.
 
-### 第 3 步 事实底座 → `sources`、`profit_bridge`
-打开最近一期定期报告原文（A 股为年报、半年报、季报；美股为 10-K、10-Q；港股为年报、中期报告），以及最近 90 天的全部公告列表（美股另看 8-K 和委托书 proxy statement）。在报告里找这些内容：
+### Step 3 Fact base → `sources`, `profit_bridge`
+Open the original latest periodic report (annual, semiannual, and quarterly reports for A-shares; 10-K and 10-Q for US stocks; annual and interim reports for Hong Kong stocks), and the complete list of announcements from the past 90 days (also review 8-Ks and proxy statements for US stocks). Find the following in the reports:
 
-| 找什么 | 通常在哪 |
+| What to find | Where it usually appears |
 |---|---|
-| 收入、毛利、费用、营业利润、归母净利润、扣非净利润（美股看 non-GAAP 调节表）、经营现金流 | 主要会计数据表、利润表、现金流量表 |
-| 分产品、分地区、分部收入与毛利 | 经营情况讨论与分析（MD&A，美股 Item 7）、分部报告附注 |
-| 非经常性损益明细：公允价值变动、资产处置、政府补助、投资收益 | 非经常性损益表、投资收益与公允价值变动附注 |
-| 合并范围变化：收购、出售、并表比例 | 合并范围变更附注、重大资产重组公告 |
-| 先行指标：合同负债、预收款、存货、在建工程、订单或积压 | 资产负债表附注、经营讨论 |
-| 客户与供应商集中度、关联交易 | 前五大客户与供应商、关联交易附注 |
-| 股本与稀释：可转债、股权激励、定增、增发（美股含 ATM 增发） | 股本变动、可转债与激励公告 |
+| Revenue, gross profit, expenses, operating profit, net profit attributable to shareholders, net profit attributable to shareholders excluding non-recurring items (see the non-GAAP reconciliation for US stocks), operating cash flow | Key financial data tables, income statement, cash flow statement |
+| Revenue and gross profit by product, geography, and segment | Management discussion and analysis (MD&A, Item 7 for US stocks), segment reporting notes |
+| Non-recurring items: fair-value changes, asset disposals, government grants, investment income | Non-recurring items schedule, investment income and fair-value change notes |
+| Changes in consolidation: acquisitions, disposals, ownership consolidated | Notes on changes in consolidation scope, major asset restructuring announcements |
+| Leading indicators: contract liabilities, customer advances, inventory, construction in progress, orders or backlog | Balance sheet notes, management discussion |
+| Customer and supplier concentration, related-party transactions | Top five customers and suppliers, related-party transaction notes |
+| Share capital and dilution: convertible bonds, equity incentives, private placements, additional share issues (including ATM offerings in the US) | Share capital changes, convertible bond and incentive announcements |
 
-用这些数字做利润桥。先选指标：多数公司用扣非净利润或营业利润；银行用拨备前利润，驱动拆成生息资产规模、净息差、手续费、拨备；保险用新业务价值或营运利润；亏损公司用经营亏损或经营现金流；尚无收入的公司（例如研发期的生物科技公司）用现金消耗和现金可支撑的月数，这时第 6 步改用管线价值或清算价值，并在 `not_applicable` 里写明。然后把最近一期这个指标相对上年同期（或上一期）的变化，拆成量、价、成本、费用、一次性项目、并表变化等几项，每项写金额和来源，各项加总应等于总变化。拆不平的部分写进 `unexplained`，它超过总变化的两成时，说明还有驱动没找到，要继续读附注。财务数字以公司公告原文为准，行情网站的财务摘要只能用来交叉核对。
+Build a profit bridge from these figures. First choose a metric: for most companies, recurring net profit attributable to parent or operating profit; for banks, pre-provision profit, with drivers split into interest-earning asset size, net interest margin, fees, and provisions; for insurers, value of new business or operating profit; for loss-making companies, operating loss or operating cash flow; for pre-revenue companies (such as development-stage biotech), cash burn and months of cash runway. For the last category, use pipeline or liquidation value in step 6 and explain this in `not_applicable`. Then decompose the latest period's change in the metric against the prior-year period (or previous period) into volume, price, cost, expenses, one-offs, consolidation changes, and other drivers. Give an amount and source for each; the items should sum to the total change. Put any unreconciled amount in `unexplained`; if it exceeds 20% of the total change, a driver is still missing, so continue reading the notes. Use original company disclosures as the authority for financial figures; financial summaries on quote websites are only for cross-checking.
 
-### 第 4 步 反常事实 → `anomalies`
-列出与“正常情况”相冲突的事实，并逐个检查。常见的反常：收入与利润方向相反或幅度悬殊；利润与经营现金流背离；利好落地而股价下跌，或者没有公告却大涨；估值与业绩明显不匹配；某一分部或某个客户的变化远大于整体。把最影响决策的一两个排在前面，每个都要用第 3 步的数字给出机制解释。
+### Step 4 Anomalous facts → `anomalies`
+List and examine facts that conflict with a "normal" situation. Common anomalies include revenue and profit moving in opposite directions or by vastly different amounts; divergence between profit and operating cash flow; a price decline after good news, or a sharp rise without an announcement; an obvious mismatch between valuation and earnings; and changes in a segment or customer far larger than the overall change. Put the one or two most consequential for the decision first, and explain each mechanism using the figures from step 3.
 
-### 第 5 步 竞争性解释与区分证据 → `hypotheses`
-针对排在最前的反常事实，或者这次的价格变动，至少写出两个互相竞争的解释。对每个解释，写下“如果它成立，还应该能看到什么”，然后去找最能区分两者的证据。下表列出常用的证据去处：
+### Step 5 Competing explanations and discriminating evidence → `hypotheses`
+For the leading anomalous facts or the current price move, write at least two competing explanations. For each, state what else should be observable if it is true, then seek the evidence that best distinguishes them. Common sources include:
 
-| 要检验的命题 | 去哪找 |
+| Proposition to test | Where to look |
 |---|---|
-| 订单或需求真实增长 | 公司公告的合同、客户公司的财报和资本开支指引、政府招投标平台、行业协会月度数据 |
-| 产品涨价或成本下降 | 行业价格指数、上游公司财报、大宗商品价格、公司调价公告 |
-| 产能扩张或收缩 | 环评公示（其他市场为环保或建设许可）、在建工程附注、募投项目进度、同行扩产公告 |
-| 题材或合作是否属实 | 公司的澄清或异动公告、交易所问询函及回复（美股为 SEC 意见函）、合作方的公告 |
-| 股东或资金在买卖 | 增减持与回购公告、大宗交易、融资融券余额、定期报告股东名单；美股为 Form 4、13F、空头持仓；港股为权益披露（各市场数据见 `shadow-flow.md`） |
-| 管理层口径 | 业绩说明会纪要、投资者关系活动记录、财报电话会议实录 |
+| Orders or demand are genuinely growing | Company-announced contracts, customer financial reports and capital expenditure guidance, government tender platforms, industry association monthly data |
+| Product prices are rising or costs falling | Industry price indices, upstream company reports, commodity prices, company price-adjustment announcements |
+| Capacity is expanding or contracting | Environmental impact assessment notices (environmental or construction permits in other markets), construction-in-progress notes, progress on projects funded by offerings, peer expansion announcements |
+| A theme or partnership is genuine | Company clarification or unusual-movement announcements, exchange inquiry letters and responses (SEC comment letters in the US), partner announcements |
+| Shareholders or capital are buying or selling | Shareholding change and buyback announcements, block trades, margin financing and securities lending balances, shareholder lists in periodic reports; Form 4, 13F, and short interest in the US; disclosure of interests in Hong Kong (see `shadow-flow.md` for market data) |
+| Management's stated position | Earnings presentation minutes, investor relations activity records, earnings call transcripts |
 
-一份证据被多家媒体转载仍只算一条。每个解释最后标为支持、被推翻或仍待验证，并写明依据。
+One piece of evidence republished by several media outlets still counts as one. Ultimately label each explanation supported, refuted, or open, and give the basis.
 
-### 第 6 步 现价隐含了什么 → `implied_expectations`、`narrative_check`
-用反向估值把现价翻译成市场必须相信的数字：市值 ÷ 合理市盈率 = 需要的正常化利润（或用市销率、EV/EBITDA、市净率，选与这门生意匹配的那个），再和第 3 步算出的正常化利润对比，看缺口有多大。利润被公允价值、减值、并表等扭曲时，先还原再比较。
+### Step 6 What the current price implies → `implied_expectations`, `narrative_check`
+Use reverse valuation to translate the current price into numbers the market must believe: market capitalization ÷ reasonable P/E = required normalized profit (or use price/sales, EV/EBITDA, or price/book, whichever fits the business). Compare that with the normalized profit calculated in step 3 to determine the gap. If profit is distorted by fair-value changes, impairments, or consolidation, normalize it before comparing.
 
-如果这轮价格变化由题材或事件驱动，要做叙事对账：这项业务或股权最多能给股东带来多少价值，和本轮市值变化相比差多少，方法见 `reasoning-models.md` 第 10 节。
+If this price move is driven by a theme or event, perform a narrative reconciliation: what is the maximum value the business or stake could bring shareholders, and how does that compare with the change in market capitalization? See section 10 of `reasoning-models.md` for the method.
 
-### 第 7 步 论点与错误定价 → `thesis`、`mispricing`
-用一句话写出核心论点，它必须解释第 4 步的全部反常事实。说明市场错在哪里、为什么会错、错误会通过什么事件在什么时间消失。没有找到错误定价时，`mispricing.exists` 写 false，并写明市场为什么定价正确、你检查过哪些变量。
+### Step 7 Thesis and mispricing → `thesis`, `mispricing`
+Write the core thesis in one sentence; it must explain all anomalous facts from step 4. Explain where the market is wrong, why, and through what event and on what timeline the error will close. If no mispricing is found, set `mispricing.exists` to false and explain why the market is right and which variables you checked.
 
-### 第 8 步 情景与价格锚 → `scenarios`、`decision.price_conditions`
-写出上行和下行两个情景：各自的价格、背后的机制和可观察的条件。凡是出现在行动里的价位，都必须是有人受真实约束的价格：估值模型推出的价格、定增或发行价、回购价上限、股权激励行权价、大宗交易成交价、质押平仓线、每股净资产或清算价值，或者某一具体交易日实际发生的成交价（当日最低价、成交均价、跳空缺口边界）。均线、布林带、筹码分布和用户的持仓成本不能作为价格锚，因为它们背后没有任何人被迫或愿意在那个价位交易。完整的锚类型列表见 `acceptance.md` 的 D3 项。
+### Step 8 Scenarios and price anchors → `scenarios`, `decision.price_conditions`
+Write upside and downside scenarios, each with a price, underlying mechanism, and observable conditions. Every price used in an action must be a price at which someone faces a real constraint: a price derived from a valuation model, private placement or issue price, buyback price ceiling, equity incentive exercise price, block trade price, share-pledge liquidation line, book value per share or liquidation value, or a price actually traded on a specific trading day (that day's low, average traded price, or gap boundary). Moving averages, Bollinger Bands, chip distribution, and the user's position cost cannot be price anchors, because nobody is forced or willing to trade at those prices on that basis. See D3 in `acceptance.md` for the complete list of anchor types.
 
-### 第 9 步 决策 → `decision`、`invalidation`、`forecasts`
-按 `decision-framework.md` 选出唯一一个主要行动，并写明仓位或调整比例、执行方式和主要周期，同时与“什么都不做”和至少一个替代方案（现金或别的标的）比较。附加的条件分支最多三条，每条都要有可观察的触发条件；分支多了，往往说明还没下判断。证伪条件写成“指标、阈值、截止日期”三件套。至少写一条带截止日期的预测，以后复盘时对照它打分。预测的截止日要配合主要周期，并至少有一条盯经营数字或公告事件：只盯一两天内价位的预测，到期时常因条件没触发而判不清，检验不了论点。
+### Step 9 Decision → `decision`, `invalidation`, `forecasts`
+Choose exactly one primary action using `decision-framework.md`, specifying position size or adjustment, execution, and primary horizon, and compare it with doing nothing and at least one alternative (cash or another instrument). Add at most three conditional branches, each with an observable trigger; more often indicates that judgment has not yet been made. Write each invalidation condition as a metric, threshold, and deadline. Write at least one forecast with a deadline for future post-mortem scoring. Forecast deadlines must suit the primary horizon, and at least one forecast must monitor operating figures or an announcement event: forecasts tracking only a price over one or two days are often impossible to score when conditions do not trigger, and cannot test the thesis.
 
-## 路线一：持仓问诊
-适用于持仓股大涨、大跌或出了公告，用户要决定怎么办。
+## Route 1: Holding check
+Use when a holding rises or falls sharply or issues an announcement and the user needs to decide what to do.
 
-先找这只股票的旧底稿。有旧底稿时，把它当作基线，按复查路线处理这次事件；下面的步骤只补做旧底稿里缺的部分。
+First find the stock's old dossier. If one exists, use it as the baseline and handle the event through the review route; perform the steps below only to fill gaps in the old dossier.
 
-没有旧底稿时，通用步骤全部要做，但可以做得窄一些：第 3 步只读最近一期报告和最近 90 天公告；第 5 步只针对这次的价格变动；第 6 步遇到题材驱动就必须做叙事对账。整条路线要回答一个核心问题：这次事件有没有改变利润桥，或者改变了现价隐含的预期？两样都没改变，价格变动就只是资金和情绪，行动由仓位风险决定，而不是由涨跌本身决定。
+Without an old dossier, complete all common steps, but they may be narrower: in step 3 read only the latest report and announcements from the past 90 days; in step 5 focus only on this price move; in step 6 a theme-driven move requires narrative reconciliation. The route must answer one core question: has the event changed the profit bridge or the expectations implied by the current price? If neither has changed, the price move is only flows and sentiment; action follows position risk, not the move itself.
 
-回复格式，按顺序：
-1. 一句话行动：做什么、多少、什么价格条件、主要周期。
-2. 三到五句论证链：从反常事实到机制，再到市场在定价什么，最后落到为什么这样做；同时写出能赚多少、可能亏多少（上下行价和对应幅度）。
-3. 最多三条条件分支，以及证伪条件。
-4. 一句话写出最可能错在哪里和置信程度。
+Reply format, in order:
+1. One-sentence action: what to do, how much, at what price conditions, and over what primary horizon.
+2. Three to five sentences forming an argument from anomalous fact to mechanism to what the market is pricing, ending with why to take the action; also state potential gain and loss (upside and downside prices and corresponding percentages).
+3. At most three conditional branches and the invalidation conditions.
+4. One sentence stating where the judgment is most likely wrong and the confidence level.
 
-以上正文控制在约 600 字以内，覆盖 Output contract 的七个问题。正文之后是验收表；不能写文件时，再附完整底稿的 JSON 代码块。这两部分不计入字数。用户要求时，或者论证离不开图表时，才另外生成 HTML。
+Keep the main text to roughly 400 words or less, covering the seven questions in the Output contract. Follow it with the acceptance table; if files cannot be written, also append a JSON code block containing the complete dossier. Neither counts toward the length limit. Generate HTML separately only when the user requests it or the argument requires charts.
 
-## 路线二：公司研究
-通用步骤全部做足。第 3 步要读完整年报和最近两期定期报告，覆盖所有分部；第 5 步对核心论点的每一个关键假设都要找区分证据，而不只针对一件事；第 6 步至少做一次反向估值，并对最影响结论的两个参数做敏感性检验；还要找两到三家可比公司，在同一口径下比较。交付 HTML 报告，要求见 `report-design.md`。
+## Route 2: Company research
+Complete all common steps in full. In step 3 read the complete annual report and latest two periodic reports, covering all segments; in step 5 seek discriminating evidence for every key assumption in the core thesis, not just one issue; in step 6 perform at least one reverse valuation and sensitivity-test the two parameters most consequential to the conclusion. Also find two or three comparable companies and compare them on a consistent basis. Deliver an HTML report as specified in `report-design.md`.
 
-## 路线三：行业研究
-目标是找到利润最集中、错误定价最可能存在的环节，然后缩小到少数值得深入研究的公司。
+## Route 3: Industry research
+The goal is to find the segments with the greatest profit concentration and most likely mispricing, then narrow the field to a few companies worth researching in depth.
 
-开始前先做通用步骤的第 1 步，并把用到的所有资料登记进 `sources`。
+Before starting, complete common step 1 and register all materials used in `sources`.
 
-1. 画产业链 → `value_chain`。从终端客户付的钱开始，逐个环节列出：卖什么、主要上市公司、收入规模、毛利率、资本强度（资本开支占收入的比例）。数据取自各环节代表公司的分部报告和行业协会资料；每个环节至少用一家上市公司的分部数据作为锚点。
-2. 找利润池和瓶颈 → `bottleneck`。比较各环节的毛利总额和资本回报，找出稀缺资源或议价权所在的环节，并说明它为什么能留住利润，以及这种状态会被什么打破：扩产周期、技术替代、客户自制。
-3. 供需数量级 → `supply_demand`。挑最关键的一个环节，用“客户数 × 用量 × 价格”或“产能 × 利用率 × 单位利润”算出未来两三年的供需缺口或过剩，并标明每个参数的来源或假设。
-4. 候选名单 → `candidates`。从瓶颈环节和受益环节里挑出三到五家公司，每家写清楚为什么入选、现价大致隐含了什么、下一步要验证什么。
-5. 论点与跟踪 → `thesis`、`invalidation`、`forecasts`、`confidence`。用一句话写出行业论点：利润会流向哪个环节、为什么、市场是否已经认识到。证伪条件和预测盯行业级的指标，例如价格、产能投放、渗透率，并写明截止日期。
-6. 收尾。行业研究本身不对具体股票给出买卖建议，所以底稿没有 `decision`；用户要对某家公司做决定时，再对它单独走公司研究，建一份新的底稿。
+1. Map the value chain → `value_chain`. Starting with what end customers pay, list each segment's offering, major listed companies, revenue scale, gross margin, and capital intensity (capital expenditure as a proportion of revenue). Use segment reports from representative companies and industry association materials; anchor each segment with segment data from at least one listed company.
+2. Find profit pools and bottlenecks → `bottleneck`. Compare aggregate gross profit and return on capital across segments; identify where scarce resources or bargaining power lie, why that segment retains profit, and what could break the position: expansion cycles, technological substitution, or customers bringing production in-house.
+3. Size supply and demand → `supply_demand`. Select the single most important segment and calculate the supply-demand shortfall or surplus over the next two or three years using "number of customers × usage × price" or "capacity × utilization × unit profit"; cite a source or assumption for each parameter.
+4. Candidate list → `candidates`. Select three to five companies from the bottleneck and beneficiary segments; explain why each was selected, roughly what its current price implies, and what to verify next.
+5. Thesis and monitoring → `thesis`, `invalidation`, `forecasts`, `confidence`. State the industry thesis in one sentence: which segment will capture profit, why, and whether the market already recognizes it. Invalidation conditions and forecasts monitor industry-level metrics such as prices, capacity additions, and penetration, with deadlines.
+6. Close. Industry research itself does not recommend buying or selling specific stocks, so the dossier has no `decision`; when the user wants a decision on a company, conduct separate company research and create a new dossier.
 
-交付：能写文件时生成 HTML 报告，正文按产业链 → 利润池与瓶颈 → 供需 → 候选名单组织；不能写文件时，在回复里写同样结构的 Markdown 报告。末尾附验收表。
+Deliverable: if files can be written, generate an HTML report organized as value chain → profit pools and bottlenecks → supply and demand → candidates; otherwise, write a Markdown report with the same structure in the reply. Append an acceptance table.
 
-## 路线四：复查与复盘
-续跑最大的风险是锚定：读过旧论点之后，很容易替它辩护，而不是重新判断。所以先独立判断，再对照旧结论。
+## Route 4: Review and post-mortem
+The greatest risk when resuming research is anchoring: once you have read the old thesis, it is easy to defend it rather than reassess it. Form an independent judgment first, then compare it with the old conclusion.
 
-1. 准备。运行 `er.py new <market> <code> --out <草稿>` 生成草稿，它已带入事实、假设、未到期的预测和证伪条件，并写好 `prior`。`route` 写 `review`，`base_route` 写被复查研究的路线。不能运行脚本时，按 `dossier.md` 手工带入。
-2. 更新事实。取当前价格，读旧底稿 `as_of` 之后的全部公告和新的定期报告，更新 `facts` 和来源。只重做发生了变化的部分。
-3. 独立判断 → `blind`。在读旧论点、旧行动和旧预测之前，只根据更新后的事实写下你会怎么判断。有子代理时，把 `er.py find <market> <code> --blind` 的输出和新资料交给它，让它独立给出判断和理由，`mode` 记为 `isolated`；子代理看不到旧结论，这才是真正的隔离。没有子代理时，自己先写下判断再往下读，`mode` 记为 `procedural`。上一版行动是持有不动、而且这期间没有新的定期报告或重大公告时，可以跳过这一步，`mode` 记为 `none`。
-4. 对照与打分。打开旧论点和预测。逐条检查证伪条件，把 `status` 改为已触发或未触发；对到期的预测打分（命中、未命中或无法判断），并在 `note` 写依据。打分只看当时能获得的信息，不按结果倒推推理好坏；同时区分运气和能力。预测和证伪条件的原文一个字都不改，脚本会对照旧文件逐字检查；原预测写得没法检验时，按 `dossier.md` 的 `supersedes` 规则另开一条。
-5. 重新决策。把独立判断和旧论点并排比较：两者有分歧的地方，就是这次复查最该写清楚的内容。回答现实发生了什么变化，原论点被证实、被推翻还是没变，然后在现价下重新决策，不为维护旧观点而辩护。
-6. 存档。在 `changes` 写明变化，在 `score` 写对上一版决策的计分，至少追加一条新的预测，然后用 `er.py save` 存档。这次复查暴露的方法问题按 `dossier.md` 记为教训。
+1. Prepare. Run `er.py new <market> <code> --out <draft>` to generate a draft that carries forward facts, hypotheses, unexpired forecasts, and invalidation conditions, and fills in `prior`. Set `route` to `review` and `base_route` to the route of the research being reviewed. If scripts cannot run, carry these forward manually per `dossier.md`.
+2. Update facts. Obtain the current price, read all announcements and new periodic reports since the old dossier's `as_of`, and update `facts` and sources. Redo only the parts that have changed.
+3. Independent judgment → `blind`. Before reading the old thesis, action, and forecasts, write your judgment using only the updated facts. If a subagent is available, give it the output of `er.py find <market> <code> --blind` and the new material, and have it independently give its judgment and reasons; record `mode` as `isolated`. The subagent cannot see the old conclusion, which is genuine isolation. Without a subagent, write your own judgment before reading on and set `mode` to `procedural`. If the prior action was to hold unchanged and no new periodic report or major announcement has appeared in the meantime, this step may be skipped; set `mode` to `none`.
+4. Compare and score. Open the old thesis and forecasts. Check each invalidation condition and change `status` to triggered or not triggered; score each due forecast as hit, miss, or unclear and record the basis in `note`. Score reasoning using only information available at the time, not hindsight; also distinguish luck from skill. Do not change a single character of the original forecasts and invalidation conditions: the script compares them verbatim with the old file. If an original forecast cannot be tested as written, create a separate one under the `supersedes` rule in `dossier.md`.
+5. Decide again. Compare the independent judgment and old thesis side by side; disagreements are the points most in need of explanation in this review. Explain what actually changed and whether the original thesis was confirmed, refuted, or unchanged; then decide anew at the current price rather than defending the old view.
+6. Archive. Describe changes in `changes`, score the prior decision in `score`, append at least one new forecast, and archive using `er.py save`. Record methodological problems exposed by the review as lessons per `dossier.md`.
 
-交付格式：开头一句话写出新的行动，以及它和上次相比变了什么；接着用一张表列出旧预测和证伪条件的结果；然后写论点是被证实、被推翻还是不变，以及依据；最后附这次的计分和验收表。被复查的研究原本是公司研究或行业研究，而且结论变了时，同时更新 HTML 报告。
+Delivery format: open with one sentence stating the new action and how it changed from last time; then use a table for the outcomes of old forecasts and invalidation conditions; explain whether the thesis is confirmed, refuted, or unchanged and why; finish with the decision score and acceptance table. If the research reviewed was originally company or industry research and the conclusion changed, update the HTML report as well.
 
-## 何时停止调研
-满足以下三点就停：验收清单中的硬性项已全部通过，或者已记为缺口并写明试过的来源；最强反方已经检验过；再增加信息也不太可能实质改变方向、仓位或执行。研究深度不等于报告长度。
+## When to stop researching
+Stop when all three conditions are met: all mandatory checklist items have passed or been recorded as gaps with sources tried; the strongest opposing case has been tested; and further information is unlikely to materially change direction, sizing, or execution. Research depth is not report length.

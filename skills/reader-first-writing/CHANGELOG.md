@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Convert the regression and preservation suite in `tests/` to an all-English test suite: the Chinese-language cases are now equivalent English cases and criteria, and the Chinese examples in `SKILL.md`, `references/ai-writing-patterns.md` (still covering Chinese conventions in English prose), `references/structure.md`, and `tests/evaluation.md` are given in English. Counts and case IDs are unchanged: 33 regression cases (10 held out) plus 3 whole-piece exercises. The 2.0.0 evaluation numbers were measured on the earlier Chinese-and-English suite.
+
 ## 2.1.0
 
 - Choose material, order, emphasis, and titles before line editing. Add worked contrasts, structural review checks, and separate whole-piece exercises.
@@ -14,7 +18,7 @@
 - Voice and restraint protect the author's voice but not generic staging, and leaving a good text unchanged is a correct result.
 - The 1.x sentence rules stay: personification, subject–verb distance, pre-noun modifier chains, no stacks of three or more nouns, predictive words, denominal and jargon verbs, coined phrases, the missing premise, and decoration in place of explanation. Two are narrowed on purpose: a subject the language lets you drop is restored only when its referent is unclear, and personification in fiction or personal writing counts as voice. Splitting a modifier chain must keep every restriction on its noun.
 - New on-demand references: `references/ai-writing-patterns.md` (patterns with when each earns its place, plus Chinese- and English-specific sections) and `references/editorial-review.md` (long or high-stakes documents, claim-by-claim comparison, optional fresh-reader review).
-- New `tests/`: 33 regression cases, 10 of them held out from tuning, in Chinese and English covering edits, drafting, summaries, reviews, and preservation, with the evaluation protocol and the 2.0.0 results.
+- New `tests/`: 33 regression cases, 10 of them held out from tuning, originally in Chinese and English (now converted to English equivalents) covering edits, drafting, summaries, reviews, and preservation, with the evaluation protocol and the 2.0.0 results.
 - Fixes the 1.1.0 version mismatch between `SKILL.md` and `plugin.json`.
 
 ## 1.1.0

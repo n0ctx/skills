@@ -5,276 +5,276 @@ description: "Use for large software engineering work that needs dependency-awar
 
 # DAG Engineering
 
-把较大的工程任务拆成有依赖关系的子任务（节点），每个节点由子代理在自己的 worktree 和分支里实现，主代理在集成 worktree 中逐个合并验收。返修也遵守这项隔离，子代理不进入集成 worktree 修改或提交。主代理负责调查规划、派发、集成、返修安排和最终验收；调查子代理只读回答具体问题；节点子代理先按 refine 细化，再实现并提交单个节点；审查子代理只读审查。
+Split a large engineering task into dependent subtasks (nodes). Each node is implemented by a subagent in its own worktree and branch, and the main agent merges and accepts them one by one in an integration worktree. Rework follows the same isolation: subagents never enter the integration worktree to modify files or commit. The main agent owns investigation and planning, dispatch, integration, arranging rework, and final acceptance. Investigation subagents are read-only and answer specific questions; node subagents refine their steps first, then implement and commit a single node; review subagents review read-only.
 
-调查深度、子代理数量和验证范围按任务实际复杂度决定；没有独立工作时不为使用子代理而拆分。
+Scale investigation depth, subagent count, and verification scope to the task's actual complexity; do not split work just to use subagents when there is no independent work.
 
-Codex 派发任何子代理时显式设置 `fork_turns="none"`。
+When Codex dispatches any subagent, it explicitly sets `fork_turns="none"`.
 
-## 0. 继续已有 plan
+## 0. Resume an existing plan
 
-开始前查看主工作区的 `.dag/`。存在“plan 状态：进行中”的 plan 时，读取它，结合 Git 实际状态从当前进度继续，不重新拆分。plan 与 Git 不一致时，以核实后的代码状态修正 plan。
+Before starting, check `.dag/` in the main workspace. If a plan with `Plan status: in progress` exists, read it and continue from current progress reconciled with the actual Git state; do not re-decompose it. When the plan and Git disagree, correct the plan against the verified code state.
 
-1. 集成 worktree 存在 `MERGE_HEAD`（`git -C <集成wt> rev-parse -q --verify MERGE_HEAD`）：集成中断，验证结果未知，执行 `git merge --abort` 后把该节点按 `submitted` 重新集成。
-2. 逐个核对节点：
-   - `done`：确认节点提交已合入集成分支（`git -C <集成wt> merge-base --is-ancestor <提交> HEAD`），不重复执行。
-   - `submitted`：节点提交已合入集成分支时，直接标为 `done`（合并提交只在验证通过后产生）；否则按第 6 步集成。
-   - `running`：本会话中代理仍在执行就继续等待。代理已不存在时，查看节点 worktree 的提交和未提交改动，派新代理在同一 worktree 从现有成果继续，不新建 worktree。
-   - `blocked`：读取原因，判断条件是否已经解除。
-   - `pending`：按第 5 步调度。节点还是旧写法（目标、范围、步骤、验收、验证）时，派发前改写成第 4 步的模板。
-3. 所有节点都已 `done`：从第 7 步继续。
+1. The integration worktree has `MERGE_HEAD` (`git -C <integration-wt> rev-parse -q --verify MERGE_HEAD`): an integration was interrupted and its verification outcome is unknown. Run `git merge --abort`, then re-integrate that node as `submitted`.
+2. Check each node in turn:
+   - `done`: confirm the node commit is merged into the integration branch (`git -C <integration-wt> merge-base --is-ancestor <commit> HEAD`); do not execute it again.
+   - `submitted`: if the node commit is already merged into the integration branch, mark it `done` directly (a merge commit is only produced after verification passes); otherwise integrate it per Step 6.
+   - `running`: if the agent is still executing in this session, keep waiting. If the agent no longer exists, inspect commits and uncommitted changes in the node worktree, and dispatch a new agent in that same worktree to continue from the existing work rather than creating a new worktree.
+   - `blocked`: read the reason and judge whether the blocking condition has cleared.
+   - `pending`: schedule per Step 5. If a node is still written in the old format (objective, scope, steps, acceptance, verification), rewrite it into the template in Step 4 before dispatch.
+3. If all nodes are `done`: continue from Step 7.
 
-状态不明时不删除 worktree、分支或未提交改动。
+When status is unclear, never delete worktrees, branches, or uncommitted changes.
 
-## 1. 开集成 worktree
+## 1. Open the integration worktree
 
-每个 DAG 开一个集成 worktree 和分支，只由主代理写入，主工作区不改动。
+Open one integration worktree and branch per DAG, written to only by the main agent; leave the main workspace untouched.
 
 ```bash
 git worktree add "../<repo>-<plan-id>" -b "dag/<plan-id>"
 ```
 
-- `<plan-id>` 用简短的 kebab-case 描述本次工作；分支或目录已存在时换一个名字。
-- 主工作区有未提交改动时，告诉用户这些改动不会进入 worktree，由用户决定先提交还是继续。
-- 验证命令依赖安装步骤（如 `node_modules`、虚拟环境）时，先在集成 worktree 完成安装。
-- 记下起点提交（`git rev-parse HEAD`），整体审查以它为基准。
+- `<plan-id>` is a short kebab-case description of this effort; pick another name if the branch or directory already exists.
+- If the main workspace has uncommitted changes, tell the user those changes will not enter the worktree, and let the user decide whether to commit them first or continue.
+- If verification commands depend on an install step (such as `node_modules` or a virtual environment), run that install in the integration worktree first.
+- Record the starting commit (`git rev-parse HEAD`); the overall review uses it as its baseline.
 
-## 2. 调查与关键设计
+## 2. Investigation and key design
 
-顺序：需求分析 → 定向代码调查 → 统一关键设计。
+Order: requirements analysis → targeted code investigation → unified key design.
 
-主代理先根据需求定位现有实现、相关模块、调用关系和测试，列出影响规划的未知问题。歧义会改变目标、范围或验收标准时，先问用户；其余不确定项写进 plan 的“假设”。
+The main agent first locates existing implementations, relevant modules, call relationships, and tests from the requirements, and lists the unknowns that affect planning. If an ambiguity would change goals, scope, or acceptance criteria, ask the user first; put other uncertainties under `Assumptions` in the plan.
 
-存在多个相互独立的调查问题时，在同一条消息里派发只读调查子代理并行调查；问题少或相互依赖时主代理自己查。调查按具体问题划分（已有实现与复用、关键接口与调用链、共享状态与外部资源、测试与工程约束等），不按目录机械划分。调查子代理直接读集成 worktree，不需要自己的 worktree。指令写明：
+When there are several mutually independent investigation questions, dispatch read-only investigation subagents in parallel in a single message; when there are few questions or they depend on one another, the main agent investigates them itself. Split investigation by specific question (existing implementations and reuse, key interfaces and call chains, shared state and external resources, tests and engineering constraints, etc.), not mechanically by directory. Investigation subagents read the integration worktree directly and do not need worktrees of their own. Their instructions state:
 
-> 只读调查 `<集成wt>`，不修改任何文件，不派发其他代理。目标：<…>。范围：<…>。需要回答：<问题列表>。问题回答完即停止，不做范围外的探索。只汇报：关键事实及位置（文件:符号）、可复用的现有实现、工程约束、未能确认的事项；区分确认的事实和推测。
+> Read-only investigation of `<integration-wt>`: do not modify any file and do not dispatch other agents. Goal: <…>. Scope: <…>. Questions to answer: <question list>. Stop once the questions are answered; no exploration outside scope. Report only: key facts and locations (file:symbol), existing implementations that can be reused, engineering constraints, and anything you could not confirm; distinguish confirmed facts from speculation.
 
-主代理整合结果，处理相互矛盾的结论，只对影响规划的缺口补查。事实足以写出节点的 goal、scope、verify 和 stop 时就停止调查；steps 的细节留给节点子代理开工时细化（第 5 步）。规划时的调查只到能定节点边界的深度：用结构查询（文件与行数、调用关系、依赖边、清单条目）回答，不读函数实现；读懂实现是节点子代理的事。
+The main agent consolidates the results, resolves contradictory conclusions, and only follows up on gaps that affect planning. Stop investigating once the facts are sufficient to write each node's goal, scope, verify, and stop; leave step details for node subagents to refine when they start work (Step 5). Investigation during planning goes only as deep as needed to draw node boundaries: answer with structural queries (file and line counts, call relationships, dependency edges, manifest entries) instead of reading function implementations; understanding implementations is the node subagent's job.
 
-跨模块事实（某个符号被谁调用、某个模块依赖什么、一组文件连同依赖有多大）用语言服务器、ast-grep 或搜索按需查，不整份读源码推导；查到一次就记下复用：主代理或调查子代理查到的，写进相关节点的 refine 结果或 note；节点子代理在汇报里列出新发现的跨节点事实，主代理记进会用到它的下游节点的 refine。下游开工时先看这些记录，记录不足或可能已过时（相关代码已被后续节点改动）再重查。
+Query cross-module facts on demand (who calls a symbol, what a module depends on, how large a group of files plus their dependencies is) using a language server, ast-grep, or search rather than reading whole source files to deduce them; record a fact once and reuse it: whatever the main agent or an investigation subagent finds goes into the relevant node's refine result or note. Node subagents list newly discovered cross-node facts in their reports, and the main agent writes them into the refine sections of downstream nodes that will use them. Downstream nodes check these records first when they start, and re-query only if the records are insufficient or may be stale (the relevant code was changed by later nodes).
 
-然后确定并写进 plan 的“关键设计”：
+Then settle and write into `Key design` in the plan:
 
-- 目标行为和非目标；
-- 直接复用的已有实现、依赖或平台能力；
-- 功能及代码的归属；
-- 跨节点必须一致的接口、数据结构和架构约束；
-- 共享资源和集成条件。
+- Target behaviour and non-goals;
+- Existing implementations, dependencies, or platform capabilities reused directly;
+- Ownership of features and code;
+- Interfaces, data structures, and architectural constraints that must agree across nodes;
+- Shared resources and integration conditions.
 
-只固定跨节点协作必需的设计，节点内部实现留给节点子代理。不为未来需求增加抽象，不重复实现已有能力。
+Fix only the design that cross-node collaboration requires; leave internal implementation of each node to its node subagent. Do not add abstractions for hypothetical future needs or reimplement existing capabilities.
 
-## 3. 拆分 DAG
+## 3. Decompose the DAG
 
-- **节点粒度**：以一个可独立验收的行为为单位，包含使它可运行、可验证的必要接入。配置、脚手架、文档只有一个节点使用时并入该节点，多个节点使用时提成一个上游节点。高耦合、拆开会产生无法验证的中间状态或大量重复修改的工作合并成一个节点；低耦合的工作拆开以便并行。不为增加并行度强行拆分。
-- **逐项核对**：节点需要覆盖大量文件或条目时，先明确核对项和逐项验收标准；可独立核对的范围交给只读子代理并行处理，汇总缺口后再实施。已有核查结论仍有效时直接复用，不重复扫描。
-- **依赖**：只有下游真正需要上游的代码、决定或已验证的行为，或者上游失败会让下游作废时，才写依赖。共享接口已在关键设计中确定、双方能各自实现和测试时，不写依赖，允许并行，由集成验证检查真实对接。不为控制顺序编造依赖。
-- **冲突**：没有依赖但不能安全同时执行的节点才标冲突：逻辑上互相影响的修改，数据库、端口等共享运行资源，迁移序号等必须串行分配的资源。同一文件的普通修改重叠不算冲突，允许并行，由 Git 合并处理；只有重叠集中、合并成本明显高于串行时才标冲突。
-- **仍需实验才能确定的方案**：建一个调查节点产出结论，下游依赖它。
+- **Node granularity**: one independently acceptable behaviour, including the minimal wiring needed to run and verify it. Configuration, scaffolding, and documentation used by only one node go into that node; when shared by multiple nodes, promote them to an upstream node. Merge highly coupled work whose separation would create unverifiable intermediate states or extensive repeated edits into one node; split loosely coupled work so it can run in parallel. Do not split artificially just to increase parallelism.
+- **Item-by-item checks**: when a node must cover a large number of files or items, define the checklist and per-item acceptance criteria first; hand independently checkable ranges to read-only subagents in parallel, aggregate the gaps, and only then implement. Reuse existing check conclusions while they are still valid; do not rescan from scratch.
+- **Dependencies**: declare a dependency only when downstream genuinely needs upstream's code, decisions, or verified behaviour, or when upstream failure would invalidate downstream. Do not declare a dependency when the shared interface is already fixed in Key design and each side can implement and test independently; allow parallelism and let integration verification test the real fit. Never invent dependencies to control ordering.
+- **Conflicts**: mark a conflict only between nodes that have no dependency but cannot safely run at the same time: logically interacting edits, shared runtime resources such as databases or ports, or resources that must be allocated serially such as migration numbers. Ordinary overlapping edits to the same file are not a conflict: allow parallelism and let Git merge them; mark a conflict only when overlap is concentrated and merge cost is clearly higher than serial execution.
+- **Approaches that still need experiments to decide**: create an investigation node that produces a conclusion, and have downstream nodes depend on it.
 
-每个节点按第 4 步的模板写。规划时写 goal、scope、verify、stop、refine；steps 由节点子代理开工时按 refine 细化（第 5 步），规划时已能确定的步骤可以先写。
+Write each node using the template in Step 4. During planning, write goal, scope, verify, stop, and refine; the node subagent refines steps from refine when starting work (Step 5), though steps you can already determine during planning may be written up front.
 
-- goal：一两句，做完后什么行为成立。
-- scope：允许修改的文件或目录、明确不许改的部分，以及必须遵守的关键设计和业务约束。
-- verify：可观察的验收结果，以及能直接运行的真实命令，包含受本节点改动影响的现有守卫，如文档体量、代码复杂度、分层和契约检查。优先用窄入口；没有窄入口才运行完整检查，完整检查不与其他验证并发。
-- stop：本节点特有的停下汇报条件，如“归属按规则判不出”“某接口不存在”。通用条件已在派发指令里，不重复写。
-- refine：写出 steps 需要查清的事项，写成可执行的查询，如“列出 X 前缀下的全部条目及其依赖的未处理模块”“列出 Y 的全部调用方”。由节点子代理在开工第一段完成。规划或调查时已经查到的结论直接写在 refine 里并标明已查，子代理直接用，不重查；refine 只把尚未回答的项留作查询。没有待查事项写“无”。
-- steps：有序步骤，每条只做一件可核对的事，写到模块、命令、接口一级：做什么、落在哪、对外行为是什么。函数一级只在边界处写：同一文件要分给不同节点，或某个函数的归属有争议时，列出边界两侧各有哪些函数。
+- goal: one or two sentences on what behaviour holds once done.
+- scope: files or directories allowed to be modified, parts explicitly forbidden to change, and the key design and business constraints that must be obeyed.
+- verify: observable acceptance outcomes and real commands that run directly, including existing guards affected by this node's changes, such as documentation size, code complexity, layering, and contract checks. Prefer narrow entry points; only run the full check when no narrow entry exists, and never run the full check concurrently with other verification.
+- stop: conditions specific to this node for stopping and reporting back, such as "ownership cannot be determined by the rules" or "a given interface does not exist". Generic conditions are already in the dispatch instructions; do not repeat them.
+- refine: what must be found out to write steps, phrased as executable queries, such as "list all entries under prefix X and the unhandled modules they depend on" or "list all callers of Y". Completed by the node subagent in its opening pass. Conclusions already found during planning or investigation are written directly into refine and marked as already verified so the subagent uses them without re-querying; refine leaves only unanswered items as queries. Write "none" if there is nothing to look up.
+- steps: ordered steps, each doing one verifiable thing, specified down to the module, command, and interface level: what to do, where it lands, and what its external behaviour is. Go to function level only at boundaries: when the same file is split across different nodes, or when ownership of a function is disputed, list the functions on each side of the boundary.
 
-来源材料和关键设计已经确定的值、条件、边界，直接写进相关节点，不留给子代理推导。文件、符号和命令必须来自实际代码，不得编造。以下写法要改掉：
+Values, conditions, and boundaries already fixed by the source material and Key design are written directly into the relevant nodes, not left for subagents to deduce. Files, symbols, and commands must come from real code and must never be fabricated. Replace the following kinds of writing:
 
-- “酌情实现”“处理边界情况”这类不可执行的描述；
-- 验收标准只复述实现动作，如“实现了 X”；
-- 行为类验收只靠文件存在、能导入或关键词搜索来证明；
-- 分类或取舍只引用规则名、文档章节（如“按 D7 判”），不写默认动作和例外条件。
+- Non-actionable descriptions like "implement as appropriate" or "handle edge cases";
+- Acceptance criteria that merely restate the implementation action, such as "implemented X";
+- Behavioural acceptance proven only by file existence, importability, or keyword search;
+- Classification or trade-off rules that cite only a rule name or document section (such as "decide per D7") without stating the default action and exception conditions.
 
-派发前检查 plan，回答两组问题。
+Before dispatch, check the plan by answering two sets of questions.
 
-**计划全部完成后，全局验收标准是否必然达成。**按以下各项找缺口：
+**Once the whole plan is finished, will the global acceptance criteria necessarily be met?** Look for gaps along each of these:
 
-1. 范围从实际来源枚举，不只从需求推：涉及的代码、配置、版本库外的文件与本机状态、安装与部署方式、其他运行平台、外部调用方。每一项恰好归一个节点，或写进非目标。
-2. 每条验证都成立：能在目标环境运行；运行时不写生产数据或外部系统，确需写入的节点写明隔离方式；通过即能推出对应的验收结论；验证所用的工具本身已被验证。
-3. 计划引入的临时豁免、兼容层、过渡数据和工具，都有节点负责撤除或转正。
-4. 写外部系统、切换生产环境、只在其他平台运行的路径，交付前至少有一个节点在真实环境实际运行一次。
-5. 节点之间接口与架构一致；依赖、冲突没有错误或遗漏；节点之间的集成有节点负责；每个节点的 refine 能查出 steps，verify 都能执行。
+1. Scope is enumerated from actual sources, not deduced only from the requirements: affected code, configuration, files outside version control and local machine state, installation and deployment methods, other runtime platforms, external callers. Each item belongs to exactly one node or is listed in non-goals.
+2. Every verification holds: it runs in the target environment; it does not write production data or external systems at runtime (nodes that genuinely must write state specify their isolation method); passing implies the corresponding acceptance conclusion; the tools used for verification have themselves been verified.
+3. Every temporary exemption, compatibility shim, transitional data, and tool introduced by the plan has a node responsible for removing it or promoting it to permanent status.
+4. Paths that write to external systems, switch production environments, or run only on other platforms are actually run once in the real environment by at least one node before delivery.
+5. Interfaces and architecture agree across nodes; dependencies and conflicts have no errors or omissions; some node is responsible for integrating between nodes; each node's refine can produce its steps and its verify can be executed.
 
-缺口补成节点。补不了，或补上的代价需要用户取舍时，写进 plan 的“完成度缺口”，交用户决定。
+Fill gaps by adding nodes. If a gap cannot be filled, or filling it requires a user trade-off on cost, write it into `Completion gaps` in the plan and leave it to the user to decide.
 
-**设计是否浪费时间。**
+**Does the design waste time?**
 
-6. 每个节点的产出都有下游使用者，验证也算；没有使用者的节点删掉。
-7. 需要用户决定或在场、会改变既有行为的节点，不让其他节点等它；有下游必须等它时，拆成不改行为的部分（先做）和改行为的部分（后做）。
-8. 两个以上节点要用的同一能力或工具，提成一个上游节点，不让各节点各做一遍。逐个节点确认它的 verify 靠什么证明：两个以上节点要用同一种验证手段（新旧对照、回放、产物比对等）时，也提成上游工具节点，该节点的 verify 包含用一个已知有差异的样本证明工具能报出差异。两个以上节点要反复查同一份大型资料（清单、映射表、决策文档），而项目没有按需查询的入口时，也提一个上游节点补上查询入口。
-9. 估出每个节点需要读懂和修改的量（按 scope 内文件加它依赖的、尚未处理的代码计算）。量大到一个子代理难以稳妥完成，或横跨互不相关、能各自独立验收的模块时，拆开；内聚紧、拆开会产生无法验证的中间状态的，量大也不拆。行数只是判断依据，不设固定阈值。估不出的，把要算的内容写进 refine，由节点子代理开工第一段估算；拆法要在建 worktree 前定时，按第 5 步先派调查子代理估算。
-10. 没有重复实现已有能力，没有不必要的拆分或过度设计，可以安全并行的节点没有被串行。
+6. Every node's output has a downstream consumer, counting verification as a consumer; delete nodes with no consumer.
+7. Nodes that need a user decision or presence, or would change existing behaviour, do not make other nodes wait on them; if downstream nodes must wait on one, split it into a part that does not change behaviour (done first) and a part that changes behaviour (done later).
+8. The same capability or tool needed by two or more nodes is promoted to an upstream node rather than built separately by each. Check node by node what its verify relies on to prove its claim: when two or more nodes need the same verification method (old-vs-new comparison, replay, artifact diffing, etc.), promote that too to an upstream tooling node, whose verify includes proving with a sample known to differ that the tool can report the difference. When two or more nodes repeatedly consult the same large reference material (a manifest, mapping table, decision document) and the project has no on-demand query entry point, promote an upstream node to provide that query entry point as well.
+9. Estimate how much code each node must read and modify (files in scope plus the code they depend on that has not yet been handled). If the volume is more than one subagent can reliably complete, or spans unrelated modules that could each be accepted independently, split it; if tightly cohesive and splitting would create unverifiable intermediate states, do not split even if large. Line counts are a guide only, with no fixed threshold. When volume cannot be estimated, write what to measure into refine and let the node subagent estimate it in its first pass; if the split must be settled before creating worktrees, dispatch an investigation subagent per Step 5 to estimate first.
+10. No reimplementation of existing capabilities, no unnecessary splits or over-design, and nodes that can safely run in parallel are not serialized.
 
-节点不超过 5 个时由主代理检查。超过 5 个时，先把草稿按第 4 步写到 `.dag/<plan-id>.md`，再派一个只读子代理审查，只给它 plan、需求和代码位置，不给主代理的推理过程：
+When there are 5 or fewer nodes, the main agent checks this itself. When there are more than 5 nodes, first write the draft to `.dag/<plan-id>.md` per Step 4, then dispatch a read-only subagent to review it, giving it only the plan, requirements, and code locations — not the main agent's reasoning process:
 
-> 只读审查 `<plan 路径>`，不修改任何文件，不派发其他代理。需求：<原始需求或其位置>。代码：`<集成wt>`。按以下各项逐条检查：<上面 1–10 项原文>。只汇报：完成目标的缺口、浪费时间的设计、需要用户决定的事项；每条写位置、证据（文件:符号、命令输出或 plan 原文）和最小修改建议，区分确定的问题和推测。
+> Read-only review of `<plan path>`: do not modify any file and do not dispatch other agents. Requirements: <original requirements or their location>. Code: `<integration-wt>`. Check item by item against: <verbatim items 1–10 above>. Report only: gaps that would prevent meeting the goal, designs that waste time, and matters needing a user decision; for each, give location, evidence (file:symbol, command output, or verbatim plan text), and a minimal change suggestion, distinguishing definite problems from speculation.
 
-主代理只修改有具体证据的问题。
+The main agent changes only problems backed by concrete evidence.
 
-## 4. 保存 plan
+## 4. Save the plan
 
-写到**主工作区**的 `.dag/<plan-id>.md`，不放进任何 worktree，避免被提交。`.dag/` 未被 Git 忽略时，把它加到 `.git/info/exclude`。
+Write to `.dag/<plan-id>.md` in the **main workspace**, not inside any worktree, so it cannot be committed. If `.dag/` is not ignored by Git, add it to `.git/info/exclude`.
 
 ```markdown
 # <plan-id>
 
-- 目标：
-- 全局验收标准：
-- 非目标：
-- 假设：
-- 完成度缺口：<计划做完仍不能保证达成的部分，及用户的决定；没有写“无”>
-- 关键设计：
-- plan 状态：进行中
-- 集成 worktree：<路径>  分支：dag/<plan-id>  起点：<sha>
-- 接口记录：`.dag/<plan-id>-interfaces.md`
+- Goal:
+- Global acceptance criteria:
+- Non-goals:
+- Assumptions:
+- Completion gaps: <parts the plan still cannot guarantee, and the user's decision; write "None" if there are none>
+- Key design:
+- Plan status: in progress
+- Integration worktree: <path>  Branch: dag/<plan-id>  Base commit: <sha>
+- Interface log: `.dag/<plan-id>-interfaces.md`
 
-## 节点
+## Nodes
 
-### N1 <标题>
+### N1 <title>
 #### goal
 #### scope
 #### steps
-<节点子代理开工时细化>
+<refined by the node subagent when starting work>
 #### verify
 #### stop
 #### refine
 #### state
-- 依赖：无
-- 冲突：无
-- 状态：pending
-- worktree：  分支：  提交：
+- Depends on: none
+- Conflicts with: none
+- Status: pending
+- Worktree:   Branch:   Commit:
 
-## 执行记录
-- N1：<合并提交 sha> <一句话结果>。<返修、异常或遗留问题；没有不写>
+## Execution log
+- N1: <merge commit sha> <one-sentence result>. <rework, exceptions, or remaining issues; omit if none>
 ```
 
-接口记录文件与 plan 放在一起，每个节点合入时追加一节，节点子代理可以只读它：
+The interface log file lives next to the plan. Append a section each time a node is merged; node subagents may read it read-only:
 
 ```markdown
-## N1（<合并提交 sha>）
-- <接口、命名与位置>：<形状与用法>
+## N1 (<merge commit sha>)
+- <interface, name, and location>: <shape and usage>
 ```
 
-执行记录只写结果和遗留；对外接口写进接口记录文件，跨节点事实写进会用到它的下游节点的 refine，对照差异等细节留在节点的提交说明和汇报文件里。
+The execution log records only results and remaining issues; write external interfaces into the interface log file, cross-node facts into the refine of downstream nodes that will use them, and leave comparison details and similar specifics in the node's commit message and report file.
 
-goal 到 refine 都传给节点子代理；state 只供主代理使用。
+goal through refine are passed to the node subagent; state is for the main agent only.
 
-状态取值：
+Status values:
 
-- `pending`：未派发；
-- `running`：子代理正在实现或返修；
-- `submitted`：子代理已提交，等待集成；
-- `done`：已合入集成分支并通过主代理验收；
-- `blocked`：无法继续，原因写进执行记录。
+- `pending`: not dispatched;
+- `running`: the subagent is implementing or reworking it;
+- `submitted`: the subagent has committed it and is waiting for integration;
+- `done`: merged into the integration branch and accepted by the main agent;
+- `blocked`: cannot proceed; record the reason in the execution log.
 
-plan 只由主代理修改。每次状态变化都立即更新，它是跨会话继续工作的依据。
+Only the main agent modifies the plan. Update it immediately on every status change; it is the basis for resuming work across sessions.
 
-保存后向用户简要展示节点、依赖、可并行的节点、完成度缺口，以及全部需要用户决定的事项（一次列全，不分轮询问）。用户只要求出计划时在这里停下；否则继续执行。
+After saving, briefly show the user the nodes, dependencies, parallelizable nodes, completion gaps, and every item needing a user decision (list them all at once rather than asking in rounds). Stop here if the user asked only for a plan; otherwise continue execution.
 
-## 5. 动态派发
+## 5. Dynamic dispatch
 
-依赖全部 `done`、且与 `running`/`submitted` 节点没有冲突的 `pending` 节点即为就绪节点。找出全部就绪节点，在同一条消息里并行派发，不设固定的并发上限，实际并发以代理工具和环境允许为准。之后每有节点 `done`，立即重新找就绪节点并派发，不等待其他独立节点结束。
+A `pending` node whose dependencies are all `done` and which has no conflict with any `running` or `submitted` node is a ready node. Find all ready nodes and dispatch them in parallel in a single message, with no fixed concurrency cap; actual concurrency follows what the agent tooling and environment allow. Thereafter, whenever a node becomes `done`, immediately find ready nodes again and dispatch them without waiting for other independent nodes to finish.
 
-派发每个节点前，主代理只做前置核对：列出本节点用到的上游决定、接口、命名和规则，确认都已合入集成分支 HEAD。其中某项还会被 `running` 或 `pending` 的节点改变时，给本节点补上依赖，暂不派发。
+Before dispatching each node, the main agent performs only pre-dispatch checks: list the upstream decisions, interfaces, names, and rules this node uses, and confirm they are all merged into the HEAD of the integration branch. If any of them will also be changed by a `running` or `pending` node, add that dependency to this node and do not dispatch it yet.
 
-refine 里的查询由节点子代理在开工第一段完成，主代理不自己跑。以下两种情况例外，先按第 2 步派只读调查子代理，只收结论：
+The queries in refine are run by the node subagent in its first pass, not by the main agent. Two exceptions: dispatch a read-only investigation subagent per Step 2 first and collect only its conclusions:
 
-- 节点可能要拆成可并行的多个节点，拆法要在建 worktree 前定：调查子代理按 refine 估算体量与耦合，主代理按第 3 步第 9 项拆分后再分别派发。
-- 几个就绪节点要查同一个问题：派一个调查子代理一起回答，不一个节点派一个。
+- A node may need to be split into several parallel nodes, and the split must be settled before creating worktrees: an investigation subagent estimates volume and coupling per refine, and the main agent splits per Step 3 item 9 and dispatches each piece separately.
+- Several ready nodes need the answer to the same question: dispatch one investigation subagent to answer it together, not one per node.
 
-然后从集成分支当前 HEAD（最新已验收的集成提交）创建节点 worktree，把路径、分支写进 plan 并标为 `running`：
+Then create the node worktree from the current HEAD of the integration branch (the latest accepted integration commit), write path and branch into the plan, and mark the node `running`:
 
 ```bash
-git -C <集成wt> worktree add "../<repo>-<plan-id>-<node-id>" -b "dag-node/<plan-id>/<node-id>" HEAD
+git -C <integration-wt> worktree add "../<repo>-<plan-id>-<node-id>" -b "dag-node/<plan-id>/<node-id>" HEAD
 ```
 
-验证依赖安装步骤时，在指令中要求节点子代理先在自己的 worktree 完成安装。
+If verification depends on an install step, require the node subagent in the instructions to complete that install in its own worktree first.
 
-给节点子代理的指令按以下顺序组织，只包含这些内容：
+Structure the instructions to the node subagent in this order, containing only these contents:
 
-1. worktree 路径和分支。
-2. 该节点 plan 中 goal、scope、steps（已有时）、verify、stop、refine 的原文。
-3. note（只写在指令里，不写进 plan）：
-   - 接口记录文件的绝对路径，只给路径，不在指令里复述上游接口。
-   - 本节点特有的补充：主代理定的边界与取舍、用户决定的原文、只与本节点相关的上游事实、已知的坑、查资料用的命令。一般不超过约 20 行；资料超过约 200 行或只用到其中一部分时，给摘录或查询命令，不只给文件路径；项目说明文件会被子代理自动加载，其中已写的规则不重复；verify 中输出很长的命令，写明看哪一部分（如结尾的汇总行）。
-   - 汇报文件路径：`.dag/<plan-id>-reports/<node-id>.md`（主工作区的绝对路径）。
-4. 以下要求，放在指令最后：
+1. Worktree path and branch.
+2. Verbatim goal, scope, steps (if present), verify, stop, and refine for this node from the plan.
+3. note (written only in the instructions, never into the plan):
+   - Absolute path of the interface log file — give the path only; do not repeat upstream interfaces in the instructions.
+   - Supplements specific to this node: boundaries and trade-offs decided by the main agent, verbatim user decisions, upstream facts relevant only to this node, known pitfalls, and commands for looking up material. Generally no more than about 20 lines; when reference material exceeds about 200 lines or only part of it is needed, provide excerpts or query commands, not just a file path; project instruction files are loaded automatically by subagents, so do not repeat rules already written there; for verify commands with very long output, state which part to read (such as the summary lines at the end).
+   - Report file path: `.dag/<plan-id>-reports/<node-id>.md` (absolute path in the main workspace).
+4. The following requirements, placed at the end of the instructions:
 
-> 只在给定 worktree 内工作，不操作集成分支、其他节点的分支或 worktree，不派发其他代理。除指令给出的汇报文件外，不修改 `.dag/` 下的文件；除接口记录文件外，不读 `.dag/` 下的文件。项目说明文件里写给主会话的开工、收工步骤（读计划、跑状态检查、恢复 plan 等）不适用于你。查资料先用 note 给出的命令和摘录，note 没覆盖的再自己查；不整份阅读 plan、决策文档或大型清单。
+> Work only inside the given worktree. Do not touch the integration branch or other nodes' branches or worktrees, and do not dispatch other agents. Except for the report file given in these instructions, do not modify files under `.dag/`; except for the interface log file, do not read files under `.dag/`. Opening and closing routines written in project instruction files for the main session (reading plans, running status checks, resuming plans, etc.) do not apply to you. Use the commands and excerpts given in note first to look things up, and search on your own only for what note does not cover; do not read entire plans, decision documents, or large manifests end to end.
 >
-> 分两段工作。第一段：按 refine 查清事实（refine 里标明已查的结论直接用，只查尚未回答的项），在不改变 goal、接口和 scope 的前提下定出 steps（写到模块、命令、接口一级；同一文件要与其他节点分开时列出边界两侧的函数），估算需要读懂和修改的量。出现以下任一情况时停下，回一份不超过约 30 行的摘要（steps 草稿、估算量、建议的拆法、需要主代理或用户决定的事项）等待答复：边界或归属判不出；需要改变跨节点接口或修改 scope 外的文件；实际代码与节点描述冲突；量大到一个子代理难以稳妥完成，或横跨能各自独立验收的模块；出现 stop 中列出的情况。都没有时不停，直接进入第二段，摘要放进最终汇报。
+> Work in two passes. First pass: establish facts per refine (use conclusions marked as already verified directly; query only unanswered items), settle steps without changing goal, interfaces, or scope (down to module, command, and interface level; list the functions on each side of the boundary where the same file must be split from other nodes), and estimate how much code must be read and modified. Stop and reply with a summary of no more than about 30 lines (draft steps, estimated volume, proposed split, and matters needing a main-agent or user decision) and wait for an answer if any of these holds: a boundary or ownership cannot be determined; a cross-node interface must change or a file outside scope must be modified; the actual code conflicts with the node description; the volume exceeds what one subagent can reliably complete or spans modules that can each be accepted independently; or a stop condition listed in stop occurs. If none holds, do not stop — go straight into the second pass and include that summary in your final report.
 >
-> 第二段：按 steps 实现，在不改变 goal、接口和 scope 的前提下自行决定局部实现方式。运行 verify 中的命令，通过后提交本节点的全部改动，提交信息为 `<plan-id>/<节点>: <摘要>`，确认 `git status` 干净。验证未通过时不提交。第二段中出现第一段列出的停下情况，或实际量超过第一段估算的约两倍，停下汇报，不要自行扩展；已完成的部分能通过 verify 中适用的命令就先提交，不能就保留在 worktree 不提交，汇报里列出已完成和剩余的工作。
+> Second pass: implement per steps, deciding local implementation details yourself without changing goal, interfaces, or scope. Run the commands in verify; after they pass, commit all changes for this node with commit message `<plan-id>/<node>: <summary>`, and confirm `git status` is clean. Do not commit when verification fails. If a stop condition listed in the first pass occurs during the second pass, or the actual volume exceeds roughly twice the first-pass estimate, stop and report instead of expanding on your own; if the completed part passes the applicable commands in verify, commit it first, and if not, leave it uncommitted in the worktree, listing completed and remaining work in the report.
 >
-> 结束或停下时，把完整汇报（改动摘要、验证命令及完整结果、对照差异、偏差说明）写进汇报文件，只回给主代理不超过约 40 行：状态（DONE：完成且验证通过；DONE_WITH_CONCERNS：完成但有疑虑；BLOCKED：无法完成或停下）、提交 sha、验证结果一行、对外接口的新增或改变、新发现的跨节点事实（如某个符号还被哪些模块使用、某个接口实际的形状）、疑虑或阻塞原因、需要决定的事项。
+> When finishing or stopping, write the full report (summary of changes, verification commands and complete results, comparison diffs, explanation of deviations) to the report file, and reply to the main agent with no more than about 40 lines: status (DONE: finished and verification passed; DONE_WITH_CONCERNS: finished with concerns; BLOCKED: unable to complete or stopped), commit sha, one-line verification result, new or changed external interfaces, newly discovered cross-node facts (such as which other modules also use a symbol, or an interface's actual shape), concerns or blocking reasons, and matters needing a decision.
 
-子代理第一段停下回摘要时，主代理核对边界和需要决定的事项（需要用户决定的先问用户），把确认的 steps 写回 plan，再用代理工具的续接能力（Claude Code 的 SendMessage；Codex 向同一代理发送后续输入）让同一个子代理继续第二段，不新派代理，避免重读它已读过的代码。建议拆分时，按第 6 步“plan 本身有误”的规则拆：原子代理继续其中一部分，其余部分作为新节点从第 5 步派发。原代理无法续接时，派新代理在同一 worktree 继续，并附上摘要。
+When a subagent stops after the first pass and returns a summary, the main agent checks boundaries and matters needing decisions (asking the user first for anything requiring a user decision), writes the confirmed steps back into the plan, and uses the agent tool's continuation capability (SendMessage in Claude Code; sending follow-up input to the same agent in Codex) to have the same subagent continue into the second pass — do not dispatch a new agent, to avoid re-reading code it has already read. If a split is recommended, split per the "the plan itself is wrong" rule in Step 6: the original subagent continues with one part, and the remaining parts are dispatched as new nodes from Step 5. If the original agent cannot be continued, dispatch a new agent in the same worktree to continue, attaching the summary.
 
-子代理返回提交后，把提交 sha 写进 plan，标为 `submitted`，进入第 6 步。
+After a subagent returns with a commit, write the commit sha into the plan, mark the node `submitted`, and proceed to Step 6.
 
-等待规则（调查、审查子代理同样适用）：
+Waiting rules (also apply to investigation and review subagents):
 
-- 有具体且不与子代理范围冲突的独立工作（如集成已提交的节点）时，先完成它；没有时进入原生等待。
-- Claude Code 使用后台代理的完成通知或原生等待。Codex 直接调用代理工具，不放入 `functions.exec` 或 `functions.wait`；`wait_agent` 设置 `timeout_ms=600000`，若工具参数不支持该值，使用允许的最长等待。工具只能批量返回结果时按其能力处理，不模拟不存在的通知。
-- 不用循环短暂 sleep、查询代理列表或重复查看 Git 状态代替等待，也不为发送进度更新而缩短等待。
-- 收到结果或用户消息后立即处理。仅等待超时不代表失败，继续等待，不重新派发仍在执行的节点。
+- When you have concrete independent work that does not conflict with a subagent's scope (such as integrating an already submitted node), do that work first; when you do not, enter native waiting.
+- In Claude Code, use background-agent completion notifications or native waiting. In Codex, call the agent tool directly, not inside `functions.exec` or `functions.wait`; set `timeout_ms=600000` on `wait_agent`, or the longest allowed wait if the tool parameters do not support that value. When the tool can only return results in batches, work within its capability; do not simulate notifications that do not exist.
+- Do not substitute loops of short sleeps, polling the agent list, or repeatedly checking Git status for waiting, and do not shorten waits just to send progress updates.
+- Handle results or user messages immediately upon receipt. A wait timeout alone is not a failure: keep waiting, and do not redispatch a node that is still executing.
 
-## 6. 逐节点集成验收
+## 6. Per-node integration and acceptance
 
-主代理在集成 worktree 中一次集成一个 `submitted` 节点，其他子代理继续工作。不直接采信子代理的汇报：
+The main agent integrates one `submitted` node at a time in the integration worktree while other subagents keep working. Do not take a subagent's report on trust:
 
-1. `git -C <集成wt> diff --stat HEAD...<节点分支>`：改动的文件都在节点 scope 内；节点 worktree 的 `git status` 没有遗留的未提交改动。再看与其他节点共用的文件（公共模块、配置、守卫基线、清单、契约测试）的完整 diff，确认符合 goal 和关键设计。节点自有的新代码靠第 3 步的验证和实测行为判断，不逐行阅读；需要细节时读汇报文件里相关的段落。
-2. 合并但先不提交：
+1. `git -C <integration-wt> diff --stat HEAD...<node-branch>`: all changed files are within the node's scope, and `git status` in the node worktree has no leftover uncommitted changes. Also read the full diff of files shared with other nodes (common modules, configuration, guard baselines, manifests, contract tests) to confirm they match goal and Key design. Judge a node's self-contained new code by the verification in item 3 of this step and by tested behaviour rather than reading it line by line; read relevant passages of the report file when you need detail.
+2. Merge without committing yet:
    ```bash
-   git -C <集成wt> merge --no-ff --no-commit "dag-node/<plan-id>/<node-id>"
+   git -C <integration-wt> merge --no-ff --no-commit "dag-node/<plan-id>/<node-id>"
    ```
-3. 在集成 worktree 运行该节点 verify 中的命令，以及受合并影响的集成检查；对照 verify 的验收结果逐条核对，至少实际验证一条行为。受影响守卫的新增失败在本节点修复，不留到最终验收；已有失败单独记录，不放宽阈值或基线。不要求每次都跑完整测试套件。
-4. 全部通过：`git -C <集成wt> commit --no-edit`，节点标为 `done`，写一行执行记录，把对外接口追加进接口记录文件，把跨节点事实写进会用到它的下游节点的 refine，然后回到第 5 步派发新解锁的节点。
+3. Run this node's verify commands in the integration worktree, plus integration checks affected by the merge; check each acceptance outcome in verify one by one, actually verifying at least one behaviour. New failures in affected guards are fixed within this node, not deferred to final acceptance; pre-existing failures are recorded separately without loosening thresholds or baselines. Running the full test suite every time is not required.
+4. Once everything passes: `git -C <integration-wt> commit --no-edit`, mark the node `done`, write one execution-log line, append external interfaces to the interface log file, write cross-node facts into the refine of downstream nodes that will use them, then return to Step 5 to dispatch newly unlocked nodes.
 
-清单覆盖类验收须逐项记录已核实的结论、待核实项和缺口。只有全部声明范围已核实并满足验收标准，才能标为 `done`；文件存在、正文非空或抽样通过不能代替逐项覆盖。
+Checklist-coverage acceptance must record verified conclusions, unverified items, and gaps item by item. Mark a node `done` only when its entire claimed scope has been verified and meets acceptance criteria; file existence, non-empty body text, or passing a sample cannot substitute for item-by-item coverage.
 
-合并出现冲突时，双方意图清楚的普通重叠由主代理直接解决，再执行第 3 步。
+When a merge conflicts, resolve ordinary overlaps directly in the main agent when both sides' intent is clear, then run the verification in item 3 of this step.
 
-其余冲突或检查未通过时，撤销未完成的合并（`git -C <集成wt> merge --abort`），集成分支保持在上一个已验收提交，节点提交保留在节点分支上。按问题归属处理：
+For other conflicts or failed checks, abort the unfinished merge (`git -C <integration-wt> merge --abort`), leaving the integration branch at the last accepted commit and the node commit on the node branch. Handle by ownership of the problem:
 
-- **节点实现缺陷**：节点标回 `running`，把具体问题交回原节点子代理在原 worktree 修复后重新提交；原代理不可续接时，派新代理在同一 worktree 继续。主代理不默认亲自重写节点实现。
-- **需要节点参考最新集成成果的冲突**：让节点子代理在自己的 worktree 合并 `dag/<plan-id>` 后解决冲突、重新验证并提交。
-- **跨节点接口或逻辑冲突**：主代理确定正确设计，更新 plan 的关键设计和相关节点，再交给相关节点子代理调整。
-- **plan 本身有误**（scope、steps、依赖或 verify 与实际代码不符）：根据新发现的代码事实只修改受影响的节点、依赖和验收，保留有效的已完成成果，不重新设计整个 DAG。修改涉及全局验收标准或非目标时，先问用户。
-- 子代理汇报 `DONE_WITH_CONCERNS`：疑虑影响验收标准时按未通过处理；否则照常集成，把疑虑写进执行记录。
-- 子代理因实际量超出估算而停下：已提交的部分能独立验收时，把本节点的 goal、scope、verify 改成已完成的部分，按本步集成；剩余工作按“plan 本身有误”拆成新节点，从第 5 步派发。已提交部分不能独立验收时，不集成，节点保持 `running`，把剩余工作写进该节点的 steps，派新代理在同一 worktree 从现有成果继续。
-- 子代理汇报 `BLOCKED` 或节点无法继续：标为 `blocked` 并记录具体原因，依赖它的节点不派发，其他节点继续。没有就绪或运行中的节点、但仍有 `blocked` 节点时，停下向用户报告阻塞原因，等用户决定后再继续；不进入第 7 步。
+- **Defect in node implementation**: set the node back to `running`, hand the concrete problem to the original node subagent to fix and re-commit in its original worktree; if the original agent cannot be continued, dispatch a new agent in the same worktree to continue. The main agent does not rewrite the node's implementation itself by default.
+- **Conflict that needs the node to incorporate the latest integrated work**: have the node subagent merge `dag/<plan-id>` in its own worktree, resolve conflicts, re-verify, and commit.
+- **Cross-node interface or logic conflict**: the main agent determines the correct design, updates Key design and the affected nodes in the plan, then hands them to the relevant node subagents to adjust.
+- **The plan itself is wrong** (scope, steps, dependencies, or verify do not match actual code): using newly discovered code facts, modify only the affected nodes, dependencies, and acceptance, preserving valid completed work rather than redesigning the whole DAG. If changes touch global acceptance criteria or non-goals, ask the user first.
+- Subagent reports `DONE_WITH_CONCERNS`: if the concerns affect acceptance criteria, treat as failed; otherwise integrate as usual and record the concerns in the execution log.
+- Subagent stops because actual volume exceeds the estimate: if the committed part can be accepted independently, narrow this node's goal, scope, and verify to the completed part and integrate per this step; split the remaining work into a new node under "the plan itself is wrong" and dispatch from Step 5. If the committed part cannot be accepted independently, do not integrate; keep the node `running`, write the remaining work into its steps, and dispatch a new agent in the same worktree to continue from the existing work.
+- Subagent reports `BLOCKED` or a node cannot continue: mark it `blocked` and record the specific reason; do not dispatch nodes that depend on it, and keep other nodes going. If no nodes are ready or running but `blocked` nodes remain, stop and report the blockers to the user, continuing only after the user decides; do not proceed to Step 7.
 
-节点 `done` 后清理它的 worktree 和分支。worktree 有未提交改动时停下检查，不使用 `--force` 或 `-D`：
+After a node becomes `done`, clean up its worktree and branch. If the worktree has uncommitted changes, stop and inspect; never use `--force` or `-D`:
 
 ```bash
-git -C <节点wt> status --porcelain
-git -C <集成wt> worktree remove "<节点wt>"
-git -C <集成wt> branch -d "dag-node/<plan-id>/<node-id>"
+git -C <node-wt> status --porcelain
+git -C <integration-wt> worktree remove "<node-wt>"
+git -C <integration-wt> branch -d "dag-node/<plan-id>/<node-id>"
 ```
 
-`blocked`、返修中或状态不明的节点保留 worktree 和分支。
+Keep the worktree and branch for `blocked` nodes, nodes under rework, or nodes with unclear status.
 
-## 7. 整体审查
+## 7. Overall review
 
-所有节点都 `done` 后，派一个只读子代理审查集成分支的完整改动：
+Once all nodes are `done`, dispatch a read-only subagent to review the full changes on the integration branch:
 
-> 只读审查 `<集成wt>` 中 `<起点sha>..HEAD` 的全部改动，不修改任何文件，不派发其他代理。对照以下目标、全局验收标准和非目标检查：需求覆盖、跨节点接口和行为的一致性、重复实现、偏离关键设计的架构、正确性缺陷、遗留的调试或临时代码、重要测试是否缺失或没有真正覆盖声称的行为。每个问题给出位置、证据和涉及的节点，区分确定的问题和推测；另列需要用户决定的事项。
+> Read-only review of all changes in `<base-sha>..HEAD` in `<integration-wt>`: do not modify any file and do not dispatch other agents. Check against the following goals, global acceptance criteria, and non-goals: requirements coverage, consistency of cross-node interfaces and behaviour, duplicate implementations, architecture diverging from Key design, correctness defects, leftover debug or temporary code, and whether important tests are missing or fail to actually cover the claimed behaviour. For each issue, give location, evidence, and the nodes involved, distinguishing definite problems from speculation; list separately matters needing a user decision.
 
-指令中附上 plan 的目标、全局验收标准、非目标和关键设计。
+Attach the plan's goals, global acceptance criteria, non-goals, and Key design to the instructions.
 
-主代理核实每个问题后按归属安排修复：需要实现的问题作为修复节点（如 `F1`）写进 plan，按第 5–6 步派发和集成；局部且明显的小问题（如遗留的调试语句）主代理可以直接在集成 worktree 修改并提交。需要用户决定的事项不自行决定，写进报告。
+After verifying each issue, the main agent arranges fixes by ownership: issues needing implementation go into the plan as fix nodes (such as `F1`), dispatched and integrated per Steps 5–6; small, local, obvious issues (such as leftover debug statements) may be modified and committed directly by the main agent in the integration worktree. Do not decide matters needing a user decision yourself; write them into the report.
 
-## 8. 最终验收并报告
+## 8. Final acceptance and reporting
 
-主代理在集成 worktree 完成以下检查：
+The main agent completes the following checks in the integration worktree:
 
-1. 查看 `<起点sha>..HEAD` 的完整 diff，确认没有超出 plan 目标的改动。
-2. 运行所有节点的验证命令，以及项目中覆盖改动模块的测试、构建和 lint 命令。
-3. 逐条核对全局验收标准。
+1. Review the full diff of `<base-sha>..HEAD` to confirm there are no changes outside the plan's goals.
+2. Run every node's verification commands, plus the project's test, build, and lint commands covering the changed modules.
+3. Check the global acceptance criteria item by item.
 
-检查失败时：问题在 plan 目标内，按第 7 步的归属规则修复后重新检查；问题不在 plan 目标内（如起点就已失败的测试），不修复，写进报告。全部完成后把“plan 状态”改为“已完成”。
+On check failure: if the problem is within the plan's goals, fix it per the ownership rules in Step 7 and re-check; if it lies outside the plan's goals (such as a test already failing at the base commit), do not fix it — write it into the report. Once everything is complete, change `Plan status` to `completed`.
 
-最终报告包括：完成的节点和对应合并提交、审查发现和处理、验证结果、未完成或有风险的事项、需要用户决定的事项、集成 worktree 路径和分支、保留的节点 worktree。合并到目标分支和删除集成 worktree 只在用户要求时进行。
+The final report includes: completed nodes and their merge commits, review findings and how they were handled, verification results, unfinished or risky items, matters needing a user decision, integration worktree path and branch, and any retained node worktrees. Merging into the target branch and deleting the integration worktree happen only when the user asks.

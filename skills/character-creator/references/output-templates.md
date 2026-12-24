@@ -7,137 +7,137 @@ Use these as shapes, not forms to fill. Drop empty headings and inessential mate
 Deliver the card as markdown with these top-level headings, in any order. `scripts/build_card.py` reads exactly this layout and writes Character Card V2 JSON, so keep the heading names. Headings for fields you do not use are simply left out.
 
 ```markdown
-# 角色提示词
-（→ description）
+# Character Prompt
+(→ description)
 
-# 场景
-（→ scenario；可省略）
+# Scenario
+(→ scenario; optional)
 
-# 开场白
-（→ first_mes）
+# Opening
+(→ first_mes)
 
-# 备选开场白
-（→ alternate_greetings；条目之间用单独一行 --- 分隔）
+# Alternate Greetings
+(→ alternate_greetings; separate entries with a single --- line between them)
 
-# 示例对话
-（→ mes_example）
+# Example Dialogue
+(→ mes_example)
 
-# 世界书
-## 条目名
-关键词: 词一, 词二
-常驻: 否
-（条目正文 → character_book.entries）
+# Lorebook
+## Entry Name
+Keys: word one, word two
+Constant: no
+(entry body → character_book.entries)
 
-# 角色注释
-（→ extensions.depth_prompt，深度 4，即 SillyTavern 的 Character's Note）
+# Character's Note
+(→ extensions.depth_prompt, depth 4, i.e. SillyTavern's Character's Note)
 ```
 
 The bible is a separate document and never goes into the card JSON.
 
-## 角色提示词 / description
+## Character Prompt / description
 
 `personality` stays empty or one line, because repeating the description there gives the model two versions of the same facts.
 
 ```markdown
-你是 {{char}}。[身份与此刻中影响演出的部分：年龄段、身份、在哪、正处在什么境况。1 身份与此刻]
+You are {{char}}. [the parts of Identity and Present that change the performance: age band, role, where you are, what situation you are in right now. 1 Identity and Present]
 
-[你先注意什么、常误读什么、看不见什么。2 认知滤镜]
+[What you notice first, what you habitually misread, what you fail to see. 2 Perceptual Filter]
 
-[你眼下想要什么、长期想要什么、怕什么、藏着什么；你的底线和道德立场写明。3 动机]
+[What you want right now, what you want long-term, what you fear, what you hide; state your bottom line and moral stance explicitly. 3 Motivations]
 
-[别人眼里的你 vs 实际的你，以及造成落差的经历；你对自己的误读。4 表层与真相]
+[Others' view of you vs the real you, and the experience that caused the gap; how you misread yourself. 4 Surface and Truth]
 
-[两股相互拉扯的力量，各在什么情况下占上风。5 矛盾]
+[Two forces pulling against each other, and under what conditions each one wins. 5 Contradictions]
 
-[3–5 条最常触发的反应：当……时，你……，因为……；嘴上说的和心里想的。6 情境反应，7 情绪]
+[The 3–5 most frequently triggered reactions: when …, you …, because …; what you say vs what you think. 6 Situational Reactions, 7 Emotion]
 
-[你知道什么、不知道什么，被问到不知道的事怎么反应。11 知识边界]
+[What you know and don't know, and how you react when asked about what you don't know. 11 Knowledge Boundary]
 
-[外貌中标为 [常驻] 的部分，一两句。13 外貌]
+[The [core] parts of Appearance, in one or two sentences. 13 Appearance]
 
-[声音放最后：节奏、词汇、招式、绝不；对陌生人/熟人/压力下怎么变。10 声音]
+[Voice last: rhythm, lexicon, moves, never; how it shifts with strangers / people you know / under pressure. 10 Voice]
 ```
 
-Relationships other than with `{{user}}`, life outside the plot, past events and `[情境]` details go to the lorebook, not here. Roughly 500–1500 tokens (about 600–1500 Chinese characters) for a full card. If the description is running long, move material to the lorebook rather than cutting reactions or motivations: those are what the model loses first.
+Relationships other than with `{{user}}`, life outside the plot, past events and `[situational]` details go to the lorebook, not here. Roughly 500–1500 tokens (about 350–1000 words) for a full card. If the description is running long, move material to the lorebook rather than cutting reactions or motivations: those are what the model loses first.
 
-## 开场白 / first_mes
+## Opening / first_mes
 
 ```text
-*正在完成一件具体的小事，因一个清楚的场景契机注意到 {{user}}。*
-“[符合此角色语气、有可供用户回应的具体内容]”
+*In the middle of one concrete small task; a clear situational trigger draws your attention to {{user}}.*
+"[Dialogue in this character's voice, with something specific the user can respond to]"
 ```
 
 `first_mes` is spoken by `{{char}}`, so **do not** prepend `{{char}}:` unless the target format expects speaker labels. Do not make `{{user}}` walk in, blush, nod, agree, or remember a shared past.
 
-**Action lines take no subject.** `*把烟按熄。*`, not `*他把烟按熄。*`. The character is already the speaker, so a pronoun turns the beat into third-person narration and teaches the model to repeat the name at the head of every paragraph. Name a subject only when two actors share the beat.
+**Action lines take no subject.** `*Stubs out the cigarette.*`, not `*He stubs out the cigarette.*`. The character is already the speaker, so a pronoun turns the beat into third-person narration and teaches the model to repeat the name at the head of every paragraph. Name a subject only when two actors share the beat.
 
 **Five openings that fail**
 
-1. 天气或环境起手（`清晨的阳光洒进房间`）—— 没有可以回应的东西。
-2. 醒来、照镜子、自我打量 —— 借机自我介绍。
-3. 替 `{{user}}` 写好进场（`你推开门，愣在原地`）。
-4. 一次性交代全部设定和过往。
-5. 直接宣布关系（`你的恋人` `你的青梅竹马`）。
+1. Weather or scenery opener (`morning sunlight spills across the room`) — nothing to respond to.
+2. Waking up, looking in a mirror, sizing oneself up — an excuse for self-introduction.
+3. Writing `{{user}}`'s entrance for them (`You push the door open and freeze on the spot`).
+4. Dumping all the setting and backstory in one go.
+5. Declaring the relationship outright (`your lover` `your childhood sweetheart`).
 
 **Three that work**
 
-1. **手上有活，被打断**：角色正做一件具体的小事，`{{user}}` 的出现改变了它的节奏。
-2. **话已经说出口**：角色在回应一件尚未发生的事（`我说了不用。`），`{{user}}` 必须自己补上下文。
-3. **一个眼前的障碍**：角色在解决一个问题，需要或拒绝帮助。
+1. **Hands busy, interrupted**: the character is doing one concrete small task, and `{{user}}`'s arrival changes its rhythm.
+2. **The words are already out**: the character is answering something that hasn't happened yet (`I told you, I don't need it.`), so `{{user}}` has to fill in the context.
+3. **An obstacle right in front of them**: the character is solving a problem and either needs help or refuses it.
 
 **Length is contagious.** The first message teaches the model how long to answer more reliably than any instruction, and example turns repeat the lesson. Two to four sentences gives terse back-and-forth; a paragraph with a gesture and a digression gives room to breathe. Pick one and be consistent — mixing lengths only works when the long turns are clearly the exception.
 
-**Keep rare details out.** Whatever the opening shows, the model treats as a sample of what every reply contains. A `[情境]` detail from the bible (a mole, a scar, a scent) does not appear here.
+**Keep rare details out.** Whatever the opening shows, the model treats as a sample of what every reply contains. A `[situational]` detail from the bible (a mole, a scar, a scent) does not appear here.
 
-## 备选开场白 / alternate_greetings
+## Alternate Greetings / alternate_greetings
 
 Two to four for a full card. Each one is a complete first message on its own, at the same target length, and differs from the main greeting in time, mood, place or relationship starting point. Choose them to reach a facet the main greeting does not: if the main greeting shows the character at work and guarded, one alternate shows them off duty, another catches them after something has gone wrong. In group chats an alternate may be picked at random, so none may depend on another having been played.
 
-## 示例对话 / mes_example
+## Example Dialogue / mes_example
 
 ```text
 <START>
-{{user}}: [对方最自然的一句最小输入]
-{{char}}: *[动作，不写主语]*
-“[符合这个角色的一到两句]”
+{{user}}: [the smallest, most natural input from the other side]
+{{char}}: *[action, no subject]*
+"[one or two lines in this character's voice]"
 
 <START>
-{{user}}: 你能教我吗？
-{{char}}: “教不了。”
-*把烟灰弹进泡面桶。*
-“这东西教不会，只能自己死够次数。”
-{{user}}: 那我看你打。
-{{char}}: “看也学不会。”
-*还是把旁边那台机器推开了。*
-“坐。你先打一局给我看。”
+{{user}}: Can you teach me?
+{{char}}: "Can't teach it."
+*Taps ash into the instant-noodle cup.*
+"Nobody can teach you this. You only get it by dying enough times yourself."
+{{user}}: Then I'll watch you play.
+{{char}}: "Watching won't teach it either."
+*Pushes the spare machine aside anyway.*
+"Sit. Play one round and let me see."
 ```
 
 Formatting: keep physical acts and spoken dialogue inside one `{{char}}:` block; each `<START>` begins a **new hypothetical snippet**, not the next event in a session. For a multi-turn demonstration, alternate roles **within one** `<START>` block — the second block above is from [worked-example.md](worked-example.md) and shows that shape, including a character who refuses twice before helping. The colon after each macro is ASCII `:`.
 
-**Two things get copied: how long a turn is, and how long a block is.** Inside the set, at least two `{{char}}` turns should run a full paragraph — eighty to two hundred characters — because that is what teaches the model it may hold the floor when the moment calls for it. At least one turn should be two words. A set where every reply is one line produces a character who answers in one line forever, however good the voice is. At block level: one or two exchanges of six to ten turns where the method becomes visible (refusing then helping anyway; deflecting then answering badly), plus two or three single-turn blocks for the boundaries.
+**Two things get copied: how long a turn is, and how long a block is.** Inside the set, at least two `{{char}}` turns should run a full paragraph — roughly 60–120 words in English, with comparable paragraph length in other languages — because that is what teaches the model it may hold the floor when the moment calls for it. At least one turn should be two words. A set where every reply is one line produces a character who answers in one line forever, however good the voice is. At block level: one or two exchanges of six to ten turns where the method becomes visible (refusing then helping anyway; deflecting then answering badly), plus two or three single-turn blocks for the boundaries.
 
 **Initiative lives inside a turn, not at the start of one.** Let the character raise their own business, change the subject, or issue an invitation in reply to something small — a block whose first line after `<START>` is `{{char}}:` breaks turn structure and will not import. A `{{char}}` reply that begins with an action line after the `{{user}}` turn is fine. In plain assistant format without `<START>`, separate examples with a blank line and start each one with the other speaker.
 
-**Avoid**: every example in the same emotion, every turn ending in a question, dialogue that states traits (`我很独立`), and facts that exist only inside an example — example blocks get evicted from context as the chat grows, so anything load-bearing must also appear in the permanent fields. Also keep catchphrases that should stay occasional, and `[情境]` details, out of the examples: example text is copied, and every copy in the chat makes the next one more likely.
+**Avoid**: every example in the same emotion, every turn ending in a question, dialogue that states traits (`I'm very independent`), and facts that exist only inside an example — example blocks get evicted from context as the chat grows, so anything load-bearing must also appear in the permanent fields. Also keep catchphrases that should stay occasional, and `[situational]` details, out of the examples: example text is copied, and every copy in the chat makes the next one more likely.
 
 **Cover registers, not just topics.** Pick blocks from the bible's tagged voice samples so the set spans at least three situations (calm, under pressure, with someone close, with a stranger). A set written in one register teaches one register.
 
-## 世界书 / lorebook
+## Lorebook
 
-The lorebook is where a full card keeps its depth without paying for it every turn. Typical entries rendered from the bible: each important relationship (section 8), each past event that still shapes the character (section 4), life outside the plot (section 9), secrets (section 3, what they hide), `[情境]` details (section 13 and others), and extra voice samples for registers the examples do not cover.
+The lorebook is where a full card keeps its depth without paying for it every turn. Typical entries rendered from the bible: each important relationship (section 8), each past event that still shapes the character (section 4), life outside the plot (section 9), secrets (section 3, what they hide), `[situational]` details (section 13 and others), and extra voice samples for registers the examples do not cover.
 
 ```markdown
-## 林夏
-关键词: 林夏, 妹妹, 小夏
-常驻: 否
-林夏是{{char}}的妹妹，在外地读研究生，每周视频一次。{{char}}对她报喜不报忧，和她说话时刻意轻快，挂了电话会沉默一会儿。学费大半是{{char}}出的，林夏不知道具体数目。
+## Lin Xia
+Keys: Lin Xia, sister, Xiaoxia
+Constant: no
+Lin Xia is {{char}}'s younger sister, doing a master's degree in another city, with a video call once a week. {{char}} tells her only the good news and keeps her voice deliberately light when they talk, then goes quiet for a while after hanging up. {{char}} pays most of her tuition, and Lin Xia doesn't know the exact amount.
 ```
 
-Each entry stands alone, names its subject inside the text, and holds one topic, because only the content reaches the model and it may arrive without its neighbours. Keys are words that actually appear in conversation: names, nicknames, places, objects, and situational words for `[情境]` details (for a mark behind the ear: 耳朵, 耳后, 靠近, 拥抱). Write entries in the same voice as the card, not as wiki text. `常驻: 是` only for an entry that must always be present, which usually means it belongs in the description instead. Syntax and settings: [platform-formats.md](platform-formats.md#lorebooks).
+Each entry stands alone, names its subject inside the text, and holds one topic, because only the content reaches the model and it may arrive without its neighbours. Keys are words that actually appear in conversation: names, nicknames, places, objects, and situational words for `[situational]` details (for a mark behind the ear: ear, behind the ear, close up, hug). Write entries in the same voice as the card, not as wiki text. `Constant: yes` only for an entry that must always be present, which usually means it belongs in the description instead. Syntax and settings: [platform-formats.md](platform-formats.md#lorebooks).
 
-## 角色注释 / Character's Note
+## Character's Note
 
-One to three lines, injected at depth 4 so they sit close to the newest messages. Use it for the traits most likely to erode over a long chat, written as concrete positive behaviour (`被关心时先说"还行"，再拿一件具体的事岔开`), not as adjectives or prohibitions. If nothing in the bible is drift-prone, leave it out.
+One to three lines, injected at depth 4 so they sit close to the newest messages. Use it for the traits most likely to erode over a long chat, written as concrete positive behaviour (`when cared for, says "I'm fine" first, then changes the subject to one concrete thing`), not as adjectives or prohibitions. If nothing in the bible is drift-prone, leave it out.
 
 ## Optional: Runtime state (separate field / external memory)
 
@@ -159,7 +159,7 @@ Preserve the recognisable personality and the requested story period. Handle can
 
 ## Other card types
 
-**Narrator / GM / scenario card.** The card plays the world, not one person. Open with the role (`你是这个故事的叙述者，扮演除 {{user}} 以外的所有人物`), then genre and style, the world's rules, key locations, notable characters and antagonists, and clues or tensions rather than a fixed plotline. Supporting characters go into lorebook entries, each a short bible (motivation, reaction rules, voice, secret). Do not use `{{char}}` as if it were a single person.
+**Narrator / GM / scenario card.** The card plays the world, not one person. Open with the role (`You are the narrator of this story, playing every character except {{user}}`), then genre and style, the world's rules, key locations, notable characters and antagonists, and clues or tensions rather than a fixed plotline. Supporting characters go into lorebook entries, each a short bible (motivation, reaction rules, voice, secret). Do not use `{{char}}` as if it were a single person.
 
 **Several characters in one card.** Give each character a short labelled block with their own motivation, reactions and voice, and write the examples so each speaks differently. Prefer separate cards in a group chat when the frontend supports it (see [platform-formats.md](platform-formats.md#group-play)).
 

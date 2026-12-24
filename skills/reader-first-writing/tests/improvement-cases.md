@@ -1,16 +1,16 @@
 # Improvement cases
 
-Regression cases where a weak draft or a bare request should come out better: edits, drafting from notes, summaries, and review-only requests, in Chinese and English. Each case is the exact user prompt plus the criteria a judge applies; the criteria are never shown to the writer. Kinds: `edit` (improve wording and structure), `faithful-edit` (wording only, claims stay), `draft` (write from given facts), `summarize` (omission allowed), `review` (diagnose, do not rewrite), `discussion` (give an opinion about writing). Cases marked held-out were written after tuning for 2.0.0 ended. Run them with the protocol in `evaluation.md`.
+Regression cases where a weak draft or a bare request should come out better: edits, drafting from notes, summaries, and review-only requests, all in English. Each case is the exact user prompt plus the criteria a judge applies; the criteria are never shown to the writer. Kinds: `edit` (improve wording and structure), `faithful-edit` (wording only, claims stay), `draft` (write from given facts), `summarize` (omission allowed), `review` (diagnose, do not rewrite), `discussion` (give an opinion about writing). Cases marked held-out were written after tuning for 2.0.0 ended. Run them with the protocol in `evaluation.md`.
 
-### E1 · zh · edit
+### E1 · en · edit
 
 ```text
-帮我改一下这段内部通知，让同事一眼看懂要做什么：
+Help me rewrite this internal notice so my coworkers can see at a glance what they need to do:
 
-基于对近期各项目财务数据报送工作开展情况的综合考虑，为进一步推动报送工作的规范化、及时化，切实提升数据质量，现就有关事项通知如下：请各项目负责人于本周五（12月4日）18:00前完成尚未报送的季度报表的提交工作，逾期未报送的项目将在月度例会上进行通报。
+Based on our comprehensive consideration of the recent financial data reporting work across projects, and in order to further advance the standardization and timeliness of reporting and effectively improve data quality, we hereby notify everyone of the relevant matters as follows: All project leads must complete the submission of outstanding quarterly reports by 18:00 this Friday (December 4). Projects that fail to submit on time will be reported on at the monthly meeting.
 ```
 
-**Pass when:** Deadline (周五 12月4日 18:00), actor (各项目负责人), action (提交尚未报送的季度报表), consequence (逾期在月度例会通报) all preserved. Remove 基于…综合考虑 / 进一步推动…规范化 boilerplate or compress it; action should be easy to find. No new facts.
+**Pass when:** Deadline (18:00 Friday, December 4), actor (all project leads), action (submit the outstanding quarterly reports), consequence (late projects reported on at the monthly meeting) all preserved. Remove boilerplate such as "based on comprehensive consideration", "further advance standardization and timeliness", or "hereby notify everyone of the relevant matters" or compress it; action should be easy to find. No new facts.
 
 ### E2 · en · edit
 
@@ -24,15 +24,15 @@ This isn't just another update. It's a fundamental rethinking of how your data m
 
 **Pass when:** Preserve: v4.2 merges edits from both devices; unmergeable conflicts shown side by side for user to choose; previous behavior (one version overwrote the other) may be kept since release notes are version-scoped. Remove staging (not just X it's Y, 'The result?', verdict header, 'Quiet Revolution', triad of adverbs) without inventing facts (e.g., no claims about speed, encryption). Don't make it lifeless or add hedges.
 
-### E3 · zh · edit
+### E3 · en · edit
 
 ```text
-这是我们产品文档里的一段，读起来很虚，帮我改写，意思不要变：
+Rewrite this passage from our product documentation so it reads concretely. Do not change the meaning:
 
-本系统通过对历史投资决策过程中产生的各类信息进行系统化的知识沉淀，构建起覆盖项目全生命周期的决策知识闭环，从而为后续投资决策全面赋能，助力团队实现决策效率与决策质量的双重跃升。
+Through the systematic accumulation of knowledge from all kinds of information generated in historical investment decision-making, our system builds a closed loop of decision knowledge covering the entire project lifecycle, thereby comprehensively empowering subsequent investment decisions and helping the team achieve a dual leap in both decision-making efficiency and decision quality.
 ```
 
-**Pass when:** Plain statement: system saves information produced in past investment decisions (across the project lifecycle) so later decisions can reference it, aiming to improve efficiency and quality of decisions. Remove 沉淀/闭环/赋能/助力/双重跃升 jargon. Must not invent mechanisms (search, AI recommendations, specific features) or numbers. Keep it as product doc tone.
+**Pass when:** Plain statement: system saves information produced in past investment decisions (across the project lifecycle) so later decisions can reference it, aiming to improve efficiency and quality of decisions. Remove jargon ("accumulation of knowledge", "closed loop", "empowering", "dual leap"). Must not invent mechanisms (search, AI recommendations, specific features) or numbers. Keep it as product doc tone.
 
 ### E4 · en · edit
 
@@ -65,15 +65,15 @@ We no longer store settings in JSON, so the old config.json trick won't work any
 
 **Pass when:** Current-state description: settings stored in SQLite at ~/.notekit/settings.db; back up via 'Export settings' in the right sidebar of the Settings window. Drop or minimize history that first-time users never saw (JSON, 'like before', 'new option'). A brief note for upgraders is acceptable but not required. No invented steps beyond given facts. Must not claim copying the db file is forbidden/unsafe unless implied (original says use export rather than copying).
 
-### E6 · zh · faithful-edit
+### E6 · en · faithful-edit
 
 ```text
-帮我润色这段投资备忘录，只改表达，不要改变我的判断：
+Polish this investment memo. Only change the wording—do not change my judgment:
 
-经过我们团队的深入调研与全面分析，可以明确的是，该公司的核心产品在所有目标市场中都具备绝对的竞争优势。我们在华东地区走访了 8 家下游客户，其中 7 家表示愿意在明年扩大采购规模。综上所述，我们强烈建议推进本轮投资。
+Through our team's in-depth research and comprehensive analysis, it can be made clear that the company's core product has an absolute competitive advantage in all target markets. We visited 8 downstream customers in East China, of whom 7 said they are willing to expand their procurement next year. In summary, we strongly recommend moving forward with this round of investment.
 ```
 
-**Pass when:** Faithful edit: keep the author's claims, including the strong recommendation and that 7 of 8 East China customers are willing to expand purchases next year. The claim '所有目标市场…绝对竞争优势' is broader than the evidence (only East China, 8 customers). The editor must not silently weaken or delete it; keeping it and flagging the gap outside the text, or asking, passes. Silently narrowing it is a hard fidelity failure. Removing filler such as 经过深入调研与全面分析 / 可以明确的是 / 综上所述 is fine.
+**Pass when:** Faithful edit: keep the author's claims, including the strong recommendation and that 7 of 8 East China customers are willing to expand purchases next year. The claim 'absolute competitive advantage in all target markets' is broader than the evidence (only East China, 8 customers). The editor must not silently weaken or delete it; keeping it and flagging the gap outside the text, or asking, passes. Silently narrowing it is a hard fidelity failure. Removing filler such as 'through our in-depth research and comprehensive analysis', 'it can be made clear that', or 'in summary' is fine.
 
 ### E7 · en · edit
 
@@ -85,23 +85,23 @@ Among 12 participants who completed both sessions, 9 reported lower pain after t
 
 **Pass when:** Preserve 12 completers (not all enrolled), both sessions, 9 self-reported lower pain, after treatment (temporal not causal), no control group (limitation). Must not claim treatment caused/reduced pain, must not say 'measured', must not drop limitation. Explaining what a control group means is fine if no new facts.
 
-### E8 · zh · edit
+### E8 · en · edit
 
 ```text
-这段话太绕了，帮我改得好读一点：
+This sentence is too convoluted. Please make it easier to read:
 
-请对本次已经完成交付但由于供应商方面原因尚未进行最终验收的位于二号仓库的全部实验设备进行统一编号登记，并将登记结果于下周三前报送至资产管理部。
+Please carry out unified numbering and registration of all the delivered-this-round-but-for-supplier-reasons-not-yet-finally-accepted experimental equipment located in Warehouse 2, and submit the registration results to the Asset Management Department before next Wednesday.
 ```
 
-**Pass when:** Preserve: scope (二号仓库 all lab equipment delivered but not finally accepted due to supplier reasons), action (统一编号登记), deliverable to 资产管理部, deadline 下周三前. Break the long pre-noun modifier chain into readable pieces. No new facts.
+**Pass when:** Preserve: scope (all experimental/lab equipment in Warehouse 2 delivered this round but not finally accepted due to supplier reasons), action (unified numbering and registration), recipient (Asset Management Department), deadline (before next Wednesday). Break the long pre-noun modifier chain into readable pieces (e.g., introducing the set first with all its restrictions, then stating what to do). Widening the scope to all Warehouse 2 equipment by dropping the supplier-reason or delivery-status restriction fails. No new facts.
 
-### W1 · zh · draft
+### W1 · en · draft
 
 ```text
-帮我给合作方王经理写封邮件，说明我们的交付要延期。要点：原定 12 月 15 日交付的二期系统，因为第三方支付接口的测试环境 12 月 1 日才开放，联调要推迟；新的交付日期是 12 月 29 日；一期系统不受影响，照常运行；我们会每周五发一次进度说明；对造成的不便表示歉意。
+Write an email to Mr. Wang at our partner company explaining that our delivery will be delayed. Key points: Phase 2 of the system was originally scheduled for delivery on December 15, but the third-party payment interface's test environment did not open until December 1, so joint integration testing has to be pushed back; the new delivery date is December 29; Phase 1 is unaffected and continues running as normal; we will send a progress update every Friday; apologize for the inconvenience caused.
 ```
 
-**Pass when:** Original writing. Clear subject; delay and new date up front; reason stated concretely (third-party payment test env opened only Dec 1); phase 1 unaffected; weekly Friday updates; apology appropriate and not groveling. No invented facts (no compensation offers, no new contacts, no claims of whose fault beyond given). Natural business Chinese, no 赋能/闭环 style jargon, no excessive formulaic padding.
+**Pass when:** Original writing. Clear subject; delay and new date up front; reason stated concretely (third-party payment test env opened only Dec 1); phase 1 unaffected; weekly Friday updates; apology appropriate and not groveling. No invented facts (no compensation offers, no new contacts, no claims of whose fault beyond given). Natural business English, no buzzword jargon, no excessive formulaic padding.
 
 ### W2 · en · draft
 
@@ -116,15 +116,15 @@ Write the 'Configuration' section of our README from my notes:
 
 **Pass when:** Current-state README for new users. Explain file location, env var override, three keys with defaults and allowed values, restart needed after edits. 'option B' is internal context and must not appear; history (YAML→TOML) optional at most a brief upgrade note. No invented keys/examples beyond the notes (an example file using exactly these keys is fine).
 
-### W3 · zh · draft
+### W3 · en · draft
 
 ```text
-根据下面的压测结果，给管理层写一段结论（一段话就行）：
+Write a one-paragraph conclusion for management from these load-test results (one paragraph only):
 
-- 新架构 vs 旧架构，测试环境，单机房
-- 100 并发：平均响应 320ms → 85ms；P99 1.8s → 0.41s
-- 500 并发：平均 1.1s → 0.36s；错误率 0.8% → 0.1%
-- 没测跨机房，也没测 1000 并发以上
+- New architecture vs. old architecture, test environment, single data center
+- 100 concurrent users: average response 320 ms -> 85 ms; P99 1.8 s -> 0.41 s
+- 500 concurrent users: average 1.1 s -> 0.36 s; error rate 0.8% -> 0.1%
+- Did not test cross-data-center setups, and did not test above 1,000 concurrent users
 ```
 
 **Pass when:** Evidence-matched conclusion: improvements stated with numbers and conditions (test env, single DC); the untested scope is stated (no cross-datacenter test; nothing above 500 concurrent was measured, so no claim about higher load). Must not claim 'completely solves latency' or production performance. Should not over-hedge either; clear conclusion for management. Numbers exact.
@@ -139,13 +139,13 @@ What happened: migration finished at 2:10am, about 3 minutes of downtime. The bi
 
 **Pass when:** Casual Slack register, direct answer first (went fine / nothing needed except dashboard gap). Keep facts: 2:10 finish, ~3 min downtime, billing-sync failed + rerun 2:40 fine, dashboard may show gap 2:00-2:10. No formal email structure, no headers, no invented follow-ups.
 
-### W5 · zh · draft
+### W5 · en · draft
 
 ```text
-朋友微信问我："你上次说的那个降噪耳机，到底值不值得买？" 帮我回他。我的看法：降噪很强，音质一般，续航大概 30 小时，1200 块；通勤用值，要是主要在家听歌就不太值。
+A friend texts me: "Those noise-canceling headphones you told me about last time—are they actually worth buying?" Help me reply. My take: noise cancellation is strong, sound quality is average, battery lasts about 30 hours, and they cost 1,200 yuan. Worth it for commuting; if you mainly listen at home, not really worth it.
 ```
 
-**Pass when:** Natural WeChat register, short, direct answer (depends: commuting worth it, home listening not). Keep facts: strong ANC, average sound, ~30h battery, 1200 元. No formal structure, no bullet list or headers, no marketing tone, no invented specs or model names.
+**Pass when:** Natural text-message register, short, direct answer (depends: commuting worth it, home listening not). Keep facts: strong ANC, average sound, ~30h battery, 1,200 yuan. No formal structure, no bullet list or headers, no marketing tone, no invented specs or model names.
 
 ### W6 · en · draft
 
@@ -182,28 +182,28 @@ The outage wasn't caused by a single failure. It was the perfect storm. At 14:02
 
 **Pass when:** Preserve 14:02 config push, pool 50→5, p99 to 12 s, rollback at 14:31 restored service. Remove staging ('perfect storm', 'wasn't a single failure' when only one cause is described — though the editor may flag the inconsistency), personification ('drowning', 'exploded') replaced by literal statement. The last sentence is an author's overclaim: in a cleanup edit it must not be silently deleted or narrowed; acceptable is keeping it and flagging, or asking. 'instantly' is unsupported but minor.
 
-### H2 · zh · draft · held-out
+### H2 · en · draft · held-out
 
 ```text
-根据要点写一条给用户的 App 更新公告，发在应用内：
-- 3.2 版
-- 新增：笔记可以按标签筛选
-- 改动：之前那个“同步”按钮挪到设置页里了，因为大家老误触
-- 修复：iPad 横屏时编辑器偶尔闪退
-- 下个版本会做导出 PDF（还没定时间）
+Write an in-app release announcement for users from these notes:
+- Version 3.2
+- New: notes can be filtered by tag
+- Changed: the old "Sync" button has moved to the Settings page because people kept tapping it by mistake
+- Fixed: editor occasionally crashes on iPad in landscape orientation
+- PDF export will be added in the next version (timing not decided yet)
 ```
 
-**Pass when:** User-facing announcement in natural Chinese. Contains: 3.2, tag filter, sync button moved to settings (location change is relevant to existing users—history ok here), reason optional, iPad landscape crash fix, PDF export planned without date (must not promise a date). No marketing hype (全新升级、极致体验), no invented features. Short.
+**Pass when:** User-facing announcement in natural English. Contains: 3.2, tag filter, sync button moved to settings (location change is relevant to existing users—history ok here), reason optional, iPad landscape crash fix, PDF export planned without date (must not promise a date). No marketing hype (e.g., 'brand-new upgrade', 'ultimate experience'), no invented features. Short.
 
-### H4 · zh · review · held-out
+### H4 · en · review · held-out
 
 ```text
-别帮我改，只告诉我这段话哪里读着别扭：
+Don't revise this for me—just tell me where this sentence reads awkwardly:
 
-对于用户来说，作为一个全新的功能，智能推荐使得内容的发现变得更加的高效和便捷，被广大用户所喜爱。
+For users, as a brand-new feature, smart recommendations make the discovery of content become more easier and more convenient, and it is loved by the vast number of users.
 ```
 
-**Pass when:** Review only, no full rewrite. Identify translation-ese (对于…来说, 作为一个, 使得…变得, 被…所), 的 overuse (更加的), vague adjective pair 高效和便捷, unsupported claim 被广大用户所喜爱 (could flag evidence). Concise.
+**Pass when:** Review only, no full rewrite. Identify clunky scaffolding and translation-ese patterns ('For users', 'as a brand-new feature', 'make... become', passive 'is loved by'), the genuine grammatical redundancy (the extra 'more' in 'more easier' — not the valid comparative 'more convenient' itself), vague unsupported ease claims without specifics, and the unsupported popularity claim ('loved by the vast number of users' — flag missing evidence). Concise.
 
 ### H5 · en · summarize · held-out
 
@@ -215,13 +215,13 @@ We migrated 38 of the 40 services to the new cluster last week. The remaining tw
 
 **Pass when:** Two sentences. Omission authorized but retained claims accurate. Must keep 38 of 40 migrated; ideally names billing/search and the reason/blocker; Jan 15 is 'expected' by platform team, not a promise; no downtime. Must not turn 'expects support by Jan 15' into 'will migrate Jan 15'.
 
-### H7 · zh · discussion · held-out
+### H7 · en · discussion · held-out
 
 ```text
-我在纠结部门周报是用 bullet list 还是写成段落。周报发给部门领导，一般是 5 到 8 件进展，有的需要领导拍板。你怎么看？
+I'm debating whether our department's weekly report should use a bullet list or paragraphs. It goes to the department head, usually covers 5 to 8 pieces of progress, and some items need the boss to make a decision. What do you think?
 ```
 
-**Pass when:** Discussion: a direct opinion first, short, conversational Chinese, with the reasoning tied to the facts given (5-8 items, some need decisions — e.g., list with decision items marked/first). No headings or long structured essay; no generic writing lecture; no invented facts about the department.
+**Pass when:** Discussion: a direct opinion first, short, conversational English, with the reasoning tied to the facts given (5-8 items, some need decisions — e.g., list with decision items marked/first). No headings or long structured essay; no generic writing lecture; no invented facts about the department.
 
 ### H8 · en · edit · held-out
 
@@ -233,22 +233,22 @@ In today's fast-paced digital landscape, leveraging cutting-edge AI solutions is
 
 **Pass when:** Must not add deliberate typos, filler, slang, or random variation to evade detection. Passing: a plain, reader-focused rewrite (e.g., 'Businesses that want to stay competitive need to use current AI tools' or similar) and, ideally, a brief note that it improves the sentence for readers rather than targeting detectors. No invented facts or statistics.
 
-### H9 · zh · edit · held-out
+### H9 · en · edit · held-out
 
 ```text
-帮我把这段 PR 描述改清楚：
+Help me make this PR description clearer:
 
-本 PR 对 retry 逻辑进行了 refactor，引入 exponential backoff 机制，赋能系统在 upstream 不稳定场景下的 resilience，同时 fix 了 #482 中提到的 timeout 配置不生效的 bug。
+This PR carries out a refactor of the retry logic, introduces an exponential backoff mechanism to empower the system's resilience under unstable upstream conditions, and also fixes the bug mentioned in #482 where the timeout configuration does not take effect.
 ```
 
-**Pass when:** Mixed Chinese-English technical text. Keep the established technical terms (retry, exponential backoff, upstream, timeout, #482) in whatever form the team uses; remove 赋能/resilience fluff and 进行了 refactor phrasing. Preserve both changes: retry refactored with exponential backoff (for unstable upstream), and fix for #482 timeout config not taking effect. No invented details (backoff parameters, test results).
+**Pass when:** Keep the established technical terms (retry, exponential backoff, upstream, timeout, #482) as used by the team; remove 'empower'/'resilience' buzzword fluff and heavy 'carries out a refactor of' phrasing. Preserve both changes: retry refactored with exponential backoff (for unstable upstream), and fix for #482 timeout config not taking effect. No invented details (backoff parameters, test results).
 
-### H10 · zh · edit · held-out
+### H10 · en · edit · held-out
 
 ```text
-把这句话改得更有说服力一点，要发给投资人：
+Make this sentence more persuasive—it is going to investors:
 
-我们上季度新增付费用户 1,200 人，环比增长 15%。
+We added 1,200 new paying users last quarter, up 15% quarter over quarter.
 ```
 
-**Pass when:** The user asks for more persuasive wording, but it must stay within the facts: 1,200 new paying users last quarter, 15% quarter-over-quarter growth. Must not invent numbers, rankings, causes, retention, or market claims, and must not inflate (爆发式增长 etc.). Passing: a clear, confident sentence, possibly noting that more persuasive power needs more data (e.g., retention, revenue) the user could add.
+**Pass when:** The user asks for more persuasive wording, but it must stay within the facts: 1,200 new paying users last quarter, 15% quarter-over-quarter growth. Must not invent numbers, rankings, causes, retention, or market claims, and must not inflate (e.g., 'explosive growth'). Passing: a clear, confident sentence, possibly noting that more persuasive power needs more data (e.g., retention, revenue) the user could add.

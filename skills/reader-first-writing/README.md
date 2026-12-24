@@ -4,7 +4,7 @@ An agent skill for writing, editing, and reviewing text that people read: replie
 
 The skill judges each wording with three questions: is there an equivalent the reader can take in with less effort (cognitive cost), does the wording buy something you can name (communicative value), and does the text still say what the author means (semantic fidelity). Eight principles apply them: reader context, cognitive load, natural language, direct expression, information hierarchy, evidence and precision, semantic fidelity, and voice and restraint. It treats drafting, editing someone else's text, and reviewing as different tasks: when editing, the author's claims stay, and an unsupported claim or a contradiction is pointed out to the user, never fixed silently.
 
-`SKILL.md` covers everyday work on its own. Three references load only when needed: `references/structure.md` (selection, sequence, emphasis, and titles), `references/ai-writing-patterns.md` (recurring patterns, with Chinese- and English-specific sections and when each pattern earns its place) and `references/editorial-review.md` (long or high-stakes documents, claim-by-claim comparison, an optional fresh-reader review). `tests/` holds 33 original regression cases plus whole-piece exercises, the evaluation protocol, and the 2.0.0 results; agents do not need it at writing time.
+`SKILL.md` covers everyday work on its own. Three references load only when needed: `references/structure.md` (selection, sequence, emphasis, and titles), `references/ai-writing-patterns.md` (recurring patterns, with Chinese- and English-specific sections and when each pattern earns its place) and `references/editorial-review.md` (long or high-stakes documents, claim-by-claim comparison, an optional fresh-reader review). `tests/` holds 33 regression cases in English (10 of them held out) plus whole-piece exercises, the evaluation protocol, and the 2.0.0 results; agents do not need it at writing time.
 
 It is not an AI-detection evader. It never adds filler, errors, or random variation to sound human.
 
@@ -14,7 +14,7 @@ The sentence-level rules come from Clark, Martin & Mahowald, *Why is AI-generate
 
 ## Limitations
 
-The paper analyzed English only; the guidance for Chinese and other languages follows the same reasoning and is checked by the Chinese cases in `tests/`, not by a systematic study. The 2.0.0 evaluation used one model (Claude Haiku 5.5) as both writer and judge; see `tests/evaluation.md` for the numbers and their limits.
+The paper analyzed English only; the guidance for Chinese and other languages follows the same reasoning, not a systematic study, and the regression suite in `tests/` is now entirely in English. The 2.0.0 evaluation used one model (Claude Haiku 5.5) as both writer and judge on the earlier Chinese-and-English suite; see `tests/evaluation.md` for the numbers and their limits.
 
 ## Install
 

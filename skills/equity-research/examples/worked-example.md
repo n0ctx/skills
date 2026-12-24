@@ -1,24 +1,24 @@
-# 范例：题材股暴跌后的持仓诊断
-虚构公司“示例电器”，所有数字均为虚构，只示范研究深度和追问式自检怎样改变结论。正式研究不得复用这些数字。
+# Worked Example: Holding Check After a Thematic Stock Plunges
+The company "Example Electric" is fictional and all figures are invented. This example only shows how research depth and probing self-review change the conclusion. Do not reuse these figures in actual research.
 
-用户问题：示例电器今天跌 8%，为什么？我持有，目前还有浮盈，怎么操作？
+User question: Example Electric fell 8% today. Why? I hold it and still have an unrealized gain. What should I do?
 
-## 初稿（不合格）
-> 今天下跌是题材退潮、获利盘兑现。近两日大单资金净流出 7 亿元，主力在出货；股价跌破 5 日线，下方支撑在 20 日线 9.6 元。公司前三季度利润下降 90%，市盈率近 1000 倍，估值过高。建议减仓 50%，锁定利润。
+## Initial Draft (Unacceptable)
+> Today's decline reflects a fading theme and profit-taking. Net large-order outflows over the last two days were RMB 700 million; the "main force" is distributing. The price broke below its five-day moving average, with support at the 20-day moving average of RMB 9.60. The company's profit fell 90% in the first three quarters and its P/E is nearly 1,000, so it is overvalued. Recommend selling 50% to lock in gains.
 
-问题在于：大单资金流被当成机构行为；均线被当成支撑；市盈率被失真的利润扭曲；“题材退潮”只是复述价格；减仓比例没有依据。
+The problems: a large-order flow proxy is treated as institutional behavior; a moving average as support; P/E is distorted by distorted earnings; "a fading theme" merely restates the price; and the reduction percentage has no basis.
 
-## 追问式自检
-1. **代理指标背后的现实是什么？** 大单是按单笔金额分类的，机构用算法拆单卖出会被记成小单，个人大户一次性挂单反而被记成主力。它不能证明谁在卖。
-2. **框架适用吗？** 前十大股东里除控股股东外几乎没有机构，股东户数 42 万、户均约 9500 股。筹码高度分散，不存在一个能洗盘或出货的统一主力，问题应改为：近期买入者还有多大兑现动机，新资金能否承接。
-3. **题材值多少钱？** 上涨的叙事是公司参股的一家机器人零部件企业。按 800 亿元的乐观估值，公司通过合伙企业持有的 2% 值 16 亿元，扣除其他合伙人份额后公司享有约三成，即 4.8 亿元；而本轮市值增加了约 150 亿元。股权本身解释不了上涨，剩下的约 145 亿元是市场在为未来协同和人气付的钱。
-4. **利润真的是 1000 倍市盈率吗？** 三季度归母亏损主要来自持有的另一家上市公司股价下跌（公允价值变动），扣非亏损小得多。按市值 520 亿元反推，若正常化利润恢复到 20–26 亿元，对应 20–26 倍，并非完全无法解释；关键变成主业能否恢复到这个水平。
-5. **真实成交说明什么？** 前一天盘中从 12.10 元回升到 13.60 元收盘，低位承接强；今天上午成交均价 13.05 元，略高于前一天的 13.00 元。这部分是因为今天高开后才下跌，不能单独当看涨依据，但至少说明大部分成交仍发生在前一天的成交重心附近，抛售没有压低成交价格。两日成交超过 120 亿元，筹码已大量交换。
-6. **杠杆呢？** 融资余额 15 亿元，约占市值 3%，没有强平压力的证据。
-7. **反事实：如果现在持有现金，会按现价买入同样仓位吗？** 不会，叙事对不上账，新买的风险收益不够。所以不加仓；但卖出的理由也不成立，持有是在“趋势尚未破坏”这个可观察条件下的有条件持有。
-8. **把握有多大？** 对“今天是不是出货”的研究把握低，因为没有逐笔数据；但决策把握不必等它：无论是哪种，动作都由成交价格是否持续下移来触发。
+## Probing Self-Review
+1. **What reality lies behind the proxy?** Large orders are classified by individual order value. Institutional algorithmic order splitting may be recorded as small orders, while a wealthy individual placing one large order may be labeled the "main force". It cannot prove who is selling.
+2. **Does the framework apply?** Among the top ten shareholders, there are almost no institutions apart from the controlling shareholder; there are 420,000 shareholders, averaging about 9,500 shares each. Ownership is highly dispersed; there is no unified main force able to shake out holders or distribute. The question should be: how much incentive do recent buyers have to take profits, and can new capital absorb the selling?
+3. **What is the theme worth?** The rally narrative concerns a robot-parts company in which the company holds a stake. At an optimistic RMB 80 billion valuation, the 2% held through a partnership is worth RMB 1.6 billion; after other partners' shares, the company is entitled to about 30%, or RMB 480 million. Market capitalization, however, rose about RMB 15 billion in this rally. The stake itself cannot explain the increase; the remaining approximately RMB 14.5 billion is what the market is paying for future synergies and popularity.
+4. **Is the real P/E 1,000?** The third-quarter net loss attributable to shareholders mainly came from a fall in another listed company's share price (a fair-value change); the loss excluding nonrecurring items was much smaller. Working back from a market capitalization of RMB 52 billion, normalized earnings recovering to RMB 2.0–2.6 billion imply a P/E of 20–26, which is not entirely inexplicable. The key question becomes whether the core business can recover to that level.
+5. **What do actual trades show?** The previous day, the price recovered intraday from RMB 12.10 to close at RMB 13.60, showing strong buying at lower levels. This morning's average transaction price was RMB 13.05, slightly above the previous day's RMB 13.00. This partly reflects today's higher open before the fall and is not bullish evidence on its own; at least, however, it shows most trading remained near the previous day's trading center and selling did not push transaction prices lower. Turnover over the two days exceeded RMB 12 billion, indicating substantial shares changed hands.
+6. **What about leverage?** The margin-financing balance is RMB 1.5 billion, about 3% of market capitalization; there is no evidence of forced-liquidation pressure.
+7. **Counterfactual: if holding cash now, would I buy the same position at the current price?** No. The narrative does not reconcile and the risk-reward of a new purchase is inadequate. Therefore, do not add; but the case for selling also fails. Hold conditionally on the observable condition that "the trend has not yet broken".
+8. **How confident is the assessment?** Research confidence about whether today was distribution is low without trade-by-trade data; but decision certainty need not wait for that answer: either way, action is triggered by whether transaction prices continue to move lower.
 
-## 定稿（合格）
-> 持有观察，不加仓，也不在恐慌中减半。上涨的叙事对不上账：参股股权按乐观估值只值约 5 亿元，而市值涨了 150 亿元，所以这是一只靠期权价值和人气定价的高波动趋势股，不是价值股。但今天的下跌也不是出货的证据：筹码高度分散，不存在统一主力；成交重心尚未下移，前一天低位承接很强。真正要盯的不是单日跌幅，而是充分换手之后，市场愿意接受的成交价格是否持续下移：收盘有效跌破前一天出现强承接的 12.10 元且收不回，减仓三分之一到一半；成交均价连续两天下移，再减；重新站上前一天成交均价 13.00 元并守住，说明抛压被消化。这些价位来自实际成交，不是均线。仓位占账户 30% 以上时，先降到 30% 以内。
+## Final Draft (Acceptable)
+> Hold and monitor; do not add, and do not halve the position in a panic. The rally narrative does not reconcile: even at an optimistic valuation, the stake is worth only about RMB 500 million, while market capitalization rose RMB 15 billion. This is therefore a volatile trend stock priced on option value and popularity, not a value stock. But today's decline is not evidence of distribution either: ownership is highly dispersed and there is no unified main force; the trading center has not moved lower, and buying at the previous day's lows was strong. What matters is not a single day's decline but whether, after substantial turnover, the transaction prices the market accepts continue to move lower: if the close decisively breaks below RMB 12.10, where strong buying appeared the previous day, and fails to recover, reduce by one-third to one-half; reduce further if average transaction prices decline for two consecutive days; regaining and holding the previous day's RMB 13.00 average transaction price would indicate selling pressure has been absorbed. These levels come from actual trades, not moving averages. If the position exceeds 30% of the account, first reduce it to 30% or less.
 
-定稿和初稿的动作不同，原因是每一步都回到了机制：谁在交易、题材值多少钱、利润为什么失真、成交在什么价格发生。报告中，第 3 步用价值桥（市值增量对账），第 4 步用估值检验滑块，第 5 步用成交结构图，决策规则用决策树。
+The final draft differs from the initial action because each step returns to the mechanism: who is trading, what the theme is worth, why earnings are distorted, and at what prices trading occurs. In the report, step 3 uses a value bridge (reconciling the market-cap increase), step 4 uses valuation-test sliders, step 5 uses a trading-structure chart, and the decision rules use a decision tree.

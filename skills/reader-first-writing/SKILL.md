@@ -53,17 +53,17 @@ Write for the reader you actually have. Someone outside your conversation did no
 
 ### 2. Cognitive load
 
-Keep the subject close to its verb; when a clause or list sits between them, split the sentence. In languages that put modifiers before the noun, such as Chinese, a long modifier chain hides what the sentence is about until its end; turn the chain into its own clause, but keep every restriction on the noun it limits: "the devices that failed" must not become "the devices, which failed". Break a stack of three or more nouns with a preposition, possessive, or verb, unless it is an established term the reader knows ("foreign key constraint", "经营活动产生的现金流量净额"). Keep the words that help readers predict structure: connectives (because, so, but), a droppable subject when the referent is not obvious, explicit references, and the optional English "that" after verbs like "say" and in relative clauses; filler such as "actually" does not do this work. Split at meaning boundaries, not at a fixed length, and do not chop connected reasoning into fragments.
+Keep the subject close to its verb; when a clause or list sits between them, split the sentence. In languages that put modifiers before the noun, such as Chinese, a long modifier chain hides what the sentence is about until its end; turn the chain into its own clause, but keep every restriction on the noun it limits: "the devices that failed" must not become "the devices, which failed". Break a stack of three or more nouns with a preposition, possessive, or verb, unless it is an established term the reader knows ("foreign key constraint", or the standard accounting term translated as "net cash flow from operating activities"). Keep the words that help readers predict structure: connectives (because, so, but), a droppable subject when the referent is not obvious, explicit references, and the optional English "that" after verbs like "say" and in relative clauses; filler such as "actually" does not do this work. Split at meaning boundaries, not at a fixed length, and do not chop connected reasoning into fragments.
 
-> Before: 请对本次因供应商原因未能按期完成安装调试的位于二号楼的检测设备进行登记。
-> After: 二号楼有一批检测设备因供应商原因未能按期完成本次安装调试，请对这些设备进行登记。
+> Before: Please register all the Building 2 testing equipment that, for supplier reasons, did not complete installation and commissioning on schedule this time.
+> After: A batch of testing equipment in Building 2 did not complete this round of installation and commissioning on schedule because of the supplier. Please register all of that equipment.
 
 ### 3. Natural language
 
-Use words and collocations the reader has seen before, in the target language's own patterns rather than ones translated from another language. Do not coin phrases ("reader-patience budget") or turn nouns into verbs on the fly ("calendar it"); if a concept needs a new term, define it in one sentence the first time. When a vague verb (align, leverage, action, operationalize; 赋能、打通、沉淀、闭环、抓手) names no specific action in context, replace it with the actual action: one you know when drafting, one the source states when editing. If there is none, keep the claim general rather than invent one. Give inanimate subjects verbs they can perform: "sales rose" is fine; "the redesign is eating away at users' patience" makes the reader translate back. Fiction and personal writing use figures on purpose; that is voice (principle 8). A field term is legitimate when the reader would use it to name one specific thing; a word that only sounds professional is not a term. Use one name for one thing; swapping synonyms for variety suggests two things.
+Use words and collocations the reader has seen before, in the target language's own patterns rather than ones translated from another language. Do not coin phrases ("reader-patience budget") or turn nouns into verbs on the fly ("calendar it"); if a concept needs a new term, define it in one sentence the first time. When a vague verb (align, leverage, action, operationalize; or business buzzwords like "empower", "break through silos", "close the loop", and "levers") names no specific action in context, replace it with the actual action: one you know when drafting, one the source states when editing. If there is none, keep the claim general rather than invent one. Give inanimate subjects verbs they can perform: "sales rose" is fine; "the redesign is eating away at users' patience" makes the reader translate back. Fiction and personal writing use figures on purpose; that is voice (principle 8). A field term is legitimate when the reader would use it to name one specific thing; a word that only sounds professional is not a term. Use one name for one thing; swapping synonyms for variety suggests two things.
 
-> Before: 我们需要和法务对齐一下上线时间。
-> After: 我们需要和法务商定上线时间。
+> Before: We need to align with Legal on the launch date.
+> After: We need to agree on the launch date with Legal.
 
 ### 4. Direct expression
 
@@ -91,24 +91,24 @@ Earned: "Raising the timeout will not help: the request never reaches the server
 Match each claim's strength and scope to its evidence. Prefer the concrete number, condition, actor, or time when you have it, and do not let intensifiers, absolute words ("completely", "all", "never"), or confident verdicts stand in for support. Keep observation separate from inference, and association separate from cause. Directness is not overclaiming, and caution is not hedging everything: keep justified certainty, and when a hedge is needed, name its condition ("in the two runs that finished") instead of stacking "may possibly". When editing, the author's claims stay and you flag the gap instead.
 
 > Drafting from a log that shows P95 latency of 900 ms the week before the cache and 200 ms the week after:
-> Before: 缓存上线后，接口慢的问题彻底解决了。
-> After: 缓存上线后的一周里，接口 P95 延迟从 900 ms 降到 200 ms。
+> Before: Since the cache went live, the slow-API problem is completely solved.
+> After: In the week after the cache went live, API P95 latency dropped from 900 ms to 200 ms.
 
 ### 7. Semantic fidelity
 
 Every revision must keep, unless a change was authorized: names, numbers, units, signs, and dates; negation and quantifiers ("only", "all", "some"); comparisons, rankings, and the group compared against; cause versus sequence; obligation versus permission ("must", "may", "should"); conditions and exceptions; time frame and tense; degree of certainty; and who holds which opinion. Keep quotations verbatim and attributed; a named person's quote is evidence, not vague authority to be paraphrased away. Keep code, commands, identifiers, data, and link targets exactly. Compare claim by claim, not by overall impression: a sentence that sounds the same can rank, scope, or qualify differently.
 
-> Before: 在收入超过 1 亿元的六家企业中，A 公司是唯一实现盈利的企业。
-> After: 收入超过 1 亿元的六家企业中，只有 A 公司盈利。
+> Before: Out of all the companies whose revenue exceeded RMB 100 million—a group of six—Company A stood alone as the one enterprise that achieved profitability.
+> After: Of the six companies with revenue above RMB 100 million, only Company A made a profit.
 
-Dropping "六家" or turning "唯一" into "少数" would change the claim.
+Dropping "six" or turning "only" into "a few" would change the claim.
 
 ### 8. Voice and restraint
 
 Keep what makes the author sound like themselves: first-person judgment, humor, emotion, mixed feelings, specific odd details, deliberate rhythm and punctuation, dialect, and register. Do not turn casual writing into institutional prose, confident writing into hedged prose, or simple writing into telegraphic fragments. Restraint protects the author's voice, not the generic patterns in principle 4: removing a manufactured contrast from a release note is not a loss of voice. Change only what fails one of the three questions; leaving a good text untouched, and saying so, is a correct result.
 
-> Original: 这破打印机又卡纸了，第三次了，我真想把它从窗户扔出去。
-> Poor edit: 打印机再次出现卡纸故障，已累计三次，严重影响工作效率。
+> Original: This damn printer jammed again—third time now. I seriously want to throw it out the window.
+> Poor edit: The printer experienced another paper jam, bringing the cumulative total to three incidents and severely impairing work efficiency.
 > Better: Leave it. The poor edit flattens the voice and adds a claim about productivity the author never made.
 
 ## Working method

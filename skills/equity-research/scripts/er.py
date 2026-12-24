@@ -37,8 +37,10 @@ POINTER = ".equity-research.json"
 DEFAULT_DIR = "EquityResearch"
 STAMP_RE = re.compile(r"(\d{8}T\d{6}Z)")
 SUBJECT_RE = re.compile(r"^[A-Z]{2,4}-[A-Za-z0-9._-]+$")
-MARKET_ALIASES = {"A股": "CN", "A": "CN", "SH": "CN", "SZ": "CN", "BJ": "CN", "SSE": "CN", "SZSE": "CN",
-                  "港股": "HK", "HKEX": "HK", "美股": "US", "NASDAQ": "US", "NYSE": "US"}
+MARKET_ALIASES = {"A-SHARE": "CN", "A-SHARES": "CN", "A": "CN", "SH": "CN", "SZ": "CN", "BJ": "CN", "SSE": "CN", "SZSE": "CN",
+                  "HONG KONG": "HK", "HKEX": "HK", "US STOCKS": "US", "US EQUITIES": "US", "NASDAQ": "US", "NYSE": "US",
+                  # Legacy Chinese market labels from old records, escaped to keep source ASCII-only.
+                  "\u0041\u80a1": "CN", "\u6e2f\u80a1": "HK", "\u7f8e\u80a1": "US"}
 SOURCE_NOTE_STALE_DAYS = 180
 LESSON_ACTIVE_CASES = 3
 
@@ -90,7 +92,7 @@ def subject_dir(home, market, code):
 def load(path):
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
-        raise Fail(f"{path} 顶层不是 JSON 对象")
+        raise Fail(f"{path} is not a JSON object at the top level")
     return data
 
 
@@ -320,25 +322,25 @@ def cmd_save(a, home, source):
     src = Path(a.file)
     d = load(src)
     if d.get("schema_version") != 3:
-        raise Fail("只能保存 schema_version 为 3 的底稿；旧版本请用 adopt")
+        raise Fail("Only dossiers with schema_version 3 can be saved; use adopt for older versions")
     inst = d.get("instrument") if isinstance(d.get("instrument"), dict) else {}
     market, code = inst.get("market"), inst.get("code")
     if not (isinstance(market, str) and isinstance(code, str) and market and code):
-        raise Fail("instrument.market 和 instrument.code 必填")
+        raise Fail("instrument.market and instrument.code are required")
     import check_dossier  # same directory; imported lazily so the other commands work without it
     c = check_dossier.Checker(d, home=home)
     c.run()
     if c.errors and not a.force:
-        raise Fail("底稿未通过检查，未保存：\n" + "\n".join("ERROR  " + e for e in c.errors))
+        raise Fail("Dossier failed validation and was not saved:\n" + "\n".join("ERROR  " + e for e in c.errors))
     if not probe_writable(home):
-        raise Fail(f"研究根目录 {home} 不可写。改用 --home 指向可写位置（例如工作区下的 research/），"
-                   f"并告诉用户这份研究没有进入共享根目录，以后用 adopt 收回")
+        raise Fail(f"Research root {home} is not writable. Use --home to select a writable location (such as research/ in the workspace), "
+                   f"and tell the user this research is outside the shared root and can later be brought in with adopt")
     sdir = subject_dir(home, market, code)
     sdir.mkdir(parents=True, exist_ok=True)
     stamp = a.stamp or stamp_now()
     target = sdir / f"dossier-{stamp}.json"
     if target.exists():
-        raise Fail(f"{target} 已存在，不覆盖")
+        raise Fail(f"{target} already exists; will not overwrite")
     current = [rel(h, home) for h in heads(sdir, home)]
     shutil.copyfile(src, target)
     out = {"saved": rel(target, home), "home": str(home), "warnings": c.warnings, "errors": c.errors}
@@ -349,7 +351,7 @@ def cmd_save(a, home, source):
         out["report"] = rel(dest, home)
     stale = [h for h in current if h not in as_list(d.get("prior"))]
     if stale:
-        out["fork"] = f"已有其他版本未被本底稿引用为 prior：{stale}。下次复查用 new 合并"
+        out["fork"] = f"Other versions are not referenced as prior by this dossier: {stale}. Merge them using new during the next review"
     return out
 
 
@@ -365,9 +367,9 @@ def legacy_subject(d, path):
         m = re.match(r"^([A-Z]+)-(.+)$", path.parent.parent.name if path.name == "record.json" else path.parent.name)
         if m:
             market, code = m.group(1), m.group(2)
-    market = MARKET_ALIASES.get(market.upper() if market.isascii() else market, market.upper())
+    market = MARKET_ALIASES.get(market.upper(), market.upper())
     if not (market and code):
-        raise Fail(f"无法从 {path} 判断市场和代码")
+        raise Fail(f"Cannot determine market and code from {path}")
     return market, code
 
 
@@ -376,7 +378,7 @@ def legacy_stamp(path):
         m = STAMP_RE.search(part)
         if m:
             return m.group(1)
-    raise Fail(f"{path} 的文件名或目录名里没有时间戳")
+    raise Fail(f"No timestamp in the filename or directory name of {path}")
 
 
 def find_dossier_files(p):
@@ -389,9 +391,9 @@ def find_dossier_files(p):
 def cmd_adopt(a, home, source):
     files = [f for p in a.paths for f in find_dossier_files(p)]
     if not files:
-        raise Fail("没有找到底稿（dossier-*.json 或旧版 record.json）")
+        raise Fail("No dossiers found (dossier-*.json or legacy record.json)")
     if not probe_writable(home):
-        raise Fail(f"研究根目录 {home} 不可写")
+        raise Fail(f"Research root {home} is not writable")
     plan = []
     for f in files:
         d = load(f)
@@ -420,7 +422,7 @@ def cmd_adopt(a, home, source):
             if target.read_text(encoding="utf-8-sig") == text:
                 done.append({"from": str(f), "to": rel(target, home), "status": "already adopted"})
                 continue
-            raise Fail(f"{target} 已存在且内容不同，未覆盖")
+            raise Fail(f"{target} exists with different content; did not overwrite")
         target.write_text(text, encoding="utf-8")
         copy_attachments(f, target, stamp)
         done.append({"from": str(f), "to": rel(target, home), "status": "adopted"})
@@ -486,7 +488,7 @@ def cmd_scorecard(a, home, source):
 
 def write_event(home, folder, payload, stamp=None):
     if not probe_writable(home):
-        raise Fail(f"研究根目录 {home} 不可写")
+        raise Fail(f"Research root {home} is not writable")
     d = home / folder
     d.mkdir(parents=True, exist_ok=True)
     stamp = stamp or stamp_now()
@@ -551,12 +553,12 @@ def lesson_status(events, home):
 def cmd_lesson(a, home, source):
     if a.action == "add":
         if a.type == "propose" and not (a.text and a.scope):
-            raise Fail("propose 需要 --scope 和 --text")
+            raise Fail("propose requires --scope and --text")
         if a.type in ("propose", "support", "counter") and not a.evidence:
-            raise Fail("需要 --evidence：支撑或反驳这条教训的底稿路径（相对研究根目录）")
+            raise Fail("--evidence is required: path to a dossier supporting or countering this lesson (relative to the research root)")
         lid = a.id or (f"L-{stamp_now()[:8]}-{secrets.token_hex(2)}" if a.type == "propose" else None)
         if not lid:
-            raise Fail("support、counter、retire 需要 --id")
+            raise Fail("support, counter, and retire require --id")
         path = write_event(home, "_lessons", {"type": a.type, "lesson_id": lid, "scope": a.scope, "text": a.text,
                                               "evidence": a.evidence})
         return {"written": path, "lesson_id": lid}
@@ -567,7 +569,7 @@ def cmd_lesson(a, home, source):
 def cmd_note(a, home, source):
     if a.action == "add":
         if not (a.source and a.text):
-            raise Fail("note add 需要 --source 和 --text")
+            raise Fail("note add requires --source and --text")
         return {"written": write_event(home, "_sources", {"market": a.market, "source": a.source, "text": a.text,
                                                          "verified_at": date.today().isoformat()})}
     out = []

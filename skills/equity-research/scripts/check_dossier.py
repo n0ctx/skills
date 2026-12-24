@@ -6,7 +6,7 @@ Usage: python3 scripts/check_dossier.py path/to/dossier.json [--home DIR]   (on 
 
 A review dossier is compared with its prior, which is resolved under the research home (see er.py);
 --home overrides the resolution.
-Implements the items marked 脚本 in references/acceptance.md; item ids (F3, D3, ...) match
+Implements the items marked "script" in references/acceptance.md; item ids (F3, D3, ...) match
 that file. Exit code 1 when any error is found; warnings never fail the run. Errors in an
 item listed in a gap's `waives` or in `not_applicable` become warnings, if that item may be
 exempted (see EXEMPTABLE).
@@ -26,17 +26,24 @@ ANCHORS = {"valuation", "issuance_price", "buyback", "incentive_price", "block_t
            "pledge_line", "financing_cost", "book_value", "traded_price", "deal_price",
            "conversion_price", "cost_curve", "other_constraint", "event"}
 BAD_ANCHORS = {"moving_average", "bollinger", "chip_distribution", "user_cost", "technical"}
-# Technical-analysis levels used as a reason. Deliberately narrow: words such as 成本价格,
-# 现金成本线 or EMA (the drug regulator) are legitimate and must not match.
+# Technical-analysis levels used as a reason. Deliberately narrow: cost prices,
+# cash cost curves, and bare EMA (the European Medicines Agency) are legitimate and must not match.
+# Chinese alternatives are kept verbatim (as Unicode escapes) so legacy Chinese dossiers are still checked.
 TA_TEXT = re.compile(
-    r"均线|(?<![近过])\d+\s*日均?线(?![上下]销)|\b[Ee]?MA\s?\d+\b|移动平均|布林|\bBOLL\b|"
-    r"筹码分布|筹码峰|支撑位|压力位|阻力位|黄金分割|MACD|KDJ|\bRSI\b|"
-    r"持仓成本|买入成本|你的成本|用户成本|回本")
-HEDGES = ["机会与风险并存", "风险与机会并存", "机遇与风险并存", "建议关注", "继续关注", "持续关注",
-          "谨慎乐观", "保持观察", "观望", "静待", "逢低布局", "视情况而定", "根据自身风险偏好",
-          "短期看情绪", "长期看基本面", "仅供参考"]
-CATCH_ALL = re.compile(r"^\s*(其他|其它|杂项|other|others|misc\.?|miscellaneous)\s*$", re.I)
-COMPARATIVE = re.compile(r"\d|高于|低于|不低于|不高于|超过|少于|上调|下调|突破|跌破|增长|下降|转正|转负|[<>≤≥]")
+    r"\u5747\u7ebf|(?<![\u8fd1\u8fc7])\d+\s*\u65e5\u5747?\u7ebf(?![\u4e0a\u4e0b]\u9500)|\b[Ee]?MA\s?\d+\b|\u79fb\u52a8\u5e73\u5747|\u5e03\u6797|\bBOLL\b|\u7b79\u7801\u5206\u5e03|\u7b79\u7801\u5cf0|\u652f\u6491\u4f4d|\u538b\u529b\u4f4d|\u963b\u529b\u4f4d|\u9ec4\u91d1\u5206\u5272|MACD|KDJ|\bRSI\b|\u6301\u4ed3\u6210\u672c|\u4e70\u5165\u6210\u672c|\u4f60\u7684\u6210\u672c|\u7528\u6237\u6210\u672c|\u56de\u672c|"
+    r"\bmoving averages?\b|\b(?:MA|EMA)\s*\d+\b|\b(?:Bollinger|BOLL)\b|"
+    r"\bchip (?:distribution|peak)\b|\b(?:support|resistance) levels?\b|"
+    r"\b(?:Fibonacci retracement|golden ratio|MACD|KDJ|RSI)\b|"
+    r"\b(?:position|holding|purchase) costs?\b|\bbreak[- ]even\b|"
+    r"\b(?:your|user(?:'s)?)\s+cost[- ]basis\b|"
+    r"\bcost[- ]basis (?:distribution|distributions|histogram|chart|peak|analysis|of recent turnover)\b", re.I)
+HEDGES = ["\u673a\u4f1a\u4e0e\u98ce\u9669\u5e76\u5b58", "\u98ce\u9669\u4e0e\u673a\u4f1a\u5e76\u5b58", "\u673a\u9047\u4e0e\u98ce\u9669\u5e76\u5b58", "\u5efa\u8bae\u5173\u6ce8", "\u7ee7\u7eed\u5173\u6ce8", "\u6301\u7eed\u5173\u6ce8", "\u8c28\u614e\u4e50\u89c2", "\u4fdd\u6301\u89c2\u5bdf", "\u89c2\u671b", "\u9759\u5f85", "\u9022\u4f4e\u5e03\u5c40", "\u89c6\u60c5\u51b5\u800c\u5b9a", "\u6839\u636e\u81ea\u8eab\u98ce\u9669\u504f\u597d", "\u77ed\u671f\u770b\u60c5\u7eea", "\u957f\u671f\u770b\u57fa\u672c\u9762", "\u4ec5\u4f9b\u53c2\u8003", "opportunities and risks coexist", "risks and opportunities coexist",
+          "opportunities and risks go hand in hand", "recommend watching", "continue watching",
+          "continue monitoring", "cautiously optimistic", "remain on watch", "stay on the sidelines",
+          "wait and see", "buy on dips", "depends on the situation", "according to your risk appetite",
+          "short term, watch sentiment; long term, watch fundamentals", "for reference only"]
+CATCH_ALL = re.compile(r"^\s*(\u5176\u4ed6|\u5176\u5b83|\u6742\u9879|other|others|misc\.?|miscellaneous|general items?)\s*$", re.I)
+COMPARATIVE = re.compile(r"\d|\u9ad8\u4e8e|\u4f4e\u4e8e|\u4e0d\u4f4e\u4e8e|\u4e0d\u9ad8\u4e8e|\u8d85\u8fc7|\u5c11\u4e8e|\u4e0a\u8c03|\u4e0b\u8c03|\u7a81\u7834|\u8dcc\u7834|\u589e\u957f|\u4e0b\u964d|\u8f6c\u6b63|\u8f6c\u8d1f|[<>≤≥]|\b(?:above|below|higher|lower|at least|at most|exceeds?|more than|less than|up|down|raise(?:d)?|cut|grow|growth|declines?|rises?|falls?|turns? (?:positive|negative))\b", re.I)
 RESULTS = {"hit", "miss", "unclear", "superseded"}
 KINDS = {"operating", "event", "price"}
 BLIND_MODES = {"isolated", "procedural", "none"}
@@ -98,10 +105,10 @@ class Checker:
         self.exempt = {}
         for g in self.arr("gaps"):
             for item in g.get("waives") or [] if isinstance(g.get("waives"), list) else []:
-                self.exempt[item] = f"已登记缺口：{short(g.get('item'))}"
+                self.exempt[item] = f"Registered gap: {short(g.get('item'))}"
         for n in self.arr("not_applicable"):
             if text(n.get("reason")) and text(n.get("substitute")):
-                self.exempt[n.get("item")] = f"不适用：{short(n.get('reason'))}"
+                self.exempt[n.get("item")] = f"Not applicable: {short(n.get('reason'))}"
         self.current = None
 
     def err(self, item, msg):
@@ -129,30 +136,30 @@ class Checker:
     def F1(self):
         p = self.obj("price")
         if not num(p.get("value")) or not text(p.get("time")):
-            self.err("F1", "price.value 必须是数字，price.time 必须有值。")
+            self.err("F1", "price.value must be a number and price.time must be populated.")
         if not self.is_source(p.get("source")):
-            self.err("F1", f"price.source={p.get('source')!r} 不在 sources 中。")
+            self.err("F1", f"price.source={p.get('source')!r} is not in sources.")
         t, a = parse_dt(p.get("time")), parse_dt(self.d.get("as_of"))
         if t and a and t.tzinfo is not None and a.tzinfo is not None and (a - t).days > 3:
-            self.warn("F1", f"价格时间比 as_of 早 {(a - t).days} 天：确认没有更新的价格。")
+            self.warn("F1", f"The price predates as_of by {(a - t).days} days: confirm that no newer price is available.")
 
     def F2(self):
         srcs = self.arr("sources")
         if not srcs:
-            self.err("F2", "sources 为空。")
+            self.err("F2", "sources is empty.")
         seen = set()
         for s in srcs:
             sid = s.get("id")
             if not text(sid):
-                self.err("F2", "有来源缺少 id。")
+                self.err("F2", "A source is missing its id.")
             elif sid in seen:
-                self.err("F2", f"来源 id {sid} 重复。")
+                self.err("F2", f"Duplicate source id {sid}.")
             seen.add(sid)
             if s.get("kind") not in SOURCE_KINDS:
-                self.err("F2", f"来源 {sid} 的 kind={s.get('kind')!r} 不在 {sorted(SOURCE_KINDS)} 中。")
+                self.err("F2", f"Source {sid} has kind={s.get('kind')!r}, which is not in {sorted(SOURCE_KINDS)}.")
             for f in ("title", "date", "locator"):
                 if not text(s.get(f)):
-                    self.err("F2", f"来源 {sid} 缺少 {f}。")
+                    self.err("F2", f"Source {sid} is missing {f}.")
         refs = [self.obj("price").get("source")]
         refs += [i.get("source") for i in self.arr("items", self.obj("profit_bridge"))]
         refs += [a.get("source") for a in self.arr("anomalies")]
@@ -160,20 +167,20 @@ class Checker:
         refs.append(self.obj("supply_demand").get("source"))
         for r in refs:
             if text(r) and r not in self.source_ids:
-                self.err("F2", f"引用了不存在的来源 {r!r}。")
+                self.err("F2", f"Reference to nonexistent source {r!r}.")
 
     def F3(self):
         b = self.obj("profit_bridge")
         items = self.arr("items", b)
         if not (num(b.get("from")) and num(b.get("to")) and items):
-            self.err("F3", "profit_bridge 需要数字 from、to 和至少一项 items。")
+            self.err("F3", "profit_bridge requires numeric from and to values and at least one item.")
             return
         if not all(num(i.get("amount")) and text(i.get("driver")) for i in items):
-            self.err("F3", "profit_bridge 每一项都要有 driver 和有限数字 amount。")
+            self.err("F3", "Every profit_bridge item requires a driver and a finite numeric amount.")
             return
         unexplained = b.get("unexplained")
         if not num(unexplained):
-            self.err("F3", "profit_bridge.unexplained 必须是有限数字（拆平时写 0）。")
+            self.err("F3", "profit_bridge.unexplained must be a finite number (use 0 when fully reconciled).")
             return
         delta = b["to"] - b["from"]
         gross = sum(abs(i["amount"]) for i in items) + abs(unexplained)
@@ -181,91 +188,91 @@ class Checker:
         scale = max(abs(delta), 0.5 * gross, 1e-9)
         total = sum(i["amount"] for i in items) + unexplained
         if abs(total - delta) > 0.01 * scale + 1e-9:
-            self.err("F3", f"利润桥对不平：各项加未解释合计 {total:g}，总变化 {delta:g}。")
+            self.err("F3", f"Profit bridge does not reconcile: items plus unexplained total {total:g}, versus total change {delta:g}.")
         if abs(unexplained) > 0.2 * scale:
-            self.err("F3", f"未解释部分 {unexplained:g} 超过变动规模 {scale:g} 的 20%：还有驱动没找到。")
+            self.err("F3", f"Unexplained amount {unexplained:g} exceeds 20% of the change magnitude {scale:g}: drivers remain unidentified.")
         for i in items:
             if CATCH_ALL.match(i["driver"]) and abs(i["amount"]) > 0.2 * scale:
-                self.err("F3", f"笼统项“{i['driver']}”占变动规模的两成以上：把它拆成具体驱动。")
+                self.err("F3", f"Catch-all item {i['driver']!r} exceeds 20% of the change magnitude: break it down into specific drivers.")
         if len(items) < 2:
-            self.warn("F3", "利润桥只有一项驱动：确认没有遗漏其他驱动。")
+            self.warn("F3", "The profit bridge has only one driver: confirm no other drivers were omitted.")
 
     def F4(self):
         kinds = {s.get("id"): s.get("kind") for s in self.arr("sources")}
         for i in self.arr("items", self.obj("profit_bridge")):
             if kinds.get(i.get("source")) != "primary":
-                self.err("F4", f"利润桥“{short(i.get('driver'))}”的来源不是一手披露；换成原始公告，或登记缺口。")
+                self.err("F4", f"The source for profit bridge driver {short(i.get('driver'))!r} is not a primary disclosure; use the original filing or register a gap.")
 
     # R ------------------------------------------------------------------
     def R1(self):
         anomalies = self.arr("anomalies")
         if not anomalies:
-            self.err("R1", "至少需要一条反常事实。")
+            self.err("R1", "At least one anomalous fact is required.")
         for a in anomalies:
             if not text(a.get("fact")) or not text(a.get("explanation")):
-                self.err("R1", "每条反常事实都要有 fact 和 explanation。")
+                self.err("R1", "Every anomalous fact requires fact and explanation.")
             if a.get("resolved") is not True:
-                self.warn("R1", f"反常事实未被论点解释：{short(a.get('fact'), 40)}")
+                self.warn("R1", f"Anomalous fact not explained by the thesis: {short(a.get('fact'), 40)}")
 
     def R2(self):
         hs = self.arr("hypotheses")
         if len(hs) < 2:
-            self.err("R2", "至少需要两条竞争性解释。")
+            self.err("R2", "At least two competing hypotheses are required.")
         ids = [h.get("id") for h in hs]
         if self.v3 and (not all(text(i) for i in ids) or len(set(ids)) != len(ids)):
-            self.err("R2", "每条解释都要有唯一的 id（如 H1），跨版本保持不变。")
+            self.err("R2", "Each hypothesis needs a unique id (such as H1) that remains stable across versions.")
         for h in hs:
             claim = short(h.get("claim"))
             if not text(h.get("claim")) or not text(h.get("predicts")):
-                self.err("R2", "每条解释都要有 claim 和 predicts。")
+                self.err("R2", "Each hypothesis requires claim and predicts.")
             ev = [*self.lst("evidence_for", h), *self.lst("evidence_against", h)]
             if not ev:
-                self.err("R2", f"解释“{claim}”没有任何证据（evidence_for、evidence_against 必须是列表）。")
+                self.err("R2", f"Hypothesis {claim!r} has no evidence (evidence_for and evidence_against must be lists).")
             for e in ev:
                 if not (text(e) and (self.is_source(e.split()[0]) or len(e.strip()) >= 8)):
-                    self.err("R2", f"解释“{claim}”的证据 {e!r} 既不是来源 id，也不是具体描述（至少 8 个字）。")
+                    self.err("R2", f"Evidence {e!r} for hypothesis {claim!r} is neither a source id nor a specific description (at least 8 characters).")
             if h.get("status") not in {"supported", "refuted", "open"}:
-                self.err("R2", f"解释“{claim}”的 status 无效。")
+                self.err("R2", f"Hypothesis {claim!r} has an invalid status.")
         statuses = [h.get("status") for h in hs]
         if hs and all(s == "open" for s in statuses):
-            self.warn("R2", "所有解释都仍是 open：还没找到能区分它们的证据。")
+            self.warn("R2", "All hypotheses remain open: no distinguishing evidence has been found.")
         elif len(hs) >= 2 and all(s == "supported" for s in statuses):
-            self.warn("R2", "所有解释都被标为 supported：它们要么并不互相竞争，要么证据没有区分力。")
+            self.warn("R2", "All hypotheses are marked supported: either they do not compete or the evidence does not distinguish them.")
 
     def R3(self):
         ie = self.obj("implied_expectations")
         if not text(ie.get("method")):
-            self.err("R3", "implied_expectations.method 为空。")
+            self.err("R3", "implied_expectations.method is empty.")
         for f in ("required", "normalized_estimate", "gap"):
             v = ie.get(f)
             if not (num(v) or (text(v) and re.search(r"\d", v))):
-                self.err("R3", f"implied_expectations.{f} 需要数字。")
+                self.err("R3", f"implied_expectations.{f} must be numeric.")
 
     def R4(self):
         ev = self.d.get("event_driven")
         if ev is False:
             return
         if ev is not True:
-            self.err("R4", "event_driven 必须是 true 或 false。")
+            self.err("R4", "event_driven must be true or false.")
             return
         n = self.obj("narrative_check")
         vals = [n.get(f) for f in ("max_value", "market_cap_change", "residual")]
         if not text(n.get("narrative")) or not all(num(v) for v in vals):
-            self.err("R4", "事件驱动时 narrative_check 要写 narrative，max_value、market_cap_change、residual 都要是数字。")
+            self.err("R4", "For event-driven research, narrative_check requires narrative and numeric max_value, market_cap_change, and residual.")
             return
         mv, mc, res = vals
         if abs((mc - mv) - res) > 0.05 * max(abs(mc), abs(mv), 1e-9):
-            self.err("R4", f"residual={res:g} 与 market_cap_change − max_value = {mc - mv:g} 不符。")
+            self.err("R4", f"residual={res:g} does not match market_cap_change − max_value = {mc - mv:g}.")
 
     def R5(self):
         t = self.d.get("thesis")
         if not text(t):
-            self.err("R5", "thesis 为空。")
+            self.err("R5", "thesis is empty.")
             return
         if len(t) > 150:
-            self.err("R5", f"thesis 有 {len(t)} 个字符，超过 150：压成一句话。")
+            self.err("R5", f"thesis has {len(t)} characters, over 150: condense it into one sentence.")
         if len(t.strip()) < 15:
-            self.warn("R5", "thesis 不到 15 个字：确认它写出了机制，而不只是方向。")
+            self.warn("R5", "thesis has fewer than 15 characters: confirm it describes a mechanism, not just a direction.")
         self._hedges("R5", t)
 
     def R6(self):
@@ -274,68 +281,68 @@ class Checker:
         dec = self.obj("decision")
         if exists is True:
             if not (text(m.get("why_exists")) and text(m.get("how_it_closes"))):
-                self.err("R6", "存在错误定价时要写 why_exists 和 how_it_closes。")
+                self.err("R6", "When mispricing exists, provide why_exists and how_it_closes.")
         elif exists is False:
             if not text(m.get("why_market_right")):
-                self.err("R6", "没有错误定价时要写 why_market_right。")
+                self.err("R6", "When no mispricing exists, provide why_market_right.")
             if dec.get("action") in {"buy", "add"}:
                 if text(dec.get("non_alpha_reason")):
-                    self.warn("R6", f"没有错误定价却建议 {dec.get('action')}，理由是：{short(dec.get('non_alpha_reason'), 40)}")
+                    self.warn("R6", f"No mispricing exists but {dec.get('action')} is recommended, because: {short(dec.get('non_alpha_reason'), 40)}")
                 else:
-                    self.err("R6", f"没有错误定价却建议 {dec.get('action')}：要么写明 decision.non_alpha_reason（配置、再平衡、对冲等），要么改变行动。")
+                    self.err("R6", f"No mispricing exists but {dec.get('action')} is recommended: provide decision.non_alpha_reason (allocation, rebalancing, hedging, etc.) or change the action.")
         else:
-            self.err("R6", "mispricing.exists 必须是 true 或 false。")
+            self.err("R6", "mispricing.exists must be true or false.")
 
     # D ------------------------------------------------------------------
     def D1(self):
         dec = self.obj("decision")
         if dec.get("action") not in ACTIONS:
-            self.err("D1", f"decision.action={dec.get('action')!r} 不在 {sorted(ACTIONS)} 中。")
+            self.err("D1", f"decision.action={dec.get('action')!r} is not in {sorted(ACTIONS)}.")
         for f in ("sizing", "execution", "horizon"):
             if not text(dec.get(f)):
-                self.err("D1", f"decision.{f} 为空。")
+                self.err("D1", f"decision.{f} is empty.")
         if text(dec.get("execution")) and TA_TEXT.search(dec["execution"]):
-            self.warn("D1", "decision.execution 提到了技术指标或持仓成本：它们只能决定下单方式，不能决定是否行动。")
+            self.warn("D1", "decision.execution mentions technical indicators or holding cost: these may determine order execution, not whether to act.")
 
     def D2(self):
         raw = self.obj("decision").get("branches")
         branches = raw if isinstance(raw, list) else []
         if raw is not None and not isinstance(raw, list):
-            self.err("D2", "decision.branches 必须是列表。")
+            self.err("D2", "decision.branches must be a list.")
         if len(branches) > 3:
-            self.err("D2", f"条件分支有 {len(branches)} 条，最多三条。")
+            self.err("D2", f"There are {len(branches)} conditional branches; at most three are allowed.")
         for b in branches:
             if not (isinstance(b, dict) and text(b.get("trigger")) and text(b.get("action"))):
-                self.err("D2", "每条分支都要有 trigger 和 action。")
+                self.err("D2", "Each branch requires trigger and action.")
             elif TA_TEXT.search(b["trigger"]):
-                self.err("D2", f"分支触发条件用了技术指标或持仓成本：{short(b['trigger'], 40)}")
+                self.err("D2", f"Branch trigger uses a technical indicator or holding cost: {short(b['trigger'], 40)}")
 
     def D3(self):
         dec = self.obj("decision")
         pcs = self.arr("price_conditions", dec)
         if not pcs and dec.get("action") not in {"avoid", None}:
-            self.warn("D3", "没有任何价格条件：确认行动不依赖价位。")
+            self.warn("D3", "No price conditions: confirm the action does not depend on price.")
         for pc in pcs:
             at, basis, price = pc.get("anchor_type"), pc.get("basis"), pc.get("price")
             if not isinstance(at, str) or at in BAD_ANCHORS:
-                self.err("D3", f"价位 {price} 的锚 {at!r} 没有真实约束。")
+                self.err("D3", f"Anchor {at!r} for price {price} has no real constraint.")
             elif at not in ANCHORS:
-                self.err("D3", f"价位 {price} 的 anchor_type={at!r} 不在允许列表中；其他真实约束用 other_constraint。")
+                self.err("D3", f"Price {price} has anchor_type={at!r}, which is not allowed; use other_constraint for other real constraints.")
             if not num(price) and at != "event":
-                self.err("D3", "price_conditions 的 price 必须是数字（事件触发时 anchor_type 写 event）。")
+                self.err("D3", "price_conditions price must be numeric (use anchor_type event for an event trigger).")
             if not text(basis):
-                self.err("D3", f"价位 {price} 缺少 basis。")
+                self.err("D3", f"Price {price} is missing basis.")
                 continue
             if TA_TEXT.search(basis):
-                self.err("D3", f"价位 {price} 的依据是技术指标或持仓成本：{short(basis, 40)}")
+                self.err("D3", f"Price {price} is based on a technical indicator or holding cost (negative phrases such as 'no moving average' also trigger this keyword check): {short(basis, 40)}")
             if at == "other_constraint" and len(basis.strip()) < 15:
-                self.err("D3", f"价位 {price} 用 other_constraint 时，basis 要写明谁在这个价位被迫或愿意交易、为什么。")
+                self.err("D3", f"For price {price} with other_constraint, basis must explain who is forced or willing to trade at this price and why.")
             if at == "traded_price" and not re.search(r"\d", basis):
-                self.err("D3", f"价位 {price} 用 traded_price 时，basis 要写明是哪一天的什么成交价。")
+                self.err("D3", f"For price {price} with traded_price, basis must specify the date and the traded price used.")
         for side in ("up", "down"):
             mech = self.obj(side, self.obj("scenarios")).get("mechanism")
             if text(mech) and TA_TEXT.search(mech):
-                self.err("D3", f"{side} 情景的机制用了技术指标或持仓成本。")
+                self.err("D3", f"The {side} scenario mechanism uses a technical indicator or holding cost.")
 
     def D4(self):
         sc = self.obj("scenarios")
@@ -345,78 +352,78 @@ class Checker:
             s = sc.get(side)
             if not isinstance(s, dict):
                 if side in required:
-                    self.err("D4", f"缺少 {side} 情景。")
+                    self.err("D4", f"Missing {side} scenario.")
                 continue
             if not (num(s.get("price")) and text(s.get("mechanism")) and text(s.get("condition"))):
-                self.err("D4", f"{side} 情景要有数字 price、mechanism 和 condition。")
+                self.err("D4", f"The {side} scenario requires numeric price, mechanism, and condition.")
                 continue
             if num(price):
                 if side == "down" and not s["price"] < price:
-                    self.err("D4", f"下行价 {s['price']} 不低于现价 {price}。")
+                    self.err("D4", f"Downside price {s['price']} is not below current price {price}.")
                 if side == "up" and not s["price"] > price:
-                    self.err("D4", f"上行价 {s['price']} 不高于现价 {price}。")
+                    self.err("D4", f"Upside price {s['price']} is not above current price {price}.")
 
     def D5(self):
         inv = self.arr("invalidation")
         if not inv:
-            self.err("D5", "至少需要一条证伪条件。")
+            self.err("D5", "At least one invalidation condition is required.")
         ids = [i.get("id") for i in inv]
         if self.v3 and (not all(text(x) for x in ids) or len(set(ids)) != len(ids)):
-            self.err("D5", "每条证伪条件都要有唯一的 id（如 X1），跨版本保持不变。")
+            self.err("D5", "Each invalidation condition needs a unique id (such as X1) that remains stable across versions.")
         for i in inv:
             th = i.get("threshold")
             if not text(i.get("metric")) or not (num(th) or text(th)):
-                self.err("D5", "证伪条件要有 metric 和 threshold。")
+                self.err("D5", "Invalidation conditions require metric and threshold.")
             if parse_day(i.get("deadline")) is None:
-                self.err("D5", f"证伪条件“{short(i.get('metric'))}”的 deadline 不是日期。")
+                self.err("D5", f"Invalidation condition {short(i.get('metric'))!r} has a deadline that is not a date.")
             if i.get("status") not in INVALIDATION_STATUS | {None}:
-                self.err("D5", f"证伪条件“{short(i.get('metric'))}”的 status 只能是 {sorted(INVALIDATION_STATUS)}。")
+                self.err("D5", f"Invalidation condition {short(i.get('metric'))!r} status must be one of {sorted(INVALIDATION_STATUS)}.")
 
     def D6(self):
         fs = self.arr("forecasts")
         if not fs:
-            self.err("D6", "至少需要一条带截止日期的预测。")
+            self.err("D6", "At least one forecast with a deadline is required.")
         ids = set()
         for f in fs:
             fid = f.get("id")
             if not ((text(fid) or num(fid)) and text(f.get("metric")) and text(f.get("expected"))):
-                self.err("D6", "预测要有 id、metric 和 expected。")
+                self.err("D6", "Forecasts require id, metric, and expected.")
             if fid in ids:
-                self.err("D6", f"预测 id {fid} 重复。")
+                self.err("D6", f"Duplicate forecast id {fid}.")
             ids.add(fid)
             if text(f.get("expected")) and not COMPARATIVE.search(f["expected"]):
-                self.warn("D6", f"预测 {fid} 的 expected 没有数字或比较：到期时可能无法判断命中与否。")
+                self.warn("D6", f"Forecast {fid} expected has no number or comparison: it may be impossible to score at its deadline.")
             day = parse_day(f.get("deadline"))
             if day is None:
-                self.err("D6", f"预测 {fid} 的 deadline 不是日期。")
+                self.err("D6", f"Forecast {fid} deadline is not a date.")
             elif self.as_of and day > self.as_of and f.get("result") not in (None, "superseded"):
-                self.err("D6", f"预测 {fid} 还没到期，result 却不是 null。")
+                self.err("D6", f"Forecast {fid} is not yet due but result is not null.")
             elif self.d.get("route") != "review" and self.as_of and day < self.as_of:
-                self.err("D6", f"预测 {fid} 的截止日早于 as_of。")
+                self.err("D6", f"Forecast {fid} deadline is before as_of.")
             if f.get("result") not in RESULTS | {None}:
-                self.err("D6", f"预测 {fid} 的 result 只能是 null、hit、miss、unclear、superseded。")
+                self.err("D6", f"Forecast {fid} result must be null, hit, miss, unclear, or superseded.")
             if self.v3 and f.get("kind") not in KINDS:
-                self.err("D6", f"预测 {fid} 的 kind 只能是 {sorted(KINDS)}。")
+                self.err("D6", f"Forecast {fid} kind must be one of {sorted(KINDS)}.")
             if self.v3 and f.get("kind") == "price" and day and self.as_of and 0 <= (day - self.as_of).days < 3:
-                self.warn("D6", f"预测 {fid} 是三天内的价位预测：窗口太短时到期往往无法判断，换成事件或经营数字。")
+                self.warn("D6", f"Forecast {fid} is a price forecast within three days: very short windows are often impossible to score at expiry; use an event or operating metric instead.")
             sup = f.get("supersedes")
             if sup is not None and not any(g.get("id") == sup and g.get("result") == "superseded" for g in fs):
-                self.err("D6", f"预测 {fid} 声明取代 {sup}，但 {sup} 不在本底稿中，或它的 result 不是 superseded。")
+                self.err("D6", f"Forecast {fid} claims to supersede {sup}, but {sup} is absent from this dossier or its result is not superseded.")
         live = [f for f in fs if (parse_day(f.get("deadline")) or date.min) >= (self.as_of or date.min)
                 and f.get("result") != "superseded"]
         if self.as_of and fs and not live:
-            self.err("D6", "至少要有一条截止日不早于 as_of 的预测。")
+            self.err("D6", "At least one forecast must have a deadline on or after as_of.")
         elif self.v3 and live and all(f.get("kind") == "price" for f in live):
-            self.err("D6", "未到期的预测全是价位预测：至少写一条经营数字或事件预测，价格之外的现实变化才能检验论点。")
+            self.err("D6", "All outstanding forecasts are price forecasts: include at least one operating metric or event forecast so changes beyond price can test the thesis.")
 
     def D7(self):
         alts = self.obj("decision").get("alternatives")
         if not isinstance(alts, list) or not [a for a in alts if text(a) or (isinstance(a, dict) and a)]:
-            self.err("D7", "decision.alternatives 必须是至少一项的列表。")
+            self.err("D7", "decision.alternatives must be a list with at least one item.")
             return
         for a in alts:
             if text(a) and len(a.strip()) < 8:
-                self.err("D7", f"替代方案 {a!r} 没写为什么不如主要行动。")
+                self.err("D7", f"Alternative {a!r} does not explain why it is inferior to the primary action.")
 
     def D8(self):
         dec = self.obj("decision")
@@ -428,92 +435,92 @@ class Checker:
 
     def _hedges(self, item, s):
         for h in HEDGES:
-            if h in s:
-                self.err(item, f"出现不承担判断的措辞“{h}”。")
+            if h in s.lower():
+                self.err(item, f"Noncommittal wording found: {h!r}.")
 
     # G / I / V / A ------------------------------------------------------
     def G1(self):
         for g in self.arr("gaps"):
             name = short(g.get("item"))
             if not self.lst("sources_tried", g):
-                self.err("G1", f"缺口“{name}”没写试过哪些来源。")
+                self.err("G1", f"Gap {name!r} does not list sources tried.")
             if not text(g.get("effect")):
-                self.err("G1", f"缺口“{name}”没写对结论的影响。")
+                self.err("G1", f"Gap {name!r} does not explain its effect on the conclusion.")
             for w in self.lst("waives", g):
                 if w not in EXEMPTABLE:
-                    self.err("G1", f"缺口“{name}”不能豁免 {w}：只有 {sorted(EXEMPTABLE)} 可以登记为缺口。")
+                    self.err("G1", f"Gap {name!r} cannot waive {w}: only {sorted(EXEMPTABLE)} can be registered as gaps.")
         for n in self.arr("not_applicable"):
             if n.get("item") not in EXEMPTABLE:
-                self.err("G1", f"not_applicable 不能用于 {n.get('item')}。")
+                self.err("G1", f"not_applicable cannot be used for {n.get('item')}.")
             if not (text(n.get("reason")) and text(n.get("substitute"))):
-                self.err("G1", f"not_applicable {n.get('item')} 要写 reason 和 substitute（改用了什么方法）。")
+                self.err("G1", f"not_applicable {n.get('item')} requires reason and substitute (the alternative method used).")
 
     def I1(self):
         vc = self.arr("value_chain")
         if len(vc) < 3:
-            self.err("I1", "value_chain 至少三个环节。")
+            self.err("I1", "value_chain requires at least three segments.")
         for s in vc:
             if not (text(s.get("segment")) and self.lst("players", s) and text(s.get("source"))):
-                self.err("I1", f"环节 {s.get('segment')!r} 要有 players 和 source。")
+                self.err("I1", f"Segment {s.get('segment')!r} requires players and source.")
             if s.get("revenue") is None and s.get("gross_margin") is None:
-                self.err("I1", f"环节 {s.get('segment')!r} 缺少收入或毛利率。")
+                self.err("I1", f"Segment {s.get('segment')!r} is missing revenue or gross margin.")
 
     def I2(self):
         b = self.obj("bottleneck")
         if not all(text(b.get(f)) for f in ("segment", "why", "breaks_if")):
-            self.err("I2", "bottleneck 的 segment、why、breaks_if 都要填。")
+            self.err("I2", "bottleneck requires segment, why, and breaks_if.")
 
     def I3(self):
         cs = self.arr("candidates")
         if not 3 <= len(cs) <= 5:
-            self.err("I3", f"候选名单有 {len(cs)} 家，应为三到五家。")
+            self.err("I3", f"The candidate list has {len(cs)} companies; it should have three to five.")
         for c in cs:
             if not (text(c.get("name")) and text(c.get("why")) and text(c.get("next_check"))):
-                self.err("I3", f"候选 {c.get('name')!r} 要有 why 和 next_check。")
+                self.err("I3", f"Candidate {c.get('name')!r} requires why and next_check.")
 
     def I4(self):
         sd = self.obj("supply_demand")
         if not (text(sd.get("segment")) and text(sd.get("formula")) and isinstance(sd.get("inputs"), list) and sd["inputs"]):
-            self.err("I4", "supply_demand 要写 segment、formula 和 inputs。")
+            self.err("I4", "supply_demand requires segment, formula, and inputs.")
         r = sd.get("result")
         if not (num(r) or (text(r) and re.search(r"\d", r))):
-            self.err("I4", "supply_demand.result 需要数字。")
+            self.err("I4", "supply_demand.result must be numeric.")
 
     def V1(self):
         if not self.d.get("prior") or not self.d.get("changes"):
-            self.err("V1", "复查必须写 prior 和 changes。")
+            self.err("V1", "A review requires prior and changes.")
         if self.v3 and not self.d.get("prior_sha256"):
-            self.err("V1", "复查必须写 prior_sha256（er.py new 会自动填写）。")
+            self.err("V1", "A review requires prior_sha256 (er.py new fills it automatically).")
 
     def V2(self):
         for f in self.arr("forecasts"):
             day = parse_day(f.get("deadline"))
             if day and self.as_of and day <= self.as_of and f.get("result") is None:
-                self.err("V2", f"预测 {f.get('id')} 已到期但未打分。")
+                self.err("V2", f"Forecast {f.get('id')} is due but unscored.")
         for i in self.arr("invalidation"):
             day = parse_day(i.get("deadline"))
             if day and self.as_of and day <= self.as_of and i.get("status") in {None, "pending"}:
-                self.err("V2", f"证伪条件“{short(i.get('metric'))}”已到期，status 还没更新。")
+                self.err("V2", f"Invalidation condition {short(i.get('metric'))!r} is due but its status has not been updated.")
 
     def V3(self):
         """Carried forecasts and invalidations must match the prior file word for word."""
         try:
             import er  # same directory
         except ImportError:
-            self.warn("V3", "找不到 er.py，跳过与旧底稿的逐字比对。")
+            self.warn("V3", "er.py not found; skipping verbatim comparison with the prior dossier.")
             return
         home = Path(self.home) if self.home else er.resolve_home()[0]
         refs, hashes = er.as_list(self.d.get("prior")), er.as_list(self.d.get("prior_sha256"))
         for n, ref in enumerate(refs):
             path = er.resolve_prior(ref, home, None)
             if path is None:
-                self.warn("V3", f"在研究根目录 {home} 下找不到旧底稿 {ref}：未做逐字比对。")
+                self.warn("V3", f"Prior dossier {ref} not found under research root {home}: verbatim comparison was not performed.")
                 continue
             if n < len(hashes) and hashes[n] and er.sha256(path) != hashes[n]:
-                self.err("V3", f"旧底稿 {ref} 的哈希与 prior_sha256 不符：旧文件被改过，或 prior 指错了文件。")
+                self.err("V3", f"Prior dossier {ref} hash does not match prior_sha256: the old file was changed or prior points to the wrong file.")
             prior = json.loads(path.read_text(encoding="utf-8-sig"))
             if prior.get("schema_version") not in (2, 3):
-                self.warn("V3", f"旧底稿 {ref} 是 v1 记录，没有可比对的预测编号：逐字比对跳过，按原文人工核对。")
+                self.warn("V3", f"Prior dossier {ref} is a v1 record without comparable forecast IDs: verbatim comparison skipped; check manually against the original.")
                 continue
             self._carried(prior, "forecasts", "id", ("metric", "expected", "deadline"), lambda x: x.get("result") is None)
             self._carried(prior, "invalidation", "id", ("metric", "threshold", "deadline"),
@@ -527,74 +534,74 @@ class Checker:
             k = old.get(key) or old.get("metric")
             new = next((m for m in mine if (m.get(key) or m.get("metric")) == k), None)
             if new is None:
-                self.err("V3", f"旧底稿的 {field} {short(k)} 没有带进新底稿：未到期也要原样保留，到期就打分。")
+                self.err("V3", f"Prior dossier {field} {short(k)} was not carried into the new dossier: retain it verbatim even if not yet due and score it when due.")
                 continue
             changed = [f for f in fields if new.get(f) != old.get(f)]
             if changed:
-                self.err("V3", f"{field} {short(k)} 的 {', '.join(changed)} 与旧底稿原文不同：重述请新开编号并写 supersedes。")
+                self.err("V3", f"{field} {short(k)} has {', '.join(changed)} different from the prior dossier: use a new id and supersedes to restate it.")
 
     def V4(self):
         s = self.d.get("score")
         if not isinstance(s, dict):
-            self.err("V4", "复查必须写 score（原计分表的一行）：照建议做与什么都不做的结果对比。")
+            self.err("V4", "A review requires score (one row of the original scorecard): compare the outcome of following the recommendation with doing nothing.")
             return
         missing = [f for f in SCORE_FIELDS if s.get(f) is None]
         if missing:
-            self.err("V4", f"score 缺少 {', '.join(missing)}。")
+            self.err("V4", f"score is missing {', '.join(missing)}.")
 
     def V5(self):
         b = self.d.get("blind")
         if not isinstance(b, dict) or b.get("mode") not in BLIND_MODES:
-            self.err("V5", f"复查必须写 blind.mode（{sorted(BLIND_MODES)} 之一）：看旧论点之前有没有先独立判断。")
+            self.err("V5", f"A review requires blind.mode (one of {sorted(BLIND_MODES)}): whether an independent judgment was formed before reading the prior thesis.")
             return
         if b["mode"] == "none":
-            self.warn("V5", "这次复查没有先做独立判断：结论可能锚定在旧论点上。")
+            self.warn("V5", "This review did not first form an independent judgment: its conclusion may be anchored to the prior thesis.")
         elif not text(b.get("view")):
-            self.err("V5", "blind.view 为空：写下看旧论点之前形成的判断。")
+            self.err("V5", "blind.view is empty: record the judgment formed before reading the prior thesis.")
 
     def facts(self):
         f = self.d.get("facts")
         if not isinstance(f, dict) or not f:
-            self.warn("--", "facts 为空：下次续跑要重新整理业务结构和关键数字。")
+            self.warn("--", "facts is empty: the business structure and key figures must be reconstructed next time research resumes.")
         elif len(json.dumps(f, ensure_ascii=False)) > FACTS_SOFT_LIMIT:
-            self.warn("--", f"facts 超过 {FACTS_SOFT_LIMIT} 字符：删掉过时或不影响结论的条目，续跑时每次都要读它。")
+            self.warn("--", f"facts exceeds {FACTS_SOFT_LIMIT} characters: remove outdated items or items that do not affect the conclusion; it must be read every time research resumes.")
 
     def A1(self):
         acc = self.obj("acceptance")
         if acc.get("reviewer") not in REVIEWERS:
-            self.err("A1", "acceptance.reviewer 必须是 subagent 或 self：反方审查没有记录。")
+            self.err("A1", "acceptance.reviewer must be subagent or self: adversarial review is not recorded.")
         done = {m.get("id"): m.get("status") for m in self.arr("manual", acc)}
         for mid in MANUAL.get(self.base, []):
             if mid not in done:
-                self.err("A1", f"acceptance.manual 缺少人工检查 {mid}。")
+                self.err("A1", f"acceptance.manual is missing manual check {mid}.")
             elif done[mid] not in {"pass", "gap"}:
-                self.err("A1", f"人工检查 {mid} 的 status={done[mid]!r}：只有 pass 或 gap 可以交付。")
+                self.err("A1", f"Manual check {mid} has status={done[mid]!r}: only pass or gap can be delivered.")
 
     def run(self):
         d = self.d
         if d.get("schema_version") == 2:
-            self.warn("--", "schema_version 2 是旧版本：新底稿写 3。")
+            self.warn("--", "schema_version 2 is obsolete: use 3 for new dossiers.")
         elif d.get("schema_version") != 3:
-            self.err("--", "schema_version 必须是 3。")
+            self.err("--", "schema_version must be 3.")
         route = d.get("route")
         if route not in ROUTES:
-            self.err("--", f"route={route!r} 不在 {sorted(ROUTES)} 中。")
+            self.err("--", f"route={route!r} is not in {sorted(ROUTES)}.")
             return
         if route == "review" and self.base not in BASE_ROUTES:
-            self.err("--", f"复查底稿要写 base_route（{sorted(BASE_ROUTES)} 之一），即被复查研究的路线。")
+            self.err("--", f"A review dossier requires base_route (one of {sorted(BASE_ROUTES)}), the route of the research being reviewed.")
             return
         dt = parse_dt(d.get("as_of"))
         if dt is None:
-            self.err("--", "as_of 不是有效的 ISO 日期时间。")
+            self.err("--", "as_of is not a valid ISO datetime.")
         elif dt.tzinfo is None:
-            self.warn("--", "as_of 没有时区。")
+            self.warn("--", "as_of has no timezone.")
         if not text(self.obj("instrument").get("name")):
-            self.err("--", "instrument 必须是对象，并写 name。")
+            self.err("--", "instrument must be an object with name.")
         if not text(d.get("confidence")):
-            self.err("--", "缺少 confidence。")
+            self.err("--", "Missing confidence.")
         q = self.obj("question")
         if not (text(q.get("literal")) and text(q.get("real_decision"))):
-            self.err("--", "question 要有 literal 和 real_decision。")
+            self.err("--", "question requires literal and real_decision.")
         items = INDUSTRY_ITEMS if self.base == "industry" else STOCK_ITEMS
         if route == "review":
             items = items + ["V1", "V2"] + (["V3", "V4", "V5"] if self.v3 else [])
@@ -605,10 +612,10 @@ class Checker:
             try:
                 getattr(self, item)()
             except Exception as e:  # one malformed field must not hide every other result
-                self.err(item, f"字段类型错误，无法检查（{type(e).__name__}: {e}）。")
+                self.err(item, f"Invalid field type; cannot check ({type(e).__name__}: {e}).")
             if item in self.exempt and item in EXEMPTABLE and len(self.errors) > before:
                 moved, self.errors = self.errors[before:], self.errors[:before]
-                self.warnings += [f"{m}（{self.exempt[item]}）" for m in moved]
+                self.warnings += [f"{m} ({self.exempt[item]})" for m in moved]
 
 
 def main(path, home=None):
@@ -617,10 +624,10 @@ def main(path, home=None):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as e:
-        print(f"ERROR  无法读取底稿：{e}")
+        print(f"ERROR  Cannot read dossier: {e}")
         return 1
     if not isinstance(data, dict):
-        print("ERROR  底稿顶层必须是 JSON 对象。")
+        print("ERROR  The dossier must be a JSON object at the top level.")
         return 1
     c = Checker(data, home=home)
     c.run()
