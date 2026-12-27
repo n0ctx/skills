@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // Checks that every skill is discoverable and registered consistently:
 // skills/<name>/SKILL.md frontmatter, skills/<name>/.claude-plugin/plugin.json,
-// and its entry in .claude-plugin/marketplace.json must agree.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// and its entry in .claude-plugin/marketplace.json must agree. A marketplace
+// entry with a "skills" array is a bundle: its members ship together and need
+// neither their own plugin.json nor their own entry.
+// Text between <!-- shared:NAME --> and <!-- /shared --> in a SKILL.md is a copy
+// of shared/NAME.md, so each skill works when installed alone. --write renews the copies.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +56,26 @@ function frontmatter(text, where) {
   return fields;
 }
 
+function checkSharedBlocks(file, where, required) {
+  const text = readFileSync(file, 'utf8');
+  const seen = [];
+  const renewed = text.replace(/<!-- shared:([\w-]+) -->\r?\n[\s\S]*?<!-- \/shared -->/g, (block, name) => {
+    seen.push(name);
+    const source = path.join(root, 'shared', `${name}.md`);
+    if (!existsSync(source)) {
+      fail(where, `shared/${name}.md does not exist`);
+      return block;
+    }
+    return `<!-- shared:${name} -->\n${readFileSync(source, 'utf8').trim()}\n<!-- /shared -->`;
+  });
+  if (required && seen.filter((name) => name === required).length !== 1) {
+    fail(where, `must contain one <!-- shared:${required} --> ... <!-- /shared --> block`);
+  }
+  if (renewed === text) return;
+  if (process.argv.includes('--write')) writeFileSync(file, renewed);
+  else fail(where, 'shared text differs from shared/; edit it there, then run: node scripts/validate.mjs --write');
+}
+
 const skillsDir = path.join(root, 'skills');
 const names = readdirSync(skillsDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -59,7 +83,18 @@ const names = readdirSync(skillsDir, { withFileTypes: true })
   .sort();
 
 const marketplace = readJson(path.join(root, '.claude-plugin', 'marketplace.json'));
-const listed = new Map((marketplace?.plugins ?? []).map((plugin) => [plugin.name, plugin]));
+const plugins = marketplace?.plugins ?? [];
+const bundled = new Map();
+for (const bundle of plugins.filter((plugin) => plugin.skills)) {
+  for (const member of bundle.skills) {
+    const name = path.basename(member);
+    if (member !== `./skills/${name}` || !names.includes(name)) {
+      fail('.claude-plugin/marketplace.json', `${bundle.name} lists ${member}, which is not a directory in skills/`);
+    }
+    bundled.set(name, existsSync(path.join(root, 'shared', `${bundle.name}.md`)) ? bundle.name : null);
+  }
+}
+const listed = new Map(plugins.filter((plugin) => !plugin.skills).map((plugin) => [plugin.name, plugin]));
 
 for (const name of names) {
   const where = `skills/${name}`;
@@ -75,6 +110,8 @@ for (const name of names) {
   }
   if (fm.name !== name) fail(`${where}/SKILL.md`, `frontmatter name "${fm.name ?? ''}" must equal directory name`);
   if (!fm.description) fail(`${where}/SKILL.md`, 'frontmatter description is empty');
+  checkSharedBlocks(skillFile, `${where}/SKILL.md`, bundled.get(name));
+  if (bundled.has(name)) continue;
 
   const plugin = readJson(path.join(skillsDir, name, '.claude-plugin', 'plugin.json'));
   if (plugin) {
