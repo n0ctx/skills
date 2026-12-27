@@ -32,16 +32,6 @@
       "description": "Reader-centered writing and editing: clear, faithful to the author's claims, in the author's voice"
     },
     {
-      "name": "software-architecture",
-      "source": "./skills/software-architecture",
-      "description": "Architecture boundaries, trade-offs, migrations, decision records"
-    },
-    {
-      "name": "software-engineering",
-      "source": "./skills/software-engineering",
-      "description": "Coding, debugging, configuration, testing, review"
-    },
-    {
       "name": "tavern-aesthetic",
       "source": "./skills/tavern-aesthetic",
       "description": "Immersive UI design for role-play and narrative pages"
@@ -50,6 +40,30 @@
       "name": "writing-for-agents",
       "source": "./skills/writing-for-agents",
       "description": "Writing and revising text agents read and execute"
+    },
+    {
+      "name": "gardening",
+      "source": "./",
+      "description": "Self-contained missions that improve a repository on their own: invoke one by name and it finds, makes, and proves the improvement",
+      "version": "1.0.0",
+      "strict": false,
+      "skills": [
+        "./skills/garden",
+        "./skills/engineer",
+        "./skills/bug-hunt",
+        "./skills/simplify",
+        "./skills/architect",
+        "./skills/performance",
+        "./skills/harden",
+        "./skills/secure",
+        "./skills/compatibility",
+        "./skills/constrain",
+        "./skills/verify",
+        "./skills/agentify",
+        "./skills/polish",
+        "./skills/evolve",
+        "./skills/devex"
+      ]
     }
   ]
 }
