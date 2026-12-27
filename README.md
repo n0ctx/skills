@@ -36,7 +36,9 @@ Fifteen skills that work as one set. Each is a complete assignment: type its nam
 | evolve | Build what users could not go back from |
 | devex | Fresh clone to verified change in minutes |
 
-The goals are deliberately extreme. They stretch the search for a better structure; they are not acceptance numbers. The agent decides by itself on safe, reversible work and leaves breaking changes, irreversible data operations, new product directions, spending, and publishing to you. Changing nothing is an allowed result.
+The goals are deliberately extreme. They stretch the search for a better structure; they are not acceptance numbers. The agent decides by itself on safe, reversible work and leaves breaking changes, irreversible data operations, new product directions, spending, and publishing to you. Changing nothing is an allowed result. Asking a question instead (`/harden could this lose jobs?`) gets an answer and leaves the files alone; a specific request is done and nothing beyond it.
+
+A full run on its own can take 10 to 20 minutes with a strong model, because it tests its result and has it attacked. In Claude Code, `simplify` and `verify` replace the built-in skills of the same names unless the set is installed as a plugin.
 
 Install the whole set in one step on Claude Code 2.1.275+ (skills are then named `/gardening:garden` and so on), or link single skills by any of the methods below to get `/garden`:
 
