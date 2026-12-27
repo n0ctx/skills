@@ -4,7 +4,7 @@
     "name": "n0ctx",
     "url": "https://github.com/n0ctx"
   },
-  "description": "Personal agent skills: architecture, engineering, design, writing, and source guards",
+  "description": "Personal agent skills: planning, research, design, writing, and source guards",
   "plugins": [
     {
       "name": "character-creator",
@@ -40,30 +40,6 @@
       "name": "writing-for-agents",
       "source": "./skills/writing-for-agents",
       "description": "Writing and revising text agents read and execute"
-    },
-    {
-      "name": "gardening",
-      "source": "./",
-      "description": "Self-contained missions that improve a repository on their own: invoke one by name and it finds, makes, and proves the improvement",
-      "version": "1.0.0",
-      "strict": false,
-      "skills": [
-        "./skills/garden",
-        "./skills/engineer",
-        "./skills/bug-hunt",
-        "./skills/simplify",
-        "./skills/architect",
-        "./skills/performance",
-        "./skills/harden",
-        "./skills/secure",
-        "./skills/compatibility",
-        "./skills/constrain",
-        "./skills/verify",
-        "./skills/agentify",
-        "./skills/polish",
-        "./skills/evolve",
-        "./skills/devex"
-      ]
     }
   ]
 }
