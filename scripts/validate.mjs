@@ -56,16 +56,21 @@ function frontmatter(text, where) {
   return fields;
 }
 
-function checkSharedBlocks(file, where) {
+function checkSharedBlocks(file, where, required) {
   const text = readFileSync(file, 'utf8');
-  const renewed = text.replace(/(<!-- shared:([\w-]+) -->\n)[\s\S]*?(<!-- \/shared -->)/g, (block, open, name, close) => {
+  const seen = [];
+  const renewed = text.replace(/<!-- shared:([\w-]+) -->\r?\n[\s\S]*?<!-- \/shared -->/g, (block, name) => {
+    seen.push(name);
     const source = path.join(root, 'shared', `${name}.md`);
     if (!existsSync(source)) {
       fail(where, `shared/${name}.md does not exist`);
       return block;
     }
-    return `${open}${readFileSync(source, 'utf8').trim()}\n${close}`;
+    return `<!-- shared:${name} -->\n${readFileSync(source, 'utf8').trim()}\n<!-- /shared -->`;
   });
+  if (required && seen.filter((name) => name === required).length !== 1) {
+    fail(where, `must contain one <!-- shared:${required} --> ... <!-- /shared --> block`);
+  }
   if (renewed === text) return;
   if (process.argv.includes('--write')) writeFileSync(file, renewed);
   else fail(where, 'shared text differs from shared/; edit it there, then run: node scripts/validate.mjs --write');
@@ -79,14 +84,14 @@ const names = readdirSync(skillsDir, { withFileTypes: true })
 
 const marketplace = readJson(path.join(root, '.claude-plugin', 'marketplace.json'));
 const plugins = marketplace?.plugins ?? [];
-const bundled = new Set();
+const bundled = new Map();
 for (const bundle of plugins.filter((plugin) => plugin.skills)) {
   for (const member of bundle.skills) {
     const name = path.basename(member);
     if (member !== `./skills/${name}` || !names.includes(name)) {
       fail('.claude-plugin/marketplace.json', `${bundle.name} lists ${member}, which is not a directory in skills/`);
     }
-    bundled.add(name);
+    bundled.set(name, existsSync(path.join(root, 'shared', `${bundle.name}.md`)) ? bundle.name : null);
   }
 }
 const listed = new Map(plugins.filter((plugin) => !plugin.skills).map((plugin) => [plugin.name, plugin]));
@@ -105,7 +110,7 @@ for (const name of names) {
   }
   if (fm.name !== name) fail(`${where}/SKILL.md`, `frontmatter name "${fm.name ?? ''}" must equal directory name`);
   if (!fm.description) fail(`${where}/SKILL.md`, 'frontmatter description is empty');
-  checkSharedBlocks(skillFile, `${where}/SKILL.md`);
+  checkSharedBlocks(skillFile, `${where}/SKILL.md`, bundled.get(name));
   if (bundled.has(name)) continue;
 
   const plugin = readJson(path.join(skillsDir, name, '.claude-plugin', 'plugin.json'));
