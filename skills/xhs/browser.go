@@ -24,13 +24,31 @@ const (
 	remoteLogin
 )
 
+var startupFailure = errors.New("cannot start dedicated Chrome or Chromium; install a supported browser or close the xhs window")
+
 func (extra chrome) open(parent context.Context, profile string, mode pageMode, f func(context.Context) error) error {
+	// A local loader crash can kill Chrome before it exposes a debugging port.
+	// Retry the empty browser once, never a page action or a site refusal.
+	started, err := extra.launch(parent, profile, mode, f)
+	if started || err != startupFailure {
+		return err
+	}
+	select {
+	case <-parent.Done():
+		return parent.Err()
+	case <-time.After(250 * time.Millisecond):
+	}
+	_, err = extra.launch(parent, profile, mode, f)
+	return err
+}
+
+func (extra chrome) launch(parent context.Context, profile string, mode pageMode, f func(context.Context) error) (bool, error) {
 	opts := []chromedp.ExecAllocatorOption{chromedp.UserDataDir(profile), chromedp.NoFirstRun, chromedp.NoDefaultBrowserCheck, chromedp.Flag("disable-sync", true), chromedp.Flag("disable-extensions", true), chromedp.Flag("disable-background-networking", true), chromedp.Flag("enable-automation", true)}
 	if mode != windowLogin {
 		opts = append(opts, chromedp.Headless)
 	}
 	if err := parent.Err(); err != nil {
-		return err
+		return false, err
 	}
 	opts = append(opts, extra...)
 	alloc, release := chromedp.NewExecAllocator(parent, opts...)
@@ -38,7 +56,10 @@ func (extra chrome) open(parent context.Context, profile string, mode pageMode, 
 	b, stop := chromedp.NewContext(alloc, chromedp.WithErrorf(func(string, ...any) {}))
 	defer stop()
 	if err := chromedp.Run(b); err != nil {
-		return errors.New("cannot start dedicated Chrome or Chromium; install a supported browser or close the xhs window")
+		if parent.Err() != nil {
+			return false, parent.Err()
+		}
+		return false, startupFailure
 	}
 	defer func() { c, cancel := context.WithTimeout(b, 5*time.Second); defer cancel(); _ = chromedp.Cancel(c) }()
 	ctx := b
@@ -47,7 +68,7 @@ func (extra chrome) open(parent context.Context, profile string, mode pageMode, 
 		defer done()
 		ctx = timed
 	}
-	return f(ctx)
+	return true, f(ctx)
 }
 
 const site = "https://www.xiaohongshu.com"
