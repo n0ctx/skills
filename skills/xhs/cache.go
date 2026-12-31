@@ -114,8 +114,14 @@ func (c cache) store(n Note, original, resolved *url.URL) {
 
 // Serialize cold web lookups across CLI processes, not downloads or warm reads.
 func (c cache) lock(ctx context.Context) (func(), error) {
+	return lockFile(ctx, c.path("lookup.lock"))
+}
+func lockFile(ctx context.Context, path string) (func(), error) {
 	for {
-		unlock, e := tryLock(c.path("lookup.lock"))
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		unlock, e := tryLock(path)
 		if e != nil || unlock != nil {
 			return unlock, e
 		}

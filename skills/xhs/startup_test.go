@@ -9,9 +9,25 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/chromedp/chromedp"
 )
+
+func TestStuckStartup(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "chrome")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nexec /bin/sleep 60\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	b := chrome{chromedp.ExecPath(script)}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	started, err := b.launch(ctx, filepath.Join(dir, "browser"), backgroundPage, nil, 150*time.Millisecond)
+	if started || err != startupFailure || ctx.Err() != nil {
+		t.Fatalf("started=%t err=%v parent=%v", started, err, ctx.Err())
+	}
+}
 
 func TestStartupCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())

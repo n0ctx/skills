@@ -10,7 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
+	"runtime"
+	"sync"
 	"time"
 )
 
@@ -53,6 +54,7 @@ func (s *session) persist() error {
 }
 
 var generation = regexp.MustCompile(`^profile-[0-9]+$`)
+var sessionTemp = regexp.MustCompile(`^\.tmp[0-9]+$`)
 var digest = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func fingerprint(id string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(id))) }
@@ -65,7 +67,8 @@ func openSession(ctx context.Context, action string) (*session, func(), error) {
 	root := cache(filepath.Join(base, "xhs", "auth"))
 	current := root.path("current")
 	if action == "" {
-		if _, e = os.Lstat(current); os.IsNotExist(e) {
+		// Once auth exists, even the absence of current must be read under lock.
+		if _, e = os.Lstat(string(root)); os.IsNotExist(e) {
 			return nil, noop, nil
 		}
 	}
@@ -75,22 +78,52 @@ func openSession(ctx context.Context, action string) (*session, func(), error) {
 	wait, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	release, e := root.lock(wait)
+	if e == nil && runtime.GOOS == "darwin" {
+		// The CLI may have died before its browser. Wait for its inherited
+		// lease before using or deleting any generation, including on logout.
+		e = root.waitBrowsers(wait)
+		if e != nil {
+			release()
+		}
+	}
 	if e != nil {
+		if errors.Is(e, context.Canceled) {
+			return nil, noop, ctx.Err()
+		}
+		if !errors.Is(e, context.DeadlineExceeded) {
+			return nil, noop, stateFailure
+		}
 		return nil, noop, failure{"session_busy", "session unavailable; finish other xhs operations first"}
 	}
+	if err := ctx.Err(); err != nil {
+		release()
+		return nil, noop, err
+	}
+	// Callers can release before writing to a potentially blocked pipe
+	// while still deferring the same cleanup for every error path.
+	release = sync.OnceFunc(release)
 	s := &session{root: root}
 	if action == "logout" {
 		return s, release, nil
 	}
-	b, e := os.ReadFile(current)
+	st, e := os.Lstat(current)
 	if os.IsNotExist(e) {
+		if err := s.clean(); err != nil {
+			release()
+			return nil, noop, err
+		}
 		if action != "" {
 			return s, release, nil
 		}
 		release()
 		return nil, noop, nil
 	}
-	if e != nil || json.Unmarshal(b, s) != nil || !generation.MatchString(s.Dir) || !digest.MatchString(s.Identity) {
+	if e != nil || !st.Mode().IsRegular() || st.Size() > 4096 {
+		release()
+		return nil, noop, stateFailure
+	}
+	b, e := os.ReadFile(current)
+	if e != nil || json.Unmarshal(b, s) != nil || !generation.MatchString(s.Dir) || !digest.MatchString(s.Identity) || s.Checked.IsZero() {
 		release()
 		return nil, noop, stateFailure
 	}
@@ -104,6 +137,11 @@ func openSession(ctx context.Context, action string) (*session, func(), error) {
 		release()
 		return nil, noop, stateFailure
 	}
+	// Only a fully validated commit can authorize removal of old generations.
+	if err := s.clean(); err != nil {
+		release()
+		return nil, noop, err
+	}
 	if action == "" && (s.Health == "changed" || s.Health == "expired") {
 		release()
 		if s.Health == "changed" {
@@ -113,21 +151,71 @@ func openSession(ctx context.Context, action string) (*session, func(), error) {
 	}
 	return s, release, nil
 }
+func (root cache) waitBrowsers(ctx context.Context) error {
+	entries, err := os.ReadDir(string(root))
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() || !generation.MatchString(entry.Name()) {
+			continue
+		}
+		path := filepath.Join(string(root), entry.Name(), "browser.lock")
+		if st, err := os.Lstat(path); os.IsNotExist(err) {
+			continue
+		} else if err != nil || !st.Mode().IsRegular() {
+			return stateFailure
+		}
+		unlock, err := lockFile(ctx, path)
+		if err != nil {
+			return err
+		}
+		unlock()
+	}
+	return nil
+}
 func (s *session) clean() error {
+	if s.Dir != "" {
+		if err := os.Remove(s.home().path("login.png")); err != nil && !os.IsNotExist(err) {
+			return stateFailure
+		}
+	}
+	// A missing pointer alone is not evidence of logout. Only an explicit
+	// absence marker authorizes deleting profiles without a valid current.
+	marker := s.root.path("absent")
+	st, err := os.Lstat(marker)
+	marked := err == nil && st.Mode().IsRegular() && st.Size() == 5
+	if marked {
+		b, e := os.ReadFile(marker)
+		marked = e == nil && string(b) == "true\n"
+	}
+	if !marked && !os.IsNotExist(err) {
+		return stateFailure
+	}
 	entries, e := os.ReadDir(string(s.root))
 	if e != nil {
 		return stateFailure
 	}
 	for _, f := range entries {
-		if (generation.MatchString(f.Name()) && f.Name() != s.Dir) || strings.HasPrefix(f.Name(), ".tmp") {
+		orphan := f.IsDir() && generation.MatchString(f.Name()) && f.Name() != s.Dir
+		if orphan && s.Dir == "" && !marked {
+			return failure{"session_storage", "session metadata missing; restore it or run xhs logout to discard local profiles"}
+		}
+		if orphan || f.Type().IsRegular() && sessionTemp.MatchString(f.Name()) {
 			if os.RemoveAll(s.root.path(f.Name())) != nil {
 				return stateFailure
 			}
 		}
 	}
+	if marked && os.Remove(marker) != nil {
+		return stateFailure
+	}
 	return nil
 }
 func (s *session) signIn(ctx context.Context, mode pageMode) error {
+	if s.Dir == "" && s.root.write(s.root.path("absent"), true) != nil {
+		return stateFailure
+	}
 	d, e := os.MkdirTemp(string(s.root), "profile-")
 	if e != nil {
 		return stateFailure
@@ -161,7 +249,10 @@ func (s *session) signIn(ctx context.Context, mode pageMode) error {
 		return e
 	}
 	*s = next
-	return s.clean()
+	if s.clean() != nil {
+		return failure{"session_storage", "login saved but previous data cleanup failed; check permissions and run xhs status"}
+	}
+	return nil
 }
 
 // Only definitive identity evidence changes the assessment on an ordinary read.
@@ -208,12 +299,15 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	}
 	defer release()
 	if cmd == "logout" {
+		if s.root.write(s.root.path("absent"), true) != nil {
+			return stateFailure
+		}
 		if e = os.Remove(s.root.path("current")); e != nil && !os.IsNotExist(e) {
 			return stateFailure
 		}
 		s.Dir = ""
 		if e = s.clean(); e != nil {
-			return stateFailure
+			return failure{"session_storage", "logged out but local data cleanup failed; check permissions and run xhs logout again"}
 		}
 	}
 	if cmd == "login" || check {
@@ -243,6 +337,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 			return e
 		}
 	}
+	release()
 	result := map[string]any{"session": "absent"}
 	if s.Dir != "" {
 		result = map[string]any{"session": "saved", "health": s.Health, "checked_at": s.Checked}

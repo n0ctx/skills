@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -84,16 +82,15 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 		return stateFailure
 	}
 	for i, h := range r.Items {
-		var key [16]byte
-		if _, e = rand.Read(key[:]); e != nil {
-			return stateFailure
-		}
-		name := hex.EncodeToString(key[:])
+		// Repeated searches for the exact same signed target share a file.
+		// Never rebind an older reference when the site rotates its token.
+		name := fingerprint(s.Dir + "\x00" + h.target)[:32]
 		if refs.write(refs.path(name), h.target) != nil {
 			return stateFailure
 		}
 		r.Items[i].Ref = "xhs:" + name
 	}
+	release()
 	if !q.md {
 		return json.NewEncoder(w).Encode(r)
 	}

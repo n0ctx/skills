@@ -250,6 +250,9 @@ func TestBrowserSession(t *testing.T) {
 		t.Fatalf("filtered pages: %+v", hits)
 	}
 	ref := hits[0].Ref
+	if again := cards("filters", "--sort", "latest", "--type", "image", "--limit", "2"); again[0].Ref != ref {
+		t.Error("identical signed target allocated another reference")
+	}
 	expectNote(t, c.call("browser:detail", "", ref), "private caption", 1)
 	// Use the same signed URL across both caches, not two token variants.
 	expectNote(t, c.call("public", "", searchURL, "--anonymous"), "public caption", 2)

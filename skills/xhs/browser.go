@@ -29,7 +29,8 @@ var startupFailure = errors.New("cannot start dedicated Chrome or Chromium; inst
 func (extra chrome) open(parent context.Context, profile string, mode pageMode, f func(context.Context) error) error {
 	// A local loader crash can kill Chrome before it exposes a debugging port.
 	// Retry the empty browser once, never a page action or a site refusal.
-	started, err := extra.launch(parent, profile, mode, f)
+	const startupLimit = 15 * time.Second
+	started, err := extra.launch(parent, profile, mode, f, startupLimit)
 	if started || err != startupFailure {
 		return err
 	}
@@ -38,11 +39,11 @@ func (extra chrome) open(parent context.Context, profile string, mode pageMode, 
 		return parent.Err()
 	case <-time.After(250 * time.Millisecond):
 	}
-	_, err = extra.launch(parent, profile, mode, f)
+	_, err = extra.launch(parent, profile, mode, f, startupLimit)
 	return err
 }
 
-func (extra chrome) launch(parent context.Context, profile string, mode pageMode, f func(context.Context) error) (bool, error) {
+func (extra chrome) launch(parent context.Context, profile string, mode pageMode, f func(context.Context) error, limit time.Duration) (bool, error) {
 	opts := []chromedp.ExecAllocatorOption{chromedp.UserDataDir(profile), chromedp.NoFirstRun, chromedp.NoDefaultBrowserCheck, chromedp.Flag("disable-sync", true), chromedp.Flag("disable-extensions", true), chromedp.Flag("disable-background-networking", true), chromedp.Flag("enable-automation", true)}
 	if mode != windowLogin {
 		opts = append(opts, chromedp.Headless)
@@ -50,12 +51,23 @@ func (extra chrome) launch(parent context.Context, profile string, mode pageMode
 	if err := parent.Err(); err != nil {
 		return false, err
 	}
+	opts, closeOwner, err := watchOwner(opts, profile)
+	if err != nil {
+		return false, err
+	}
+	defer closeOwner()
 	opts = append(opts, extra...)
-	alloc, release := chromedp.NewExecAllocator(parent, opts...)
+	// The allocator limits port discovery and dialing, but not the first
+	// CDP commands. Stop a wedged launch without timing out the scan itself.
+	lifetime, kill := context.WithCancel(parent)
+	defer kill()
+	alloc, release := chromedp.NewExecAllocator(lifetime, opts...)
 	defer release()
 	b, stop := chromedp.NewContext(alloc, chromedp.WithErrorf(func(string, ...any) {}))
 	defer stop()
-	if err := chromedp.Run(b); err != nil {
+	watchdog := time.AfterFunc(limit, kill)
+	err = chromedp.Run(b)
+	if !watchdog.Stop() || err != nil {
 		if parent.Err() != nil {
 			return false, parent.Err()
 		}
