@@ -96,7 +96,12 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 		}
 		return body, 200
 	case "/api/sns/web/v2/user/me":
+		if (scene == "double" || scene == "device") && u.Query().Has("first") {
+			return `{"code":0,"success":true,"data":{"guest":true,"user_id":"never-log-user"}}`, 200
+		}
 		return sample("me.json"), 200
+	case "/api/sns/web/v1/login/qrcode/status":
+		return `{"token":"never-log-payload"}`, 200
 	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
 		if scene == "duplicates" {
 			return `{"code":0,"success":true,"data":{"items":[` + fixtureCard + `,` + fixtureCard + `],"has_more":false}}`, 200
@@ -169,6 +174,12 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
    }, 800)
  }
  </script>`
+		}
+		if mode == windowLogin && (scene == "double" || scene == "device") {
+			body = sample("double-login.html")
+			if scene == "device" {
+				body = strings.Replace(body, "dialog.showModal() }, 700)", "dialog.className='r-captcha-modal'; dialog.showModal() }, 700)", 1)
+			}
 		}
 		if scene == "mismatch" {
 			account = "unrelated"

@@ -184,10 +184,12 @@ func (s *session) clean() error {
 	// absence marker authorizes deleting profiles without a valid current.
 	marker := s.root.path("absent")
 	st, err := os.Lstat(marker)
-	marked := err == nil && st.Mode().IsRegular() && st.Size() == 5
+	marked := err == nil && st.Mode().IsRegular() && st.Size() <= 16
+	var logout bool
 	if marked {
 		b, e := os.ReadFile(marker)
-		marked = e == nil && string(b) == "true\n"
+		logout = e == nil && string(b) == "\"logout\"\n"
+		marked = logout || e == nil && string(b) == "true\n"
 	}
 	if !marked && !os.IsNotExist(err) {
 		return stateFailure
@@ -207,12 +209,45 @@ func (s *session) clean() error {
 			}
 		}
 	}
+	// A failed first login also has an absence marker; retain its evidence.
+	if logout && s.Dir == "" {
+		path := s.root.path(traceFile)
+		if st, err := os.Lstat(path); err == nil && !st.IsDir() {
+			if os.Remove(path) != nil {
+				return stateFailure
+			}
+		} else if err != nil && !os.IsNotExist(err) {
+			return stateFailure
+		}
+	}
 	if marked && os.Remove(marker) != nil {
 		return stateFailure
 	}
 	return nil
 }
-func (s *session) signIn(ctx context.Context, mode pageMode) error {
+func (s *session) login(ctx context.Context, mode pageMode, verify bool) (err error) {
+	if verify && s.Dir == "" {
+		return noSession
+	}
+	trace := newLoginTrace(s.root, mode, verify)
+	defer func() {
+		if err != nil && ctx.Err() != nil {
+			trace.finish(ctx.Err())
+			return
+		}
+		trace.finish(err)
+	}()
+	if verify {
+		_, err = s.account(ctx, mode, "/explore", trace)
+		if e := s.observe(err); e != nil {
+			return e
+		}
+		return err
+	}
+	return s.signIn(ctx, mode, trace)
+}
+
+func (s *session) signIn(ctx context.Context, mode pageMode, trace *loginTrace) error {
 	if s.Dir == "" && s.root.write(s.root.path("absent"), true) != nil {
 		return stateFailure
 	}
@@ -233,7 +268,7 @@ func (s *session) signIn(ctx context.Context, mode pageMode) error {
 	if mode == remoteLogin {
 		entry = "/login" // The headless QR reader expects the dedicated page.
 	}
-	id, e := next.account(scan, mode, entry)
+	id, e := next.account(scan, mode, entry, trace)
 	cancel()
 	if errors.Is(scan.Err(), context.DeadlineExceeded) {
 		return failure{"login_timeout", "no confirmed account was detected before the login window timed out"}
@@ -243,7 +278,8 @@ func (s *session) signIn(ctx context.Context, mode pageMode) error {
 	}
 	next.Identity = id
 	// A QR confirmation is not a login. Reopen the exact profile and verify identity.
-	if _, e = next.account(ctx, backgroundPage, "/explore"); e != nil {
+	trace.mark("reopen")
+	if _, e = next.account(ctx, backgroundPage, "/explore", trace); e != nil {
 		return e
 	}
 	if ctx.Err() != nil {
@@ -254,6 +290,7 @@ func (s *session) signIn(ctx context.Context, mode pageMode) error {
 	if e = next.persist(); e != nil {
 		return e
 	}
+	trace.mark("save")
 	*s = next
 	if s.clean() != nil {
 		return failure{"session_storage", "login saved but previous data cleanup failed; check permissions and run xhs status"}
@@ -289,6 +326,9 @@ func (s *session) observe(e error) error {
 }
 func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	cmd := args[0]
+	if cmd == "login" && len(args) == 2 && args[1] == "--diagnostics" {
+		return showLoginTrace(w)
+	}
 	headless := cmd == "login" && len(args) == 2 && args[1] == "--headless"
 	verify := cmd == "login" && len(args) == 2 && args[1] == "--verify"
 	check := cmd == "status" && len(args) == 2 && args[1] == "--check"
@@ -305,7 +345,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	}
 	defer release()
 	if cmd == "logout" {
-		if s.root.write(s.root.path("absent"), true) != nil {
+		if s.root.write(s.root.path("absent"), "logout") != nil {
 			return stateFailure
 		}
 		if e = os.Remove(s.root.path("current")); e != nil && !os.IsNotExist(e) {
@@ -315,26 +355,19 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 		if e = s.clean(); e != nil {
 			return failure{"session_storage", "logged out but local data cleanup failed; check permissions and run xhs logout again"}
 		}
+
 	}
 	if cmd == "login" || check {
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
-		if cmd == "login" && !verify {
+		if cmd == "login" {
 			mode := windowLogin
 			if headless {
 				mode = remoteLogin
 			}
-			e = s.signIn(ctx, mode)
-		} else if s.Dir == "" {
-			if verify {
-				return noSession
-			}
-		} else {
-			mode := backgroundPage
-			if verify {
-				mode = windowLogin
-			}
-			_, e = s.account(ctx, mode, "/explore")
+			e = s.login(ctx, mode, verify)
+		} else if s.Dir != "" {
+			_, e = s.account(ctx, backgroundPage, "/explore", nil)
 			if err := s.observe(e); err != nil {
 				return err
 			}
@@ -352,6 +385,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 }
 
 const authHelp = `xhs login [--headless] sign in on the Xiaohongshu homepage in Chrome; --headless shows a private QR file path on stderr
+xhs login --diagnostics  show the latest local login timeline without contacting the site
 xhs login --verify     open the existing session for manual verification
 xhs status [--check]   last known health; --check verifies online
 xhs logout             clear local login, references and private cache`

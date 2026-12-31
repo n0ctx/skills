@@ -23,7 +23,7 @@ func TestReopenedGuest(t *testing.T) {
 	defer func() { withPage = old }()
 	withPage = fixturePage
 	s.Identity = fingerprint("fixture-user")
-	_, e := s.account(context.Background(), backgroundPage, "/explore")
+	_, e := s.account(context.Background(), backgroundPage, "/explore", nil)
 	if f, ok := e.(failure); !ok || f.Code != "page_timeout" {
 		t.Fatalf("guest conflict: %v", e)
 	}

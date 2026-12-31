@@ -99,9 +99,10 @@ func visit(ctx context.Context, target string) error {
 }
 
 type pageInfo struct {
-	Origin, Path, Block, User string
-	Guest                     bool
-	Status                    int64
+	Origin, Path, Block, User                          string
+	Guest                                              bool
+	Status                                             int64
+	QR, LoginPrompt, SuccessNotice, DeviceVerification bool
 }
 
 const inspectJS = `(()=>{
@@ -168,6 +169,10 @@ func (s *session) check(p pageInfo) error {
 	return nil
 }
 func waitPage(ctx context.Context, ready func(pageInfo) (bool, error)) error {
+	return pollPage(ctx, inspectJS, ready)
+}
+
+func pollPage(ctx context.Context, script string, ready func(pageInfo) (bool, error)) error {
 	tick := time.NewTicker(180 * time.Millisecond)
 	defer tick.Stop()
 	for {
@@ -180,7 +185,7 @@ func waitPage(ctx context.Context, ready func(pageInfo) (bool, error)) error {
 		case <-tick.C:
 		}
 		var p pageInfo
-		if chromedp.Run(ctx, chromedp.Evaluate(inspectJS, &p)) != nil || p.Origin == "null" {
+		if chromedp.Run(ctx, chromedp.Evaluate(script, &p)) != nil || p.Origin == "null" {
 			continue
 		}
 		if ok, e := ready(p); e != nil || ok {

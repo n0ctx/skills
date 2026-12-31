@@ -1,0 +1,25 @@
+<!-- Synthetic: a success notice and a closed dialog do not prove web login. -->
+<button>登录</button>
+<dialog open><img class="qrcode-img" width="96" height="96" alt="never-log-qr"></dialog>
+<script>
+const dialog = document.querySelector('dialog')
+const button = document.querySelector('button')
+async function confirmScan(first) {
+  await fetch('/api/sns/web/v1/login/qrcode/status?secret=never-log-query')
+  dialog.close()
+  const notice = document.createElement('div')
+  notice.className = 'toast'
+  notice.textContent = '登录成功'
+  document.body.appendChild(notice)
+  const me = await fetch('/api/sns/web/v2/user/me' + (first ? '?first' : '')).then(r => r.json())
+  user.userInfo = {value: me.data}
+  if (me.data.guest) {
+    setTimeout(() => { notice.remove(); dialog.showModal() }, 700)
+    setTimeout(() => confirmScan(false), 1500)
+  } else {
+    button.remove()
+    document.cookie = 'fixture=local; Max-Age=3600; Path=/; Secure; SameSite=Lax'
+  }
+}
+setTimeout(() => confirmScan(true), 700)
+</script>

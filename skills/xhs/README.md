@@ -19,6 +19,7 @@ For an offline installation, `xhs skill` prints the embedded Markdown. `xhs skil
 ```sh
 xhs login                              # sign in from the Xiaohongshu homepage
 xhs login --headless                   # private temporary QR image, no window
+xhs login --diagnostics                # latest local login timeline, no network
 xhs status                             # local, no network
 xhs search '杭州咖啡' --limit 5
 xhs search '杭州咖啡' --sort latest --type image --md
@@ -30,6 +31,10 @@ xhs logout
 Signed-in web operations require local Chrome or Chromium. Run `xhs login` on the computer where you want the window to appear. It opens the Xiaohongshu homepage (`/explore`). If the sign-in dialog does not appear, click 登录 on the page.
 
 For a locked desktop use `xhs login --headless`. Open the temporary PNG whose path appears on stderr. It is removed when the scan ends. Treat it as sensitive; only scan a login you initiated. Use normal window mode if the site requires manual interaction. Use the Xiaohongshu app yourself. Never send a QR code or credentials to an agent. After confirmation the CLI reopens the isolated profile and checks that the non-guest account matches before replacing a previous login. Cancel with Ctrl-C. A failed login does not replace your profile. No other browser profile is imported. Use `xhs status --check` for a live check; the ordinary status is only the last recorded assessment. If asked to verify, stop and follow the official flow (`xhs login --verify` opens the saved profile). A restriction or redirect does not prove expiry.
+
+If the site asks for a second scan, run `xhs login --diagnostics` on the same computer before starting another login. It reads the latest local snapshot even while login is running. A success notice or HTTP 200 does not establish identity. Compare the page's guest and login prompts with the account response, profile reopen and save. `deviceVerification: true` means a QR image was visible inside the site's security dialog, not just in the ordinary login form. Signals are sampled, not a count of scans. `pending` means the final outcome was not recorded, including after an interruption.
+
+Each new login or manual verification replaces the snapshot in `xhs/auth/login-diagnostics.json` under the OS user config directory. It keeps at most 160 events, including timing and status, not account IDs, URLs, cookies, QR data or response bodies. Logging is best effort. Logout clears the file. No extra website requests are made.
 
 Search returns JSON cards and local references, not full notes or media. Sort: `general`, `latest`, `likes`. Type: `all`, `image`, `video`. Limit: 1–50 (default 10). Pages load as needed, at most five. Filters can cause extra page requests. `has_more` indicates more candidates, not a resumable cursor. References are local to one login; if one stops working, search again. Search and signed-in reads depend on website behavior, not an official API contract. Do not retry a challenge or restriction.
 
