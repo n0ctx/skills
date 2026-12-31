@@ -177,6 +177,11 @@ func redirectProblem(u *url.URL) error {
 		}
 	}
 	if strings.HasPrefix(u.Path, "/website-login/error") {
+		if strings.TrimSuffix(u.Path, "/") == "/website-login/error" {
+			if q, err := url.ParseQuery(u.RawQuery); err == nil && len(q["error_code"]) == 1 {
+				return restriction(q.Get("error_code"))
+			}
+		}
 		return restricted
 	}
 	for _, prefix := range []string{"/website-login/captcha", "/captcha", "/verify", "/security-verification"} {

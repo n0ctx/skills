@@ -237,28 +237,29 @@ type searchItem struct {
 var noteID = regexp.MustCompile(`^[a-f0-9]{24}$`)
 
 func parseSearch(body []byte) (collected, error) {
+	var envelope struct{ Code *int }
+	var out collected
+	if json.Unmarshal(body, &envelope) != nil || envelope.Code == nil {
+		return out, formatFailure
+	}
+	switch code := *envelope.Code; code {
+	case -100, -101:
+		return out, failure{"login_required", "search rejected the session; check xhs status --check before signing in again"}
+	case 0:
+	default:
+		if code > 0 {
+			return out, restriction(fmt.Sprint(code))
+		}
+		return out, failure{"search_refused", "search refused by Xiaohongshu; stop before retrying"}
+	}
 	var v struct {
-		Code    *int
 		Success bool
 		Data    *struct {
 			Items []searchItem
 			More  *bool `json:"has_more"`
 		}
 	}
-	var out collected
-	if decodeCounts(body, &v) != nil || v.Code == nil {
-		return out, formatFailure
-	}
-	switch *v.Code {
-	case -100, -101:
-		return out, failure{"login_required", "search rejected the session; check xhs status --check before signing in again"}
-	case 300012:
-		return out, restricted
-	case 0:
-	default:
-		return out, failure{"search_refused", "search refused by Xiaohongshu; stop before retrying"}
-	}
-	if !v.Success || v.Data == nil || v.Data.More == nil {
+	if decodeCounts(body, &v) != nil || !v.Success || v.Data == nil || v.Data.More == nil {
 		return out, formatFailure
 	}
 	out.More = *v.Data.More

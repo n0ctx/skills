@@ -240,7 +240,7 @@ func TestLateRecoveryAndStorageFailure(t *testing.T) {
 		t.Fatal("storage")
 	}
 	path := c.path("state")
-	if c.write(path, trafficState{"active", time.Now().Add(-time.Hour)}) != nil {
+	if c.write(path, trafficState{Outcome: "active", Until: time.Now().Add(-time.Hour)}) != nil {
 		t.Fatal("seed")
 	}
 	never := func() error { t.Fatal("unexpected request"); return nil }
@@ -251,7 +251,7 @@ func TestLateRecoveryAndStorageFailure(t *testing.T) {
 	if err != nil || s.Outcome != "interrupted" || time.Until(s.Until) < 119*time.Second {
 		t.Fatal(s, err)
 	}
-	if c.write(path, trafficState{"interrupted", time.Now().Add(-time.Second)}) != nil {
+	if c.write(path, trafficState{Outcome: "interrupted", Until: time.Now().Add(-time.Second)}) != nil {
 		t.Fatal("simulate expiry")
 	}
 	if err := withTraffic(context.Background(), false, func() error { return nil }); err != nil {

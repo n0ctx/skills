@@ -195,7 +195,10 @@ func main() {
 	defer stop()
 	if e := run(ctx, os.Args[1:], os.Stdout); e != nil {
 		var f failure
-		if errors.As(e, &f) {
+		var r siteRestriction
+		if errors.As(e, &f) && f == restricted && errors.As(e, &r) {
+			json.NewEncoder(os.Stderr).Encode(r)
+		} else if errors.As(e, &f) {
 			json.NewEncoder(os.Stderr).Encode(f)
 		} else {
 			json.NewEncoder(os.Stderr).Encode(map[string]string{"error": e.Error()})

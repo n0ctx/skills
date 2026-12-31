@@ -46,6 +46,10 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 					typ := "text/html; charset=utf-8"
 					headers := []*interception.HeaderEntry{{Name: "Cache-Control", Value: "no-store"}}
 					u, _ := url.Parse(r.Request.URL)
+					if status == 302 {
+						headers = append(headers, &interception.HeaderEntry{Name: "Location", Value: body})
+						body = ""
+					}
 					if scene == "service-busy" && status == 503 {
 						headers = append(headers, &interception.HeaderEntry{Name: "Retry-After", Value: "3600"})
 					}
@@ -88,7 +92,15 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 	if u.Scheme != "https" || u.Host != "www.xiaohongshu.com" && u.Host != "so.xiaohongshu.com" {
 		return "", 404
 	}
+	if strings.HasPrefix(scene, "redirect:") && (u.Path == "/search_result" || u.Path == "/explore") {
+		return "/website-login/error?error_code=" + strings.TrimPrefix(scene, "redirect:") + "&error_msg=never-log-message&uuid=never-log-id&keyword=never-log-query", 302
+	}
 	switch u.Path {
+	case "/website-login/error":
+		if u.Query().Get("deny") == "1" {
+			return "", 403
+		}
+		return "<title>安全限制</title>", 200
 	case "/login":
 		if mode != remoteLogin {
 			return "offline replay: only headless login should request the standalone login page", 0
@@ -112,8 +124,11 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 		if scene == "duplicates" {
 			return `{"code":0,"success":true,"data":{"items":[` + fixtureCard + `,` + fixtureCard + `],"has_more":false}}`, 200
 		}
+		if scene == "unknown-refusal" {
+			return `{"code":319999,"data":false}`, 200
+		}
 		if scene == "guest-refusal" {
-			return `{"code":300012,"success":false}`, 200
+			return `{"code":300012,"success":false,"data":"not a result page"}`, 200
 		}
 		if scene == "expired" {
 			return "{}", 401
