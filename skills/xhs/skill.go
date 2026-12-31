@@ -34,7 +34,11 @@ func skillCommand(ctx context.Context, args []string, w io.Writer) error {
 		return err
 	}
 	shared := filepath.Join(home, ".agents", "skills", "xhs")
-	library := filepath.Join(home, ".config", "magpie", "library", "skills", "xhs")
+	config := os.Getenv("XDG_CONFIG_HOME")
+	if config == "" {
+		config = filepath.Join(home, ".config")
+	}
+	library := filepath.Join(config, "magpie", "library", "skills", "xhs")
 	folder := shared
 	var command []string
 	if bin != "" {
