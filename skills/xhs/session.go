@@ -227,7 +227,13 @@ func (s *session) signIn(ctx context.Context, mode pageMode) error {
 		}
 	}()
 	scan, cancel := context.WithTimeout(ctx, 8*time.Minute)
-	id, e := next.account(scan, mode, "/login")
+	// Use the homepage's own login dialog instead of sending the user
+	// through a standalone login followed by a second prompt on the feed.
+	entry := "/explore"
+	if mode == remoteLogin {
+		entry = "/login" // The headless QR reader expects the dedicated page.
+	}
+	id, e := next.account(scan, mode, entry)
 	cancel()
 	if errors.Is(scan.Err(), context.DeadlineExceeded) {
 		return failure{"login_timeout", "no confirmed account was detected before the login window timed out"}
@@ -345,7 +351,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	return json.NewEncoder(w).Encode(result)
 }
 
-const authHelp = `xhs login [--headless] scan in Chrome or use a temporary private QR image (path on stderr)
+const authHelp = `xhs login [--headless] sign in on the Xiaohongshu homepage in Chrome; --headless shows a private QR file path on stderr
 xhs login --verify     open the existing session for manual verification
 xhs status [--check]   last known health; --check verifies online
 xhs logout             clear local login, references and private cache`

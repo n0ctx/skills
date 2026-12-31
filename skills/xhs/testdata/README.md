@@ -4,6 +4,7 @@ These are **reconstructions**, not saved network responses. No sanitized raw cap
 
 | Independent evidence or requirement | Entry point and observable | Regression to try on a disposable copy |
 |---|---|---|
+| A standalone login could lead to another login prompt on the homepage | The windowed flow must reach `/explore` directly. A simulated dialog confirmation saves a cookie; only the reopened profile can use it. Headless login still requires `/login`. | Route windowed login through `/login` or serve the headless QR from the feed |
 | Login incident (f3ffe4d): QR UI stayed guest after confirmation; account hydration lagged on reopen | `login` receives me.json, reopens the cookie-bearing profile, then another process checks it. A replacement with a different account must fail and leave the old ref usable. | Ignore the account event, reject the first guest frame, or skip reopening |
 | Search incident (88b167a): POST to **so.xiaohongshu.com/api/sns/web/v2/search/notes** went unnoticed | `search` must return the two specified image cards in order after both filter actions, scroll and deduplication. A moved endpoint, bad card and HTTP 403 must give distinct errors, never empty success. | Listen only for v1, skip filters, or return the unfiltered video |
 | A transient guest frame is not an expiry verdict | Search and detail both wait for identity. A search 401 blocks the next cached read; a challenge must not trigger a public retry. | Treat a guest frame as expiry, or 401 as a temporary failure |

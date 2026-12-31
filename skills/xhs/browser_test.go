@@ -25,16 +25,17 @@ import (
 // guest frames. No ContinueRequest: even a missing fixture stays offline.
 func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(context.Context) error) error {
 	testBrowser := chrome{chromedp.Flag("use-mock-keychain", true), chromedp.Flag("password-store", "basic"), chromedp.Flag("host-resolver-rules", "MAP * ~NOTFOUND"), chromedp.Flag("no-proxy-server", true)}
+	launchMode := mode
 	if mode == windowLogin {
-		mode = backgroundPage
+		launchMode = backgroundPage
 	}
 	scene := os.Getenv("XHS_SCENE")
-	return testBrowser.open(ctx, dir, mode, func(b context.Context) error {
+	return testBrowser.open(ctx, dir, launchMode, func(b context.Context) error {
 		mismatch := make(chan error, 1)
 		chromedp.ListenTarget(b, func(ev any) {
 			if r, ok := ev.(*interception.EventRequestPaused); ok {
 				go func() {
-					body, status := browserReply(scene, r)
+					body, status := browserReply(scene, mode, r)
 					if status == 0 {
 						select {
 						case mismatch <- errors.New(body):
@@ -79,13 +80,16 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 	})
 }
 
-func browserReply(scene string, r *interception.EventRequestPaused) (string, int64) {
+func browserReply(scene string, mode pageMode, r *interception.EventRequestPaused) (string, int64) {
 	u, _ := url.Parse(r.Request.URL)
 	if u.Scheme != "https" || u.Host != "www.xiaohongshu.com" && u.Host != "so.xiaohongshu.com" {
 		return "", 404
 	}
 	switch u.Path {
 	case "/login":
+		if mode != remoteLogin {
+			return "offline replay: only headless login should request the standalone login page", 0
+		}
 		body := sample("login.html")
 		if os.Getenv("XHS_FIXTURE_EXPIRE") == "1" {
 			body += `<script>setTimeout(()=>document.body.innerText='二维码已过期',500)</script>`
@@ -148,6 +152,23 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 		}
 		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
 			return `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch("/api/sns/web/v2/user/me")</script>`, 200
+		}
+		if mode == windowLogin {
+			// The homepage shows a single login dialog to a new visitor.
+			// Only the simulated confirmation persists the fixture cookie.
+			body = `<dialog>登录</dialog><script>
+ if (!document.cookie.includes('fixture=local')) {
+   const dialog = document.querySelector('dialog')
+   dialog.showModal()
+   setTimeout(async () => {
+     const me = await fetch('/api/sns/web/v2/user/me').then(r => r.json())
+     if (!me.success || me.data.guest) return
+     document.cookie = 'fixture=local; Max-Age=3600; Path=/; Secure; SameSite=Lax'
+     user.userInfo = {value:me.data}
+     dialog.close()
+   }, 800)
+ }
+ </script>`
 		}
 		if scene == "mismatch" {
 			account = "unrelated"
