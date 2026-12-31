@@ -37,9 +37,10 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 					case "/login":
 						headers = append(headers, &interception.HeaderEntry{Name: "Set-Cookie", Value: "fixture=local; Max-Age=3600; Path=/; Secure; SameSite=Lax"})
 					case "/search_result":
-						body = `<div class="filter">filter</div><div class="filter-panel"><div class="filters"><span>排序依据</span><div class="tags" onclick="search(1)">最新</div></div><div class="filters"><span>笔记类型</span><div class="tags" onclick="search(1)">图文</div></div></div><div style="height:3000px"></div><script>function search(page){fetch('/api/sns/web/v1/search/notes',{method:'POST',body:JSON.stringify({keyword:new URLSearchParams(location.search).get('keyword'),page})}).then(r=>r.json())}search(1);window.onscroll=()=>search(2)</script>`
-					case "/api/sns/web/v1/search/notes":
+						body = `<div class="filter">filter</div><div class="filter-panel"><div class="filters"><span>排序依据</span><div class="tags" onclick="search(1)">最新</div></div><div class="filters"><span>笔记类型</span><div class="tags" onclick="search(1)">图文</div></div></div><div style="height:3000px"></div><script>function search(page){fetch(page===1?'https://so.xiaohongshu.com/api/sns/web/v2/search/notes':'/api/sns/web/v1/search/notes',{method:'POST',body:JSON.stringify({keyword:new URLSearchParams(location.search).get('keyword'),page})}).then(r=>r.json())}search(1);window.onscroll=()=>search(2)</script>`
+					case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
 						typ = "application/json"
+						headers = append(headers, &interception.HeaderEntry{Name: "Access-Control-Allow-Origin", Value: site})
 						body = fixtureResponse
 						if len(r.Request.PostDataEntries) > 0 {
 							raw, _ := base64.StdEncoding.DecodeString(r.Request.PostDataEntries[0].Bytes)

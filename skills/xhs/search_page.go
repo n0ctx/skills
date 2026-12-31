@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	cinput "github.com/chromedp/cdproto/input"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
@@ -23,14 +24,32 @@ type searchWatch struct {
 }
 
 func (w *searchWatch) snapshot() searchReply { w.mu.Lock(); defer w.mu.Unlock(); return w.latest }
+
+// Observe only the website's HTTPS note search, never a URL mentioned in a query.
+// Both the dedicated search service and older web clients are supported.
+func noteSearchEndpoint(raw string) bool {
+	u, e := url.Parse(raw)
+	if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
+		return false
+	}
+	switch u.Host {
+	case "so.xiaohongshu.com", "www.xiaohongshu.com", "edith.xiaohongshu.com":
+	default:
+		return false
+	}
+	switch u.EscapedPath() {
+	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
+		return true
+	}
+	return false
+}
 func (w *searchWatch) event(event any) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	r := &w.latest
 	switch v := event.(type) {
 	case *network.EventRequestWillBeSent:
-		u, e := url.Parse(v.Request.URL)
-		if e == nil && u.Scheme == "https" && (u.Host == "edith.xiaohongshu.com" || u.Host == "www.xiaohongshu.com") && u.Path == "/api/sns/web/v1/search/notes" && v.Request.Method == "POST" {
+		if v.Request.Method == "POST" && noteSearchEndpoint(v.Request.URL) {
 			*r = searchReply{id: v.RequestID}
 		}
 	case *network.EventResponseReceived:
@@ -101,6 +120,18 @@ func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pa
 		out, e = parseSearch(body)
 		return true, e
 	})
+	var f failure
+	if errors.As(e, &f) && f.Code == "page_timeout" {
+		r := w.snapshot()
+		switch {
+		case r.id == previous:
+			return out, failure{"search_not_observed", "no matching note search request observed; check for website changes"}
+		case !r.done:
+			return out, failure{"search_timeout", "note search did not finish; session not cleared"}
+		default:
+			return out, failure{"search_unconfirmed", "search completed but page or account could not be confirmed"}
+		}
+	}
 	return out, e
 }
 func filterPage(b context.Context, group, label string) error {
