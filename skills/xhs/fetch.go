@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -30,24 +29,6 @@ var limited = errors.New("rate limited; wait before retrying")
 var login = errors.New("anonymous page redirected to login; pause before retrying")
 var shell = errors.New("empty mobile page; desktop redirected to login; try a fresh share later")
 var transient = errors.New("temporary fetch failure")
-
-type throttle struct{ until time.Time }
-
-func (t throttle) Error() string {
-	return "rate limited; retry after " + t.until.UTC().Format(time.RFC3339)
-}
-func (t throttle) Unwrap() error { return limited }
-func retryTime(s string) time.Time {
-	now := time.Now()
-	s = strings.TrimSpace(s)
-	if secs, e := strconv.ParseUint(s, 10, 32); e == nil && secs > 0 {
-		return now.Add(time.Duration(secs) * time.Second)
-	}
-	if at, e := http.ParseTime(s); e == nil && at.After(now) {
-		return at
-	}
-	return now.Add(2 * time.Minute)
-}
 
 func short(u *url.URL) bool { return u.Host == "xhslink.com" || u.Host == "xhslink.cn" }
 func allowed(u *url.URL, media bool) bool {
@@ -140,17 +121,14 @@ func requestOnce(ctx context.Context, u *url.URL, ua string, media bool) (*http.
 		return res, nil
 	}
 	res.Body.Close()
-	if code == 429 || code == 503 && res.Header.Get("Retry-After") != "" {
-		return nil, throttle{retryTime(res.Header.Get("Retry-After"))}
+	if err := responseStop(int64(code), res.Header.Get("Retry-After")); err != nil {
+		return nil, err
 	}
 	if media && code == 410 {
 		return nil, fmt.Errorf("%w: HTTP %d", expired, code)
 	}
 	if code == 401 {
 		return nil, login
-	}
-	if err := refusal(int64(code)); err != nil {
-		return nil, err
 	}
 	if code == 503 {
 		return nil, serviceBusy

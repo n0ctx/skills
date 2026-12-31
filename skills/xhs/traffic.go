@@ -80,7 +80,7 @@ func outcome(err error, now time.Time) trafficState {
 	case errors.As(err, &t):
 		return trafficState{"limited", t.until}
 	case errors.Is(err, limited):
-		return trafficState{"limited", now.Add(2 * time.Minute)}
+		return trafficState{"limited", now.Add(defaultPause)}
 	case errors.Is(err, challenge):
 		return trafficState{"verification", now.Add(10 * time.Minute)}
 	case errors.Is(err, restricted) || errors.As(err, &f) && f.Code == "search_refused":

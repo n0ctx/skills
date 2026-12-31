@@ -130,21 +130,13 @@ func (w responseWatch) stop(event any) error {
 }
 
 func browserStop(status int64, h network.Headers) error {
-	if status == 429 || status == 503 {
-		var delay string
-		for k, v := range h {
-			if strings.EqualFold(k, "Retry-After") {
-				delay, _ = v.(string)
-			}
-		}
-		if status == 429 || delay != "" {
-			return throttle{retryTime(delay)}
+	var delay string
+	for k, v := range h {
+		if strings.EqualFold(k, "Retry-After") {
+			delay, _ = v.(string)
 		}
 	}
-	if status == 403 || status == 461 || status == 471 {
-		return refusal(status)
-	}
-	return nil
+	return responseStop(status, delay)
 }
 
 const site = "https://www.xiaohongshu.com"
@@ -186,22 +178,6 @@ const inspectJS = `(()=>{
  else if(/^\/(?:website-login\/captcha|captcha|verify|security-verification)/.test(path)||document.querySelector('#captcha-container,.captcha-modal,.verify-modal')||document.title==='安全验证')block='verify';
  return {origin:location.origin,path,block,status:performance.getEntriesByType('navigation')[0]?.responseStatus||0,user:typeof user==='string'?user:'',guest};
 })()`
-
-// Both a navigation and a search POST can return a refusal before the
-// website renders any account or challenge UI.
-func refusal(status int64) error {
-	switch status {
-	case 401:
-		return invalidSession
-	case 403:
-		return restricted
-	case 429:
-		return limited
-	case 461, 471:
-		return challenge
-	}
-	return nil
-}
 
 func (p pageInfo) problem() error {
 	if p.Origin != site {
