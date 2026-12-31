@@ -20,7 +20,8 @@ Requires xhs login. Returns up to 10 notes by default. Read a result with xhs 'R
 type query struct {
 	keyword, sort, kind string
 	limit               int
-	md, refresh         bool
+	md                  bool
+	after               time.Time
 }
 type card struct {
 	Title  string `json:"title"`
@@ -51,13 +52,14 @@ var orderLabels = map[string]string{"general": "", "latest": "最新", "likes": 
 var typeLabels = map[string]string{"all": "", "image": "图文", "video": "视频"}
 
 func searchCommand(ctx context.Context, args []string, w io.Writer) error {
+	started := time.Now()
 	var q query
 	fs := flag.NewFlagSet("search", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.IntVar(&q.limit, "limit", 10, "")
 	fs.StringVar(&q.sort, "sort", "general", "")
 	fs.StringVar(&q.kind, "type", "all", "")
-	fs.BoolVar(&q.refresh, "refresh", false, "")
+	refresh := fs.Bool("refresh", false, "")
 	fs.BoolVar(&q.md, "md", false, "")
 	var anon bool
 	fs.BoolVar(&anon, "anonymous", false, "")
@@ -65,6 +67,9 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 		args = append(args[1:], args[0])
 	}
 	e := fs.Parse(args)
+	if *refresh {
+		q.after = started
+	}
 	if errors.Is(e, flag.ErrHelp) {
 		fmt.Fprintln(w, searchHelp)
 		return nil
@@ -115,7 +120,7 @@ type searchSnapshot struct {
 	Result results
 }
 
-func (s *session) cachedSearch(ctx context.Context, path, key string, q query) (results, bool) {
+func (s *session) cachedSearch(path, key string, q query) (results, bool) {
 	st, err := os.Lstat(path)
 	if err != nil || !st.Mode().IsRegular() || st.Size() > 1<<20 {
 		return results{}, false
@@ -125,10 +130,7 @@ func (s *session) cachedSearch(ctx context.Context, path, key string, q query) (
 	if err != nil || json.Unmarshal(b, &snap) != nil || snap.Key != key {
 		return results{}, false
 	}
-	if age := time.Since(snap.At); age < 0 || age >= 30*time.Second {
-		return results{}, false
-	}
-	if q.refresh && !publishedDuring(ctx, snap.At) {
+	if !fresh(snap.At, 30*time.Second, q.after) {
 		return results{}, false
 	}
 	r := snap.Result
@@ -146,7 +148,7 @@ func (s *session) cachedSearch(ctx context.Context, path, key string, q query) (
 func (s *session) search(ctx context.Context, q query) (results, error) {
 	key := fingerprint(fmt.Sprintf("%d:%s:%s:%s", q.limit, q.sort, q.kind, q.keyword))
 	path := s.home().path("last-search")
-	if r, ok := s.cachedSearch(ctx, path, key, q); ok {
+	if r, ok := s.cachedSearch(path, key, q); ok {
 		return r, nil
 	}
 	var page collected
@@ -165,7 +167,7 @@ func (s *session) search(ctx context.Context, q query) (results, error) {
 
 func (s *session) publishSearch(path, key string, page collected) (results, error) {
 	r := results{Items: make([]hit, 0, len(page.Items)), More: page.More}
-	refs := cache(s.home().path("refs"))
+	refs := s.references()
 	if os.MkdirAll(string(refs), 0700) != nil {
 		return results{}, stateFailure
 	}
@@ -185,6 +187,8 @@ func (s *session) publishSearch(path, key string, page collected) (results, erro
 	return r, nil
 }
 
+func (s *session) references() cache { return cache(s.home().path("refs")) }
+
 var refPattern = regexp.MustCompile(`^xhs:[a-f0-9]{32}$`)
 
 func (s *session) resolveInput(raw string) (*url.URL, error) {
@@ -200,7 +204,7 @@ func (s *session) reference(ref string) (*url.URL, error) {
 	if s == nil || !refPattern.MatchString(ref) {
 		return nil, staleRef
 	}
-	b, e := os.ReadFile(s.home().path("refs/" + ref[4:]))
+	b, e := os.ReadFile(s.references().path(ref[4:]))
 	var raw string
 	if e != nil || json.Unmarshal(b, &raw) != nil {
 		return nil, staleRef

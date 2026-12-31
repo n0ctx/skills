@@ -91,6 +91,28 @@ func (c cache) alias(original, resolved *url.URL) {
 	key := filepath.Base(c.key(resolved))
 	c.write(c.key(original), record{Alias: key[:64]})
 }
+
+// Bind the short link before fetching detail. Even a failed refresh must
+// not allow a later fallback to another token's copy.
+func (c cache) rebind(original, resolved *url.URL, refresh bool) (Note, time.Time) {
+	if resolved.Query().Get("xsec_token") != "" {
+		c.alias(original, resolved)
+		if !refresh {
+			return c.load(resolved)
+		}
+	} else {
+		key := c.key(original)
+		direct, at := c.lookup(key, resolved, false)
+		if direct.ID == "" {
+			_ = os.Remove(key)
+		}
+		if !refresh {
+			return direct, at
+		}
+	}
+	return Note{}, time.Time{}
+}
+
 func (c cache) store(n Note, original, resolved *url.URL) {
 	if n.Preview {
 		return
@@ -171,7 +193,14 @@ func (g *gate) observe(e error, now time.Time, key, id string) {
 	}
 }
 
-func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note, bool, error) {
+// A zero cutoff permits normal cache hits and stale fallback. Otherwise
+// only publications newer than the requesting operation may be reused.
+func fresh(at time.Time, ttl time.Duration, after time.Time) bool {
+	age := time.Since(at)
+	return age >= 0 && age < ttl && at.After(after)
+}
+
+func (s *session) readNote(ctx context.Context, u *url.URL, after time.Time) (Note, bool, error) {
 	base, err := os.UserCacheDir()
 	c := cache(filepath.Join(base, "xhs", "v2"))
 	if s != nil {
@@ -182,8 +211,9 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 	} else if err != nil || os.MkdirAll(string(c), 0700) != nil {
 		return Note{}, false, trafficFailure
 	}
+	refresh := !after.IsZero()
 	if !refresh {
-		if n, at := c.load(u); n.ID != "" && time.Since(at) < freshFor {
+		if n, at := c.load(u); fresh(at, freshFor, after) {
 			return n, true, nil
 		}
 	}
@@ -194,17 +224,12 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 		return Note{}, false, e
 	}
 	defer unlock()
-	var old Note
-	var at time.Time
+	old, at := c.load(u)
+	if fresh(at, freshFor, after) {
+		return old, true, nil
+	}
 	if refresh {
-		if n, at := c.load(u); n.ID != "" && publishedDuring(ctx, at) && time.Since(at) < freshFor {
-			return n, true, nil
-		}
-	} else {
-		old, at = c.load(u)
-		if old.ID != "" && time.Since(at) < freshFor {
-			return old, true, nil
-		}
+		old = Note{}
 	}
 	var g gate
 	state := c.path("web-state")
@@ -260,35 +285,17 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 		if e == nil {
 			id = notePath.FindStringSubmatch(resolved.Path)[1]
 			if short(u) {
-				// Rebind before fetching detail: even a failed refresh followed by
-				// cooldown must not fall back to a different token's copy.
-				if resolved.Query().Get("xsec_token") != "" {
-					c.alias(u, resolved)
-					if !refresh {
-						old, at = c.load(resolved)
-					}
-				} else {
-					direct, stamp := c.lookup(c.key(u), resolved, false)
-					if direct.ID == "" {
-						_ = os.Remove(c.key(u))
-					}
-					if !refresh {
-						old, at = direct, stamp
-					}
-				}
-				if old.ID != "" && time.Since(at) < freshFor {
-					g.observe(nil, time.Now(), key, id)
-					if c.write(state, g) != nil {
-						return trafficFailure
-					}
+				old, at = c.rebind(u, resolved, refresh)
+				if fresh(at, freshFor, after) {
 					n, reused = old, true
-					return nil
 				}
 			}
-			if s == nil {
-				n, e = detail(network, resolved)
-			} else {
-				n, e = s.detail(network, resolved)
+			if !reused {
+				if s == nil {
+					n, e = detail(network, resolved)
+				} else {
+					n, e = s.detail(network, resolved)
+				}
 			}
 		}
 		g.observe(e, time.Now(), key, id)

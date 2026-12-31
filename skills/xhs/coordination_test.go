@@ -195,10 +195,10 @@ func TestSearchSnapshotExpiry(t *testing.T) {
 		if err := s.home().write(path, searchSnapshot{"k", now.Add(-tc.age), results{Items: []hit{}}}); err != nil {
 			t.Fatal(err)
 		}
-		if _, ok := s.cachedSearch(context.Background(), path, "k", q); ok != tc.ok {
+		if _, ok := s.cachedSearch(path, "k", q); ok != tc.ok {
 			t.Fatal(tc)
 		}
-		if _, ok := s.cachedSearch(context.Background(), path, "different", q); ok {
+		if _, ok := s.cachedSearch(path, "different", q); ok {
 			t.Fatal("cross-query reuse")
 		}
 	}

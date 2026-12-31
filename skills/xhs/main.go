@@ -9,18 +9,18 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"os/signal"
 	"strings"
 	"time"
 )
 
 type options struct {
-	maxMiB                                   int64
-	download, audio, urls, refresh, md, live bool
-	image                                    int
-	frames                                   int
-	out                                      string
+	maxMiB                          int64
+	download, audio, urls, md, live bool
+	after                           time.Time
+	image                           int
+	frames                          int
+	out                             string
 }
 type result struct {
 	Note
@@ -107,15 +107,7 @@ func (r result) markdown(w io.Writer) {
 	fmt.Fprintln(w)
 }
 
-type commandStart struct{}
-
-func publishedDuring(ctx context.Context, at time.Time) bool {
-	start, ok := ctx.Value(commandStart{}).(time.Time)
-	return ok && at.After(start)
-}
-
 func run(ctx context.Context, args []string, w io.Writer) error {
-	ctx = context.WithValue(ctx, commandStart{}, time.Now())
 	out := bufio.NewWriter(w)
 	if err := dispatch(ctx, args, out); err != nil {
 		return err
@@ -134,6 +126,7 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 			return searchCommand(ctx, args[1:], w)
 		}
 	}
+	started := time.Now()
 	var anon bool
 	var o options
 	fs := flag.NewFlagSet("xhs", flag.ContinueOnError)
@@ -144,7 +137,7 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 	fs.IntVar(&o.image, "image", 0, "save only image N (1-based); with --live selects that motion clip")
 	fs.BoolVar(&o.md, "md", false, "Markdown instead of compact JSON")
 	fs.BoolVar(&o.urls, "urls", false, "include preferred media URLs (not checked until download)")
-	fs.BoolVar(&o.refresh, "refresh", false, "bypass 10-minute note cache")
+	refresh := fs.Bool("refresh", false, "bypass 10-minute note cache")
 	fs.BoolVar(&o.download, "download", false, "save all original images or best video; fall back to page media")
 	fs.IntVar(&o.frames, "frames", 0, "sample 1–32 video frames (ffmpeg + ffprobe)")
 	fs.BoolVar(&o.audio, "audio", false, "extract video audio to M4A (ffmpeg)")
@@ -153,6 +146,9 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 		args = append(args[1:], args[0])
 	}
 	e := fs.Parse(args)
+	if *refresh {
+		o.after = started
+	}
 	if errors.Is(e, flag.ErrHelp) || len(args) == 0 {
 		fmt.Fprintln(w, "xhs 'SHARE TEXT OR NOTE URL OR REF' [options]\n"+authHelp+"\n"+searchHelp+"\nxhs skill [install [--replace]]    print or install the embedded Agent Skill\nUses a saved session when available; otherwise reads anonymously. Default: JSON. No media saved unless requested.")
 		fs.SetOutput(w)
@@ -182,62 +178,10 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 	if fs.NArg() != 1 || o.frames < 0 || o.frames > 32 {
 		return errors.New("expected one quoted share and 1–32 frames when requested; see xhs --help")
 	}
-	var s *session
-	release := func() {}
-	if !anon {
-		s, release, e = openSession(ctx, "")
-		if e != nil {
-			return e
-		}
-	}
-	defer func() { release() }()
-	u, e := s.resolveInput(fs.Arg(0))
+	r, e := o.read(ctx, fs.Arg(0), anon)
 	if e != nil {
 		return e
 	}
-	for _, bin := range []string{"ffmpeg", "ffprobe"} {
-		if o.frames > 0 || o.audio && bin == "ffmpeg" {
-			if _, e := exec.LookPath(bin); e != nil {
-				return fmt.Errorf("install %s or omit extraction flags", bin)
-			}
-		}
-	}
-	n, cached, e := s.readNote(ctx, u, o.refresh)
-	release()
-	release = func() {}
-	if e != nil {
-		return e
-	}
-	var files []File
-	if o.download || o.audio || o.frames > 0 || o.live || o.image != 0 {
-		files, e = save(ctx, n, o)
-		if e != nil && cached && n.StaleAt == "" && ctx.Err() == nil && errors.Is(e, expired) {
-			if s != nil {
-				next, done, err := openSession(ctx, "")
-				if err != nil {
-					return err
-				}
-				if next == nil || next.Dir != s.Dir {
-					done()
-					return staleRef
-				}
-				s = next
-				release = done
-			}
-			// A 410 invalidates the copy used for this transfer, even if it
-			// was published after the original command began.
-			n, _, e = s.readNote(context.WithValue(ctx, commandStart{}, time.Now()), u, true)
-			release()
-			release = func() {}
-			if e == nil {
-				files, e = save(ctx, n, o)
-			}
-		}
-		if e != nil {
-			return e
-		}
-	}
-	r := project(n, files, o.urls)
 	if o.md {
 		r.markdown(w)
 		return nil
