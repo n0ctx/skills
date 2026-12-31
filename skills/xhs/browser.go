@@ -1,0 +1,169 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"strings"
+	"time"
+
+	cdpage "github.com/chromedp/cdproto/page"
+	"github.com/chromedp/chromedp"
+)
+
+// Only Chrome owns the website's session. Never import or export cookie jars.
+var withPage = chrome(nil).open
+
+type chrome []chromedp.ExecAllocatorOption
+
+func (extra chrome) open(parent context.Context, profile string, visible bool, f func(context.Context) error) error {
+	opts := []chromedp.ExecAllocatorOption{chromedp.UserDataDir(profile), chromedp.NoFirstRun, chromedp.NoDefaultBrowserCheck, chromedp.Flag("disable-sync", true), chromedp.Flag("disable-extensions", true), chromedp.Flag("disable-background-networking", true), chromedp.Flag("enable-automation", true)}
+	if !visible {
+		opts = append(opts, chromedp.Headless)
+	}
+	if err := parent.Err(); err != nil {
+		return err
+	}
+	opts = append(opts, extra...)
+	alloc, release := chromedp.NewExecAllocator(parent, opts...)
+	defer release()
+	b, stop := chromedp.NewContext(alloc, chromedp.WithErrorf(func(string, ...any) {}))
+	defer stop()
+	if err := chromedp.Run(b); err != nil {
+		return errors.New("cannot start dedicated Chrome or Chromium; install a supported browser or close the xhs window")
+	}
+	defer func() { c, cancel := context.WithTimeout(b, 5*time.Second); defer cancel(); _ = chromedp.Cancel(c) }()
+	ctx := b
+	if !visible {
+		timed, done := context.WithTimeout(ctx, 55*time.Second)
+		defer done()
+		ctx = timed
+	}
+	return f(ctx)
+}
+
+const site = "https://www.xiaohongshu.com"
+
+func visit(ctx context.Context, target string) error {
+	if chromedp.Run(ctx, chromedp.ActionFunc(func(c context.Context) error {
+		_, _, problem, err := cdpage.Navigate(target).Do(c)
+		if err != nil || problem != "" {
+			return webFailure
+		}
+		return nil
+	})) != nil {
+		return webFailure
+	}
+	return nil
+}
+
+type pageInfo struct {
+	Origin, Path, Block, User string
+	Guest                     bool
+}
+
+const inspectJS = `(()=>{
+ const read=v=>v?.value??v?._value??v;
+ const u=read(read(window.__INITIAL_STATE__?.user)?.userInfo);
+ const path=location.pathname;
+ let block='';
+ if(path.startsWith('/website-login/error')||document.title==='安全限制')block='restricted';
+ else if(/^\/(?:website-login\/captcha|captcha|verify|security-verification)/.test(path)||document.querySelector('#captcha-container,.captcha-modal,.verify-modal')||document.title==='安全验证')block='verify';
+ return {origin:location.origin,path,block,user:String(u?.userId||u?.user_id||''),guest:u?.guest===true};
+})()`
+
+func (p pageInfo) problem() error {
+	if p.Origin != site {
+		return restricted
+	}
+	switch p.Block {
+	case "verify":
+		return challenge
+	case "restricted":
+		return restricted
+	}
+	return nil
+}
+func (p pageInfo) loginPage() bool {
+	return p.Path == "/login" || p.Path == "/website-login" || strings.HasPrefix(p.Path, "/website-login/")
+}
+func (s *session) check(p pageInfo) error {
+	if e := p.problem(); e != nil {
+		return e
+	}
+	if p.loginPage() {
+		return failure{"login_redirect", "redirected to login; use xhs status --check before signing in again"}
+	}
+	if p.Guest {
+		return invalidSession
+	}
+	if p.User != "" && fingerprint(p.User) != s.Identity {
+		return wrongAccount
+	}
+	return nil
+}
+func waitPage(ctx context.Context, ready func(pageInfo) (bool, error)) error {
+	tick := time.NewTicker(180 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return failure{"page_timeout", "website did not provide the expected data in time; session not cleared"}
+			}
+			return webFailure
+		case <-tick.C:
+		}
+		var p pageInfo
+		if chromedp.Run(ctx, chromedp.Evaluate(inspectJS, &p)) != nil || p.Origin == "null" {
+			continue
+		}
+		if ok, e := ready(p); e != nil || ok {
+			return e
+		}
+	}
+}
+func (s *session) detail(ctx context.Context, u *url.URL) (Note, error) {
+	m := notePath.FindStringSubmatch(u.Path)
+	if m == nil {
+		return Note{}, invalid
+	}
+	id := m[1]
+	var n Note
+	var inspectedHTML bool
+	target := url.URL{Scheme: "https", Host: "www.xiaohongshu.com", Path: "/explore/" + id, RawQuery: u.RawQuery}
+	e := withPage(ctx, s.profile(), false, func(b context.Context) error {
+		if err := visit(b, target.String()); err != nil {
+			return err
+		}
+		return waitPage(b, func(p pageInfo) (bool, error) {
+			if err := s.check(p); err != nil {
+				return false, err
+			}
+			if strings.HasPrefix(p.Path, "/404") {
+				return false, unavailable
+			}
+			if p.User == "" || p.Path != target.Path {
+				return false, nil
+			}
+			var body string
+			if chromedp.Run(b, chromedp.Evaluate(`(()=>{const m=window.__INITIAL_STATE__?.note?.noteDetailMap;const map=m?.value??m?._value??m;const v=map?.['`+id+`']?.note;return v?JSON.stringify(v):''})()`, &body)) != nil {
+				return false, nil
+			}
+			if body != "" {
+				n = parsePage(`window.__INITIAL_STATE__={"note":{"noteDetailMap":{"`+id+`":{"note":`+body+`}}}}`, id)
+				return n.ID != "" && !n.Preview && n.hasMedia(), nil
+			}
+			if inspectedHTML {
+				return false, nil
+			}
+			if chromedp.Run(b, chromedp.Evaluate(`document.readyState==='complete'?document.documentElement.outerHTML:''`, &body)) != nil || body == "" {
+				return false, nil
+			}
+			n = parsePage(body, id)
+			inspectedHTML = true
+			return n.ID != "" && !n.Preview && n.hasMedia(), nil
+		})
+	})
+	return n, e
+}

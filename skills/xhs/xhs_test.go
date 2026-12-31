@@ -137,10 +137,8 @@ func TestIdentity(t *testing.T) {
 	}
 }
 func TestExpired(t *testing.T) {
+	isolate(t)
 	dir := t.TempDir()
-	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "LocalAppData"} {
-		t.Setenv(k, dir)
-	}
 	count := 0
 	mock(t, func(r *http.Request) (int, string, string) {
 		switch r.URL.Path {

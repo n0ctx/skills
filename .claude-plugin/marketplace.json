@@ -44,7 +44,7 @@
     {
       "name": "xhs",
       "source": "./skills/xhs",
-      "description": "Read public Xiaohongshu notes and save original images, video, frames or audio"
+      "description": "Search and read Xiaohongshu notes and save images, video, frames or audio"
     }
   ]
 }

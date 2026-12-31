@@ -1,0 +1,178 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	cinput "github.com/chromedp/cdproto/input"
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/chromedp"
+	"net/url"
+	"sync"
+)
+
+// Observe only the site's own note-search responses. A later request supersedes
+// earlier completions (including errors and empty pages).
+type searchReply struct {
+	id     network.RequestID
+	status int64
+	done   bool
+}
+type searchWatch struct {
+	mu     sync.Mutex
+	latest searchReply
+}
+
+func (w *searchWatch) snapshot() searchReply { w.mu.Lock(); defer w.mu.Unlock(); return w.latest }
+func (w *searchWatch) event(event any) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	r := &w.latest
+	switch v := event.(type) {
+	case *network.EventRequestWillBeSent:
+		u, e := url.Parse(v.Request.URL)
+		if e == nil && u.Scheme == "https" && (u.Host == "edith.xiaohongshu.com" || u.Host == "www.xiaohongshu.com") && u.Path == "/api/sns/web/v1/search/notes" && v.Request.Method == "POST" {
+			*r = searchReply{id: v.RequestID}
+		}
+	case *network.EventResponseReceived:
+		if r.id == v.RequestID {
+			r.status = v.Response.Status
+		}
+	case *network.EventLoadingFinished:
+		if r.id == v.RequestID {
+			r.done = true
+		}
+	case *network.EventLoadingFailed:
+		if r.id == v.RequestID {
+			r.status = 0
+			r.done = true
+		}
+	}
+}
+func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pageNo int, previous network.RequestID) (results, error) {
+	var out results
+	e := waitPage(b, func(p pageInfo) (bool, error) {
+		if e := s.check(p); e != nil {
+			return false, e
+		}
+		r := w.snapshot()
+		if !r.done || r.id == previous {
+			return false, nil
+		}
+		switch r.status {
+		case 0:
+			return false, webFailure
+		case 401:
+			return false, invalidSession
+		case 429:
+			return false, limited
+		case 461, 471:
+			return false, challenge
+		case 403:
+			return false, restricted
+		case 200:
+		default:
+			if r.status >= 500 {
+				return false, webFailure
+			}
+			return false, formatFailure
+		}
+		if p.User == "" {
+			return false, nil
+		}
+		var req struct {
+			Keyword string
+			Page    int
+		}
+		var body []byte
+		e := chromedp.Run(b, chromedp.ActionFunc(func(ctx context.Context) error {
+			data, err := network.GetRequestPostData(r.id).Do(ctx)
+			if err != nil || json.Unmarshal([]byte(data), &req) != nil || req.Keyword != keyword || req.Page != pageNo {
+				return formatFailure
+			}
+			body, err = network.GetResponseBody(r.id).Do(ctx)
+			return err
+		}))
+		if w.snapshot().id != r.id {
+			return false, nil
+		}
+		if e != nil {
+			return false, formatFailure
+		}
+		out, e = parseSearch(body)
+		return true, e
+	})
+	return out, e
+}
+func filterPage(b context.Context, group, label string) error {
+	var xy []float64
+	e := chromedp.Run(b, chromedp.Evaluate(`(()=>{const r=document.querySelector('div.filter')?.getBoundingClientRect();return r?[r.x+r.width/2,r.y+r.height/2]:[]})()`, &xy))
+	if e != nil || len(xy) != 2 || chromedp.Run(b, chromedp.MouseEvent(cinput.MouseMoved, xy[0], xy[1])) != nil {
+		return formatFailure
+	}
+	// Both literals come exclusively from the CLI's closed set of supported filters.
+	js := `(()=>{for(const row of document.querySelectorAll('div.filter-panel div.filters')){if(row.querySelector(':scope > span')?.innerText.trim()!=='` + group + `')continue;for(const el of row.querySelectorAll('div.tags')){if(el.innerText.trim()==='` + label + `'&&el.getClientRects().length){el.click();return true}}}return false})()`
+	if chromedp.Run(b, chromedp.Poll(js, nil, chromedp.WithPollingTimeout(4e9))) != nil {
+		return failure{"filter_failed", "could not apply search filter"}
+	}
+	return nil
+}
+func (s *session) collect(b context.Context, q query) (results, error) {
+	w := new(searchWatch)
+	chromedp.ListenTarget(b, w.event)
+	out := results{Items: []hit{}}
+	if chromedp.Run(b, network.Enable()) != nil {
+		return out, webFailure
+	}
+	if e := visit(b, site+"/search_result?source=web_explore_feed&keyword="+url.QueryEscape(q.keyword)); e != nil {
+		return out, e
+	}
+	part, e := s.nextPage(b, w, q.keyword, 1, "")
+	if e != nil {
+		return out, e
+	}
+	for _, f := range [][2]string{{"排序依据", orderLabels[q.sort]}, {"笔记类型", typeLabels[q.kind]}} {
+		if f[1] == "" {
+			continue
+		}
+		prev := w.snapshot().id
+		if e = filterPage(b, f[0], f[1]); e != nil {
+			return out, e
+		}
+		part, e = s.nextPage(b, w, q.keyword, 1, prev)
+		if e != nil {
+			return out, e
+		}
+	}
+	seen := map[string]bool{}
+	for pageNo := 1; ; pageNo++ {
+		before := len(out.Items)
+		for i, h := range part.Items {
+			if seen[h.Ref] {
+				continue
+			}
+			if q.kind != "all" && q.kind != h.Type {
+				return out, formatFailure
+			}
+			seen[h.Ref] = true
+			out.Items = append(out.Items, h)
+			if len(out.Items) == q.limit {
+				out.More = part.More || i+1 < len(part.Items)
+				return out, nil
+			}
+		}
+		if !part.More {
+			return out, nil
+		}
+		if before == len(out.Items) || pageNo >= 5 {
+			return out, failure{"incomplete_search", "search did not progress or reached the page limit; narrow the query"}
+		}
+		prev := w.snapshot().id
+		if chromedp.Run(b, chromedp.Evaluate(`window.scrollTo(0,document.documentElement.scrollHeight)`, nil)) != nil {
+			return out, webFailure
+		}
+		part, e = s.nextPage(b, w, q.keyword, pageNo+1, prev)
+		if e != nil {
+			return out, e
+		}
+	}
+}

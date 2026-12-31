@@ -90,12 +90,21 @@ func (r result) markdown(w io.Writer) {
 	fmt.Fprintln(w)
 }
 func run(ctx context.Context, args []string, w io.Writer) error {
-	if len(args) > 0 && args[0] == "skill" {
-		return skillCommand(ctx, args[1:], w)
+	if len(args) > 0 {
+		switch args[0] {
+		case "skill":
+			return skillCommand(ctx, args[1:], w)
+		case "login", "logout", "status":
+			return authCommand(ctx, args, w)
+		case "search":
+			return searchCommand(ctx, args[1:], w)
+		}
 	}
+	var anon bool
 	var o options
 	fs := flag.NewFlagSet("xhs", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	fs.BoolVar(&anon, "anonymous", false, "ignore any saved login; public links only")
 	fs.Int64Var(&o.maxMiB, "max-mib", 2048, "maximum MiB per media file; try smaller variants above this")
 	fs.BoolVar(&o.live, "live", false, "save Live Photo motion clips (combine with --download for stills)")
 	fs.IntVar(&o.image, "image", 0, "save only image N (1-based); with --live selects that motion clip")
@@ -111,7 +120,7 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 	}
 	e := fs.Parse(args)
 	if errors.Is(e, flag.ErrHelp) || len(args) == 0 {
-		fmt.Fprintln(w, "xhs 'SHARE TEXT OR NOTE URL' [options]\nxhs skill [install [--replace]]    print or install the embedded Agent Skill\nReads public notes without login. Default: JSON. No media saved unless requested.")
+		fmt.Fprintln(w, "xhs 'SHARE TEXT OR NOTE URL OR REF' [options]\n"+authHelp+"\n"+searchHelp+"\nxhs skill [install [--replace]]    print or install the embedded Agent Skill\nUses a saved session when available; otherwise reads anonymously. Default: JSON. No media saved unless requested.")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
 		return nil
@@ -125,7 +134,19 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 	if fs.NArg() != 1 || o.frames < 0 || o.frames > 32 {
 		return errors.New("expected one quoted share and 0–32 frames; see xhs --help")
 	}
+	var s *session
+	release := func() {}
+	if !anon {
+		s, release, e = openSession(ctx, "")
+		if e != nil {
+			return e
+		}
+	}
+	defer func() { release() }()
 	u, e := input(fs.Arg(0))
+	if refPattern.MatchString(fs.Arg(0)) {
+		u, e = s.reference(fs.Arg(0))
+	}
 	if e != nil {
 		return e
 	}
@@ -136,7 +157,9 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 			}
 		}
 	}
-	n, cached, e := readNote(ctx, u, o.refresh)
+	n, cached, e := s.readNote(ctx, u, o.refresh)
+	release()
+	release = func() {}
 	if e != nil {
 		return e
 	}
@@ -144,7 +167,21 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 	if o.download || o.audio || o.frames > 0 || o.live || o.image != 0 {
 		files, e = save(ctx, n, o)
 		if e != nil && cached && n.StaleAt == "" && ctx.Err() == nil && errors.Is(e, expired) {
-			n, _, e = readNote(ctx, u, true)
+			if s != nil {
+				next, done, err := openSession(ctx, "")
+				if err != nil {
+					return err
+				}
+				if next == nil || next.Dir != s.Dir {
+					done()
+					return staleRef
+				}
+				s = next
+				release = done
+			}
+			n, _, e = s.readNote(ctx, u, true)
+			release()
+			release = func() {}
 			if e == nil {
 				files, e = save(ctx, n, o)
 			}
@@ -166,7 +203,12 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	if e := run(ctx, os.Args[1:], os.Stdout); e != nil {
-		json.NewEncoder(os.Stderr).Encode(map[string]string{"error": e.Error()})
+		var f failure
+		if errors.As(e, &f) {
+			json.NewEncoder(os.Stderr).Encode(f)
+		} else {
+			json.NewEncoder(os.Stderr).Encode(map[string]string{"error": e.Error()})
+		}
 		os.Exit(1)
 	}
 }

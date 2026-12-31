@@ -1,0 +1,222 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+)
+
+const searchHelp = `xhs search 'KEYWORD' [--limit 1..50] [--sort general|latest|likes] [--type all|image|video] [--md]
+Requires xhs login. Returns up to 10 notes by default. Read a result with xhs 'REF'.`
+
+type query struct {
+	keyword, sort, kind string
+	limit               int
+	md                  bool
+}
+type hit struct {
+	Ref    string `json:"ref"`
+	Title  string `json:"title"`
+	Author string `json:"author"`
+	Type   string `json:"type"`
+	Likes  string `json:"likes,omitempty"`
+	target string
+}
+type results struct {
+	Items []hit `json:"items"`
+	More  bool  `json:"has_more"`
+}
+
+var orderLabels = map[string]string{"general": "", "latest": "最新", "likes": "最多点赞"}
+var typeLabels = map[string]string{"all": "", "image": "图文", "video": "视频"}
+
+func searchCommand(ctx context.Context, args []string, w io.Writer) error {
+	var q query
+	fs := flag.NewFlagSet("search", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.IntVar(&q.limit, "limit", 10, "")
+	fs.StringVar(&q.sort, "sort", "general", "")
+	fs.StringVar(&q.kind, "type", "all", "")
+	fs.BoolVar(&q.md, "md", false, "")
+	var anon bool
+	fs.BoolVar(&anon, "anonymous", false, "")
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		args = append(args[1:], args[0])
+	}
+	e := fs.Parse(args)
+	if errors.Is(e, flag.ErrHelp) {
+		fmt.Fprintln(w, searchHelp)
+		return nil
+	}
+	_, sortOK := orderLabels[q.sort]
+	_, typeOK := typeLabels[q.kind]
+	q.keyword = strings.TrimSpace(fs.Arg(0))
+	if e != nil || !sortOK || !typeOK || fs.NArg() != 1 || q.keyword == "" || q.limit < 1 || q.limit > 50 {
+		return errors.New(searchHelp)
+	}
+	if anon {
+		return errors.New("search requires a login; omit --anonymous")
+	}
+	s, release, e := openSession(ctx, "")
+	defer release()
+	if e != nil {
+		return e
+	}
+	if s == nil {
+		return noSession
+	}
+	var r results
+	e = withPage(ctx, s.profile(), false, func(b context.Context) error { var err error; r, err = s.collect(b, q); return err })
+	if e = s.recordAccess(e); e != nil {
+		return e
+	}
+	refs := cache(s.home().path("refs"))
+	if os.MkdirAll(string(refs), 0700) != nil {
+		return stateFailure
+	}
+	for i, h := range r.Items {
+		var key [16]byte
+		if _, e = rand.Read(key[:]); e != nil {
+			return stateFailure
+		}
+		name := hex.EncodeToString(key[:])
+		if refs.write(refs.path(name), h.target) != nil {
+			return stateFailure
+		}
+		r.Items[i].Ref = "xhs:" + name
+	}
+	if !q.md {
+		return json.NewEncoder(w).Encode(r)
+	}
+	if len(r.Items) == 0 {
+		fmt.Fprintln(w, "No results.")
+	}
+	for _, h := range r.Items {
+		fmt.Fprintf(w, "- %s · %s · %s", strings.Join(strings.Fields(h.Title), " "), strings.Join(strings.Fields(h.Author), " "), h.Type)
+		if h.Likes != "" {
+			fmt.Fprintf(w, " · %s likes", h.Likes)
+		}
+		fmt.Fprintf(w, " · `%s`\n", h.Ref)
+	}
+	return nil
+}
+
+var refPattern = regexp.MustCompile(`^xhs:[a-f0-9]{32}$`)
+
+func (s *session) reference(ref string) (*url.URL, error) {
+	if s == nil || !refPattern.MatchString(ref) {
+		return nil, staleRef
+	}
+	b, e := os.ReadFile(s.home().path("refs/" + ref[4:]))
+	var raw string
+	if e != nil || json.Unmarshal(b, &raw) != nil {
+		return nil, staleRef
+	}
+	u, e := url.Parse(raw)
+	if e != nil || !allowed(u, false) || short(u) {
+		return nil, staleRef
+	}
+	return u, nil
+}
+
+type searchItem struct {
+	ID     string `json:"id"`
+	Model  string `json:"model_type"`
+	Token  string `json:"xsec_token"`
+	Source string `json:"xsec_source"`
+	Card   struct {
+		ID     string                    `json:"note_id"`
+		Token  string                    `json:"xsec_token"`
+		Source string                    `json:"xsec_source"`
+		Type   string                    `json:"type"`
+		Title  string                    `json:"display_title"`
+		User   struct{ Nickname string } `json:"user"`
+		Counts struct {
+			Likes any `json:"liked_count"`
+		} `json:"interact_info"`
+	} `json:"note_card"`
+}
+
+var noteID = regexp.MustCompile(`^[a-f0-9]{24}$`)
+
+func parseSearch(body []byte) (results, error) {
+	var v struct {
+		Code    *int
+		Success bool
+		Data    *struct {
+			Items []searchItem
+			More  *bool `json:"has_more"`
+		}
+	}
+	var out results
+	if json.Unmarshal(body, &v) != nil || v.Code == nil {
+		return out, formatFailure
+	}
+	switch *v.Code {
+	case -100, -101:
+		return out, failure{"login_required", "search rejected the session; check xhs status --check before signing in again"}
+	case 300012:
+		return out, restricted
+	case 0:
+	default:
+		return out, failure{"search_refused", "search refused by Xiaohongshu; stop before retrying"}
+	}
+	if !v.Success || v.Data == nil || v.Data.More == nil {
+		return out, formatFailure
+	}
+	out.More = *v.Data.More
+	for _, item := range v.Data.Items {
+		if item.Model != "note" && item.Model != "" {
+			continue
+		}
+		c := item.Card
+		id := item.ID
+		if id == "" {
+			id = c.ID
+		}
+		if !noteID.MatchString(id) || c.ID != "" && c.ID != id {
+			return out, formatFailure
+		}
+		token, source := item.Token, item.Source
+		if token == "" {
+			token = c.Token
+		}
+		if token == "" {
+			return out, formatFailure
+		}
+		if source == "" {
+			source = c.Source
+		}
+		if source == "" {
+			source = "pc_search"
+		}
+		h := hit{Title: c.Title, Author: c.User.Nickname, Type: c.Type, Ref: id, target: site + "/explore/" + id + "?" + url.Values{"xsec_token": {token}, "xsec_source": {source}}.Encode()}
+		switch h.Type {
+		case "normal", "image":
+			h.Type = "image"
+		case "video":
+		default:
+			return out, formatFailure
+		}
+		switch n := c.Counts.Likes.(type) {
+		case string:
+			h.Likes = n
+		case float64:
+			h.Likes = fmt.Sprint(n)
+		}
+		out.Items = append(out.Items, h)
+	}
+	if len(out.Items) == 0 && (out.More || len(v.Data.Items) > 0) {
+		return out, formatFailure
+	}
+	return out, nil
+}

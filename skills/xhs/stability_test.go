@@ -20,7 +20,7 @@ const payload = `window.__INITIAL_STATE__={"noteData":{"data":{"noteData":{"note
 
 func isolate(t *testing.T) string {
 	dir := t.TempDir()
-	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "LocalAppData"} {
+	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "AppData", "LocalAppData", "USERPROFILE"} {
 		t.Setenv(k, dir)
 	}
 	base, e := os.UserCacheDir()

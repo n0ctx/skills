@@ -1,6 +1,6 @@
 # xhs
 
-Read one public Xiaohongshu note from a copied share, without an account, cookies, browser, MCP or parsing service. The Go binary uses only the standard library.
+Read a public Xiaohongshu share without an account or browser. Optionally sign in to search and read notes with your own session. One Go binary, no background service.
 
 ## Install
 
@@ -14,7 +14,25 @@ Put Go's bin directory (normally `~/go/bin`) on the agent's PATH. You can also r
 
 For an offline installation, `xhs skill` prints the embedded Markdown. `xhs skill install` registers a **local** copy through Magpie if available, otherwise under `~/.agents/skills/xhs`. Do not use this command for GitHub-managed installations. `--replace` overwrites local edits.
 
-## Usage
+## Optional sign-in and search
+
+```sh
+xhs login                              # scan and confirm in the official window
+xhs status                             # local, no network
+xhs search '杭州咖啡' --limit 5
+xhs search '杭州咖啡' --sort latest --type image --md
+xhs 'REF' --image 1                    # paste a returned xhs:… reference
+xhs 'FULL SHARE' --anonymous           # explicitly ignore the session
+xhs logout
+```
+
+Signed-in web operations require local Chrome or Chromium. Only login opens a visible window. Use the Xiaohongshu app yourself. Never send a QR code or credentials to an agent. After confirmation the CLI reopens the isolated profile and checks that the non-guest account matches before replacing a previous login. Cancel with Ctrl-C. A failed login does not replace your profile. No other browser profile is imported. Use `xhs status --check` for a live check; the ordinary status is only the last recorded assessment. If asked to verify, stop and follow the official flow (`xhs login --verify` opens the saved profile). A restriction or redirect does not prove expiry.
+
+Search returns JSON cards and local references, not full notes or media. Sort: `general`, `latest`, `likes`. Type: `all`, `image`, `video`. Limit: 1–50 (default 10). Pages load as needed, at most five. Filters can cause extra page requests. `has_more` indicates more candidates, not a resumable cursor. References are local to one login; if one stops working, search again. Search and signed-in reads depend on website behavior, not an official API contract. Do not retry a challenge or restriction.
+
+The dedicated Chrome profile, signed-in cache and references are sensitive. They live under `xhs/auth` in the OS user config directory and are serialized across CLI processes. Chrome handles cookie updates and expiry. There is no keepalive or guaranteed lifetime. Do not share or sync this folder. Logout clears local data, not saved downloads or the platform's list of authorized devices. Logged-in reads use the session to get media URLs; downloads never forward browser credentials to CDNs.
+
+## Reading and downloading
 
 ```sh
 xhs 'FULL SHARE TEXT OR NOTE URL'
@@ -34,7 +52,7 @@ Keep the entire URL, especially `xsec_token`. Supports xhslink.cn/com, /explore/
 
 ## Verification and maintenance
 
-Run `go test ./...` and `go vet ./...`. To check for upstream changes without depending on a permanently live fixture, set `XHS_TEST_URL` to a known public share and run `go test -count=1 -run TestLiveShare`. A preview is not a pass. Check against a second fresh share before concluding the parser broke.
+Run `go test ./...` and `go vet ./...`. With Chrome and FFmpeg, `XHS_TEST_BROWSER=1 go test -v -run TestBrowserSession -count=1` uses isolated browser profiles and simulated pages, not a live account. To check for upstream changes without depending on a permanently live fixture, set `XHS_TEST_URL` to a known public share and run `go test -count=1 -run TestLiveShare`. A preview is not a pass. Check against a second fresh share before concluding the parser broke.
 
 In a local macOS test, 20 recent note shares from public GitHub issues (excluding profiles) yielded 19, 19 and 16 structured notes over three runs. Median successful uncached reads took 596–617 ms; cached reads took 14–15 ms. The last run hit login redirects. This small repeated sample is not a service-level guarantee. Seven notes were checked against separate HTML captures for exact caption, title, author, ID and image count where applicable. Six signed long-link variants worked in the first two runs; stripping the query failed on all three notes. Older shares can fail even with a token.
 
@@ -46,9 +64,11 @@ A paced cold replay of the same 20 shares returned 19 structured results (no pre
 
 ## Implementation and license
 
-Independent MIT implementation, no copied upstream code or bundled third-party libraries. Reference points:
+Independent MIT implementation. Browser control uses [chromedp](https://github.com/chromedp/chromedp); see go.mod for dependencies. Reference points:
+
+- [QR session failures](https://github.com/jackwener/xiaohongshu-cli/issues/85), [search readiness](https://github.com/xpzouying/xiaohongshu-mcp/pull/902), [security challenges](https://github.com/xpzouying/xiaohongshu-mcp/issues/930): session confirmation, response ordering and explicit refusal handling.
 
 - [XHS-Downloader](https://github.com/JoeanAmier/XHS-Downloader/tree/798efad) (GPL-3.0) and [xiaohongshu-post-analyzer](https://github.com/zhoulujue/xiaohongshu-post-analyzer/tree/adcbe07) (MIT): public page formats, share pointers and original media.
 - [HIKARI](https://github.com/higashitaniyume/HIKARI_BOT_NEO/blob/main/docs/xiaohongshu-parser-principles.md), [defuddle #273](https://github.com/kepano/defuddle/issues/273), [xiaohongshu-cli](https://github.com/tamnd/xiaohongshu-cli): escaped query strings, exact note identity, refusal paths.
-- [liuying-engine](https://github.com/Felix2yu/liuying-engine/commit/c3961ab), [goja parser](https://github.com/dop251/goja/tree/master/parser): quoted strings versus bare JavaScript literals. No page code is evaluated.
+- [liuying-engine](https://github.com/Felix2yu/liuying-engine/commit/c3961ab), [goja parser](https://github.com/dop251/goja/tree/master/parser): quoted strings versus bare JavaScript literals. The anonymous parser does not execute page scripts.
 - [xhs-media-toolkit](https://github.com/sunlightcold/xhs-media-toolkit), [rednote-reader](https://github.com/yichao2022/rednote-reader): Live Photo streams, CDN alternatives and display versus original assets.

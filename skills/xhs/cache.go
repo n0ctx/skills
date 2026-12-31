@@ -163,10 +163,15 @@ func (g *gate) observe(e error, now time.Time, key, id string) {
 	}
 }
 
-func readNote(ctx context.Context, u *url.URL, refresh bool) (Note, bool, error) {
+func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note, bool, error) {
 	base, err := os.UserCacheDir()
 	c := cache(filepath.Join(base, "xhs", "v2"))
-	if err != nil || os.MkdirAll(string(c), 0700) != nil {
+	if s != nil {
+		c = cache(s.home().path("notes"))
+		if os.MkdirAll(string(c), 0700) != nil {
+			return Note{}, false, stateFailure
+		}
+	} else if err != nil || os.MkdirAll(string(c), 0700) != nil {
 		n, e := fetch(ctx, u)
 		return n, false, e
 	}
@@ -244,7 +249,12 @@ func readNote(ctx context.Context, u *url.URL, refresh bool) (Note, bool, error)
 				}
 			}
 		}
-		n, e = detail(network, resolved)
+		if s == nil {
+			n, e = detail(network, resolved)
+		} else {
+			n, e = s.detail(network, resolved)
+			e = s.recordAccess(e)
+		}
 	}
 	g.observe(e, time.Now(), key, id)
 	// A failed replacement leaves the conservative pending marker in place.
