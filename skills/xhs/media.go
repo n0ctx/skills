@@ -263,47 +263,100 @@ func (o options) downloadMedia(ctx context.Context, a Asset, path string, video 
 	return File{}, fmt.Errorf("%s: %w", filepath.Base(path), last)
 }
 
+func probeFrames(ctx context.Context, video string) (float64, int, error) {
+	b, e := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-select_streams", "V:0", "-show_entries", "stream=width,height,duration:format=duration", "-of", "csv=p=0", video).Output()
+	// Strip only the two added columns. Keep the previous CSV duration
+	// parsing, including format fallback for streams with side data.
+	fields := string(b)
+	var width, height int
+	if w, rest, ok := strings.Cut(fields, ","); ok {
+		if h, tail, ok := strings.Cut(rest, ","); ok {
+			width, _ = strconv.Atoi(w)
+			height, _ = strconv.Atoi(h)
+			fields = tail
+		}
+	}
+	var duration float64
+	for _, field := range strings.Fields(fields) {
+		if d, err := strconv.ParseFloat(field, 64); err == nil && d > 0 {
+			duration = d
+			break
+		}
+	}
+	if e != nil || duration <= 0 {
+		return 0, 0, errors.New("ffprobe: no video duration")
+	}
+	// Share startup, but not seek state. Cap concurrent decoder surfaces
+	// at roughly two 1080p streams; large or unknown inputs run alone.
+	batch := 1
+	if width > 0 && height > 0 {
+		batch = max(1, min(4, 2*1920*1080/width/height))
+	}
+	return duration, batch, nil
+}
+
 func derive(ctx context.Context, video, dir string, o options) ([]File, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	var files []File
-	run := func(name string, args ...string) error {
-		path := filepath.Join(dir, name)
-		cmd := exec.CommandContext(ctx, "ffmpeg", append(append([]string{"-nostdin", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mov"}, args...), path)...)
+	input := []string{"-protocol_whitelist", "file", "-f", "mov"}
+	run := func(names []string, args []string) error {
+		cmd := exec.CommandContext(ctx, "ffmpeg", append([]string{"-nostdin", "-loglevel", "error"}, args...)...)
 		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("%s: ffmpeg failed; check source tracks and codecs", name)
+			return fmt.Errorf("%s: ffmpeg failed; check source tracks and codecs", names[0])
 		}
-		if st, e := os.Stat(path); e != nil || st.Size() == 0 {
-			return fmt.Errorf("%s: empty ffmpeg output", name)
+		for _, name := range names {
+			if st, e := os.Stat(filepath.Join(dir, name)); e != nil || st.Size() == 0 {
+				return fmt.Errorf("%s: empty ffmpeg output", name)
+			}
 		}
-		files = append(files, File{Path: path})
+		for _, name := range names {
+			files = append(files, File{Path: filepath.Join(dir, name)})
+		}
 		return nil
 	}
 	if o.audio {
-		if e := run("audio.m4a", "-i", video, "-map", "0:a:0", "-c:a", "copy"); e != nil {
+		args := append(input, "-i", video, "-map", "0:a:0", "-c:a", "copy", filepath.Join(dir, "audio.m4a"))
+		if e := run([]string{"audio.m4a"}, args); e != nil {
 			return nil, e
 		}
 	}
 	if o.frames > 0 {
-		b, e := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-select_streams", "V:0", "-show_entries", "stream=duration:format=duration", "-of", "csv=p=0", video).Output()
-		// Prefer the selected video track. A longer audio tail has no frames.
-		var duration float64
-		for _, field := range strings.Fields(string(b)) {
-			if d, err := strconv.ParseFloat(field, 64); err == nil && d > 0 {
-				duration = d
-				break
+		duration, batch, err := probeFrames(ctx, video)
+		if err != nil {
+			return nil, err
+		}
+		for i := 0; i < o.frames; {
+			count := min(batch, o.frames-i)
+			var args, names []string
+			for j := 0; j < count; j++ {
+				pos := duration * (float64(i+j) + 0.5) / float64(o.frames)
+				args = append(args, input...)
+				// Avoid a full CPU-sized decoder pool per simultaneous seek.
+				if count > 1 {
+					args = append(args, "-threads:v", strconv.Itoa(8/count))
+				}
+				args = append(args, "-ss", fmt.Sprintf("%.6f", pos), "-noaccurate_seek", "-i", video)
 			}
-		}
-		if e != nil || duration <= 0 {
-			return nil, errors.New("ffprobe: no video duration")
-		}
-		for i := 0; i < o.frames; i++ {
-			pos := duration * (float64(i) + 0.5) / float64(o.frames)
-			// Keep preroll from the seek. Rounding later timestamps up makes
+			// Keep preroll from each seek. Rounding later timestamps up makes
 			// output time zero the frame visible at pos, even inside the last frame.
-			if e := run(fmt.Sprintf("frame-%02d.jpg", i+1), "-ss", fmt.Sprintf("%.6f", pos), "-noaccurate_seek", "-i", video, "-map", "0:V:0", "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2"); e != nil {
-				return nil, e
+			for j := 0; j < count; j++ {
+				name := fmt.Sprintf("frame-%02d.jpg", i+j+1)
+				names = append(names, name)
+				args = append(args, "-map", fmt.Sprintf("%d:V:0", j), "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2", filepath.Join(dir, name))
 			}
+			if err := run(names, args); err != nil {
+				if count == 1 || ctx.Err() != nil {
+					return nil, err
+				}
+				// Recover from resource limits and identify the exact failing frame.
+				for _, name := range names {
+					os.Remove(filepath.Join(dir, name))
+				}
+				batch = 1
+				continue
+			}
+			i += count
 		}
 	}
 	return files, nil
