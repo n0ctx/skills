@@ -6,90 +6,53 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	interception "github.com/chromedp/cdproto/fetch"
-	"github.com/chromedp/chromedp"
-	"net/http"
+	"image/jpeg"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	interception "github.com/chromedp/cdproto/fetch"
+	"github.com/chromedp/chromedp"
 )
 
-// Only used by the test binary. Intercept every page request before navigation.
-// A server-issued persistent test cookie must survive a real browser restart.
+// Run real page JS and the production CDP listeners, including pre-hydration
+// guest frames. No ContinueRequest: even a missing fixture stays offline.
 func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(context.Context) error) error {
-	testBrowser := chrome{chromedp.Flag("use-mock-keychain", true), chromedp.Flag("host-resolver-rules", "MAP * ~NOTFOUND"), chromedp.Flag("no-proxy-server", true)}
+	testBrowser := chrome{chromedp.Flag("use-mock-keychain", true), chromedp.Flag("password-store", "basic"), chromedp.Flag("host-resolver-rules", "MAP * ~NOTFOUND"), chromedp.Flag("no-proxy-server", true)}
 	if mode == windowLogin {
 		mode = backgroundPage
 	}
+	scene := os.Getenv("XHS_SCENE")
 	return testBrowser.open(ctx, dir, mode, func(b context.Context) error {
 		chromedp.ListenTarget(b, func(ev any) {
 			if r, ok := ev.(*interception.EventRequestPaused); ok {
 				go func() {
-					u, _ := url.Parse(r.Request.URL)
-					body := ""
+					body, status := browserReply(scene, r)
 					typ := "text/html; charset=utf-8"
 					headers := []*interception.HeaderEntry{{Name: "Cache-Control", Value: "no-store"}}
-					switch u.Path {
-					case "/login":
+					u, _ := url.Parse(r.Request.URL)
+					if u.Path == "/login" {
 						headers = append(headers, &interception.HeaderEntry{Name: "Set-Cookie", Value: "fixture=local; Max-Age=3600; Path=/; Secure; SameSite=Lax"})
-					case "/search_result":
-						body = `<div class="filter">filter</div><div class="filter-panel"><div class="filters"><span>排序依据</span><div class="tags" onclick="search(1)">最新</div></div><div class="filters"><span>笔记类型</span><div class="tags" onclick="search(1)">图文</div></div></div><div style="height:3000px"></div><script>function search(page){fetch(page===1?'https://so.xiaohongshu.com/api/sns/web/v2/search/notes':'/api/sns/web/v1/search/notes',{method:'POST',body:JSON.stringify({keyword:new URLSearchParams(location.search).get('keyword'),page})}).then(r=>r.json())}search(1);window.onscroll=()=>search(2)</script>`
-					case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
-						typ = "application/json"
-						headers = append(headers, &interception.HeaderEntry{Name: "Access-Control-Allow-Origin", Value: site})
-						body = fixtureResponse
-						if len(r.Request.PostDataEntries) > 0 {
-							raw, _ := base64.StdEncoding.DecodeString(r.Request.PostDataEntries[0].Bytes)
-							if strings.Contains(string(raw), `"page":2`) {
-								body = strings.ReplaceAll(strings.ReplaceAll(body, `"has_more":true`, `"has_more":false`), `"items":[`, `"items":[`+fixtureCard+`,`)
-								body = strings.Replace(body, id, strings.Repeat("b", 24), 1)
-							}
-						}
-					case "/explore/" + strings.Repeat("b", 24):
-						body = `<script>window.__INITIAL_STATE__.note={noteDetailMap:{'bbbbbbbbbbbbbbbbbbbbbbbb':{note:{type:'video',desc:'a clip',video:{media:{stream:{h264:[{masterUrl:'https://v.xhscdn.com/video.mp4'}]}}}}}}}</script>`
-					case "/explore/" + id:
-						if u.Query().Get("xsec_token") == "private+token=" && u.Query().Get("xsec_source") == "pc_search" {
-							body = `<meta property="og:title" content="preview"><meta property="og:image" content="https://v.xhscdn.com/a"><script>setTimeout(()=>window.__INITIAL_STATE__.note={noteDetailMap:{'` + id + `':{note:{}}}},500);setTimeout(()=>window.__INITIAL_STATE__.note={noteDetailMap:{'` + id + `':{note:{noteId:'` + id + `',desc:'private caption',imageList:[{url:'https://v.xhscdn.com/a'}]}}}},4100)</script>`
-						}
 					}
-					if strings.HasPrefix(typ, "text/html") {
-						body = `<html><body><script>window.__INITIAL_STATE__={user:{userInfo:{value:document.cookie.includes('fixture=local')?{userId:'fixture-user',guest:false}:{guest:true}}}}</script>` + body + `</body></html>`
-					}
-					switch u.Path {
-					case "/login":
-						// The phone confirms and the website fetches the account, but the original page stays a guest.
-						body = `<canvas class="qrcode-img" width="128" height="128"></canvas><script>const c=document.querySelector('canvas');c.getContext('2d').fillRect(0,0,128,128);const img=new Image();img.className='qrcode-img';img.src=c.toDataURL();c.replaceWith(img);window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};if(document.visibilityState==='visible')setTimeout(()=>fetch('/api/sns/web/v2/user/me').then(r=>r.json()),800)</script>`
-						if os.Getenv("XHS_FIXTURE_EXPIRE") == "1" {
-							body += `<script>setTimeout(()=>document.body.innerText='二维码已过期',500)</script>`
-						}
-					case "/api/sns/web/v2/user/me":
+					if strings.HasPrefix(u.Path, "/api/") {
 						typ = "application/json"
-						body = `{"success":true,"code":0,"data":{"guest":false,"basic_info":{"user_id":"fixture-user"}}}`
-					case "/explore":
-						if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
-							body = `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch("/api/sns/web/v2/user/me")</script>`
-							break
-						}
-						delay := 700
-						if os.Getenv("XHS_FIXTURE_SLOW") == "1" {
-							delay = 5200
-						}
-						body += `<script>const u=window.__INITIAL_STATE__.user;const account=u.userInfo.value;u.userInfo={value:{guest:true}};setTimeout(()=>{u.userInfo={_value:{guest:account.guest,basic_info:{user_id:account.userId}}}},` + fmt.Sprint(delay) + `)</script>`
+						headers = append(headers, &interception.HeaderEntry{Name: "Access-Control-Allow-Origin", Value: "https://www.xiaohongshu.com"})
 					}
 					headers = append(headers, &interception.HeaderEntry{Name: "Content-Type", Value: typ})
-					_ = chromedp.Run(b, interception.FulfillRequest(r.RequestID, 200).WithResponseHeaders(headers).WithBody(base64.StdEncoding.EncodeToString([]byte(body))))
+					_ = chromedp.Run(b, interception.FulfillRequest(r.RequestID, status).WithResponseHeaders(headers).WithBody(base64.StdEncoding.EncodeToString([]byte(body))))
 				}()
 			}
 		})
-		if e := chromedp.Run(b, interception.Enable()); e != nil {
-			return e
+		if err := chromedp.Run(b, interception.Enable()); err != nil {
+			return err
 		}
 		timeout := 8 * time.Second
-		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
+		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" || scene == "moved" || scene == "guest" {
 			timeout = 2 * time.Second
 		}
 		timed, cancel := context.WithTimeout(b, timeout)
@@ -98,105 +61,237 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 	})
 }
 
-const fixtureCard = `{"id":"` + id + `","model_type":"note","xsec_token":"private+token=","note_card":{"type":"normal","display_title":"test title","user":{"nickname":"A"},"interact_info":{"liked_count":"12"}}}`
-const fixtureResponse = `{"success":true,"code":0,"data":{"items":[` + fixtureCard + `],"has_more":true}}`
-
-func TestBrowserChild(t *testing.T) {
-	if os.Getenv("XHS_FIXTURE_PROCESS") != "yes" {
-		t.Skip()
+func browserReply(scene string, r *interception.EventRequestPaused) (string, int64) {
+	u, _ := url.Parse(r.Request.URL)
+	if u.Scheme != "https" || u.Host != "www.xiaohongshu.com" && u.Host != "so.xiaohongshu.com" {
+		return "", 404
 	}
-
-	withPage = fixturePage
-	mock(t, func(r *http.Request) (int, string, string) {
-		if r.URL.Path == "/video.mp4" {
-			data, err := os.ReadFile(os.Getenv("XHS_FIXTURE_MOVIE"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			return 200, "", string(data)
+	switch u.Path {
+	case "/login":
+		body := sample("login.html")
+		if os.Getenv("XHS_FIXTURE_EXPIRE") == "1" {
+			body += `<script>setTimeout(()=>document.body.innerText='二维码已过期',500)</script>`
 		}
-		if r.URL.Host == "v.xhscdn.com" {
-			return 200, "", testPNG(t)
+		return body, 200
+	case "/api/sns/web/v2/user/me":
+		return sample("me.json"), 200
+	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
+		if scene == "guest-refusal" {
+			return `{"code":300012,"success":false}`, 200
 		}
-		return 200, "", payload
-	})
-	for i, v := range os.Args {
-		if v == "--" {
-			if e := run(context.Background(), os.Args[i+1:], os.Stdout); e != nil {
-				fmt.Fprintln(os.Stderr, e)
-				os.Exit(1)
-			}
-			os.Exit(0)
+		if scene == "expired" {
+			return "{}", 401
 		}
+		if scene == "restricted" {
+			return "{}", 403
+		}
+		if scene == "drift" {
+			return `{"code":0,"success":true,"data":{"items":[{"model_type":"note","id":"1234567890abcdef12345678","card_v3":{}}],"has_more":false}}`, 200
+		}
+		if len(r.Request.PostDataEntries) != 1 {
+			return "", 400
+		}
+		raw, _ := base64.StdEncoding.DecodeString(r.Request.PostDataEntries[0].Bytes)
+		var q struct {
+			Keyword        string
+			Page           int
+			Latest, Images bool
+		}
+		if json.Unmarshal(raw, &q) != nil || q.Keyword != "咖啡 + 茶" {
+			return "", 400
+		}
+		if !q.Latest || !q.Images {
+			return sample("video.json"), 200
+		}
+		if q.Page == 2 {
+			return sample("page2.json"), 200
+		}
+		return sample("page1.json"), 200
 	}
-	t.Fatal("no arguments")
+	account := "fixture-user"
+	delay := 0
+	var body string
+	switch u.Path {
+	case "/explore":
+		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
+			return `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch("/api/sns/web/v2/user/me")</script>`, 200
+		}
+		if scene == "mismatch" {
+			account = "unrelated"
+		}
+		if scene == "slow" {
+			delay = 5200
+		}
+	case "/search_result":
+		body = sample("search.html")
+		if scene == "moved" {
+			body = strings.ReplaceAll(body, "/v2/search/notes", "/v3/search/notes")
+		}
+		if scene == "filters" {
+			delay = 650
+		}
+	case "/explore/1234567890abcdef12345678":
+		if scene == "verify" {
+			return "<title>安全验证</title>", 200
+		}
+		if u.Query().Get("xsec_token") != "private+token=" || u.Query().Get("xsec_source") != "pc_search" {
+			return "<title>安全限制</title>", 200
+		}
+		delay = 650
+		body = sample("detail.html")
+		if scene == "changed" {
+			account = "unrelated"
+		}
+	case "/explore/bbbbbbbbbbbbbbbbbbbbbbbb":
+		if scene == "verify" {
+			return "<title>安全验证</title>", 200
+		}
+		if u.Query().Get("xsec_token") != "clip/token" || u.Query().Get("xsec_source") != "fixture_video" {
+			return "<title>安全限制</title>", 200
+		}
+		body = sample("clip.html")
+	default:
+		return "", 404
+	}
+	if scene == "guest" || scene == "guest-refusal" {
+		return `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true,userId:"fixture-user"}}}}</script>` + body, 200
+	}
+	return fmt.Sprintf(`<script>
+ const user = {userInfo:{value:{guest:true}}}
+ window.__INITIAL_STATE__ = {user}
+ if (document.cookie.includes('fixture=local')) {
+   setTimeout(()=>user.userInfo={_value:{guest:false,basic_info:{user_id:%q}}},%d)
+ }
+ </script>`, account, delay) + body, 200
 }
+
 func TestBrowserSession(t *testing.T) {
 	if os.Getenv("XHS_TEST_BROWSER") != "1" {
-		t.Skip("opt in to isolated Chrome fixture")
+		t.Skip("run sh verify.sh for the offline Chrome replay")
 	}
-	isolate(t)
-	d := t.TempDir()
-	call := func(args ...string) []byte {
-		cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestBrowserChild$", "--"}, args...)...)
-		cmd.Env = append(os.Environ(), "XHS_FIXTURE_PROCESS=yes")
-		started := time.Now()
-		out, e := cmd.CombinedOutput()
-		label := args[0]
-		if strings.HasPrefix(label, "https:") {
-			label = "public share"
-		} else if strings.HasPrefix(label, "xhs:") {
-			label = "read search result"
+	c := newCLI(t)
+	mustVerify := func(b []byte) {
+		t.Helper()
+		if !bytes.Contains(b, []byte(`"health":"verified"`)) || !bytes.Contains(b, []byte(`"session":"saved"`)) {
+			t.Fatalf("login not verified: %s", b)
 		}
-		t.Logf("fixture: %s %s (%v)", label, strings.Join(args[1:], " "), time.Since(started).Round(time.Millisecond))
-		if e != nil || !json.Valid(out) || bytes.Contains(out, []byte("private+token")) || bytes.Contains(out, []byte("fixture-user")) {
-			t.Fatalf("%s: %s %v", args[0], out, e)
-		}
-		return out
 	}
-	movie := filepath.Join(d, "fixture.mp4")
-	if output, e := exec.Command("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=10", "-f", "lavfi", "-i", "anullsrc", "-t", "1", "-c:v", "mpeg4", "-c:a", "aac", movie).CombinedOutput(); e != nil {
+	mustVerify(c.call("browser:slow", "", "login"))
+	mustVerify(c.call("browser:check", "", "status", "--check"))
+	mustVerify(c.call("local", "", "status"))
+	const query = "咖啡 + 茶"
+	cards := func(scene string, flags ...string) []struct{ Ref, Title, Author, Type, Likes string } {
+		t.Helper()
+		b := c.call("browser:"+scene, "", append([]string{"search", query}, flags...)...)
+		var result struct {
+			Items []struct{ Ref, Title, Author, Type, Likes string }
+			More  *bool `json:"has_more"`
+		}
+		if json.Unmarshal(b, &result) != nil || result.More == nil || *result.More || len(result.Items) == 0 {
+			t.Fatalf("wrong page: %s", b)
+		}
+		for _, h := range result.Items {
+			if !regexp.MustCompile(`^xhs:[0-9a-f]{32}$`).MatchString(h.Ref) {
+				t.Fatalf("not a local reference: %s", b)
+			}
+		}
+		return result.Items
+	}
+	hits := cards("filters", "--sort", "latest", "--type", "image", "--limit", "2")
+	if len(hits) != 2 || hits[0].Title != "雨天咖啡" || hits[0].Author != "甲" || hits[0].Type != "image" || hits[0].Likes != "1.2万" || hits[1].Title != "晴天咖啡" || hits[1].Likes != "8" || hits[0].Ref == hits[1].Ref {
+		t.Fatalf("filtered pages: %+v", hits)
+	}
+	ref := hits[0].Ref
+	expectNote(t, c.call("browser:detail", "", ref), "private caption", 1)
+	// Use the same signed URL across both caches, not two token variants.
+	expectNote(t, c.call("public", "", searchURL, "--anonymous"), "public caption", 2)
+	expectNote(t, c.call("cache", "", searchURL), "private caption", 1)
+	c.call("local", "invalid_reference", ref, "--anonymous")
+	b := c.call("image", "", ref, "--download", "--out", c.dir)
+	expectNote(t, b, "private caption", 1)
+	checkFiles(t, b, c.dir, map[string]string{"image-01.png": testPNG(t)})
+	c.call("browser:verify", "verification_required", ref, "--refresh")
+	c.call("browser:drift", "upstream_changed", "search", query)
+	c.call("browser:moved", "search_not_observed", "search", query)
+	c.call("browser:guest", "search_unconfirmed", "search", query)
+	c.call("browser:restricted", "restricted", "search", query)
+	c.call("browser:guest-refusal", "restricted", "search", query)
+	c.call("browser:mismatch", "account_changed", "login")
+	mustVerify(c.call("local", "", "status"))
+	expectNote(t, c.call("cache", "", ref), "private caption", 1)
+
+	clips := cards("video")
+	if len(clips) != 1 || clips[0].Type != "video" || clips[0].Title != "短片" {
+		t.Fatalf("video card: %+v", clips)
+	}
+	video := clips[0].Ref
+	c.call("browser:guest", "page_timeout", video)
+	mustVerify(c.call("local", "", "status"))
+	c.call("browser:verify", "verification_required", video)
+	detail := c.call("browser:clip", "", video)
+	if !bytes.Contains(detail, []byte(`"text":"a clip"`)) {
+		t.Fatalf("wrong video: %s", detail)
+	}
+	checkMovie(t, c, video)
+	func() {
+		a := c.command("browser:check", "status", "--check")
+		if e := a.Start(); e != nil {
+			t.Fatal(e)
+		}
+		defer func() {
+			if e := a.Wait(); e != nil {
+				t.Error("concurrent check:", e)
+			}
+		}()
+		mustVerify(c.call("browser:check", "", "status", "--check"))
+	}()
+	c.call("browser:expired", "session_expired", "search", query)
+	c.call("local", "session_expired", ref)
+	mustVerify(c.call("browser:replace", "", "login"))
+	c.call("local", "invalid_reference", ref)
+	c.call("browser:verify", "verification_required", searchURL)
+	c.call("browser:changed", "account_changed", searchURL)
+	c.call("local", "account_changed", "search", query)
+	c.call("local", "", "logout")
+	c.call("local", "invalid_reference", ref)
+	c.call("local", "login_required", "search", query)
+	expectNote(t, c.call("cache", "", searchURL), "public caption", 2)
+}
+
+func checkFiles(t *testing.T, b []byte, root string, want map[string]string) {
+	t.Helper()
+	var result struct{ Files []struct{ Path string } }
+	if json.Unmarshal(b, &result) != nil || len(result.Files) != len(want) {
+		t.Fatalf("wrong files: %s", b)
+	}
+	for _, file := range result.Files {
+		name := filepath.Base(file.Path)
+		content, ok := want[name]
+		data, err := os.ReadFile(file.Path)
+		if !ok || err != nil || filepath.Dir(filepath.Dir(file.Path)) != root || len(data) == 0 || content != "" && string(data) != content {
+			t.Fatalf("wrong or incomplete %s (%d bytes): %v", name, len(data), err)
+		}
+		delete(want, name)
+		switch filepath.Ext(name) {
+		case ".jpg":
+			im, err := jpeg.Decode(bytes.NewReader(data))
+			if err != nil || im.Bounds().Dx() != 64 || im.Bounds().Dy() != 64 {
+				t.Fatalf("bad frame %s: %v", name, err)
+			}
+		case ".m4a":
+			out, err := exec.Command("ffprobe", "-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file.Path).Output()
+			if err != nil || strings.TrimSpace(string(out)) != "aac" {
+				t.Fatalf("audio: %s %v", out, err)
+			}
+		}
+	}
+}
+
+func checkMovie(t *testing.T, c cli, ref string) {
+	movie := filepath.Join(c.dir, "fixture.mp4")
+	if output, e := exec.Command("ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=10", "-f", "lavfi", "-i", "anullsrc", "-t", "1", "-c:v", "mpeg4", "-c:a", "aac", movie).CombinedOutput(); e != nil {
 		t.Fatalf("fixture video: %v %s", e, output)
 	}
-	t.Setenv("XHS_FIXTURE_MOVIE", movie)
-	call(signed, "--download", "--out", t.TempDir())
-	call(signed)
-	t.Setenv("XHS_FIXTURE_SLOW", "1")
-	call("login")
-	t.Setenv("XHS_FIXTURE_SLOW", "")
-	call("status", "--check")
-	var r results
-	if json.Unmarshal(call("search", "咖啡", "--sort", "latest", "--type", "image", "--limit", "2"), &r) != nil || len(r.Items) != 2 {
-		t.Fatalf("bad results: %+v", r)
-	}
-	out := call(r.Items[0].Ref, "--download", "--out", d)
-	if !bytes.Contains(out, []byte("private caption")) {
-		t.Fatal(string(out))
-	}
-	paths, _ := filepath.Glob(filepath.Join(d, "*", "*.png"))
-	if len(paths) != 1 {
-		t.Fatal(paths)
-	}
-	call(r.Items[0].Ref)
-	clip := call(r.Items[1].Ref, "--download", "--frames", "2", "--audio", "--out", d)
-	for _, file := range []string{"video.mp4", "frame-01.jpg", "frame-02.jpg", "audio.m4a"} {
-		if !bytes.Contains(clip, []byte(file)) {
-			t.Fatal(string(clip))
-		}
-	}
-	if !bytes.Contains(call(signed, "--anonymous"), []byte(`"text":"caption"`)) {
-		t.Fatal("anonymous")
-	}
-	a := exec.Command(os.Args[0], "-test.run=^TestBrowserChild$", "--", "status", "--check")
-	a.Env = append(os.Environ(), "XHS_FIXTURE_PROCESS=yes")
-	if e := a.Start(); e != nil {
-		t.Fatal(e)
-	}
-	call("status", "--check")
-	if e := a.Wait(); e != nil {
-		t.Fatal(e)
-	}
-	t.Log("verified two CLI processes, image, video, two frames and M4A")
-	call("logout")
-	call(signed)
+	b := c.call("movie", "", ref, "--download", "--frames", "2", "--audio", "--out", c.dir)
+	checkFiles(t, b, c.dir, map[string]string{"video.mp4": readReplayFile(movie), "frame-01.jpg": "", "frame-02.jpg": "", "audio.m4a": ""})
 }

@@ -1,0 +1,14 @@
+<canvas class="qrcode-img" width="128" height="128"></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+canvas.getContext('2d').fillRect(0,0,128,128)
+const image = new Image()
+image.className = 'qrcode-img'
+image.src = canvas.toDataURL()
+canvas.replaceWith(image)
+// The account response arrives but the QR screen never changes.
+window.__INITIAL_STATE__ = {user:{userInfo:{value:{guest:true}}}}
+if (document.visibilityState === 'visible') {
+  setTimeout(() => fetch('/api/sns/web/v2/user/me').then(r => r.json()), 800)
+}
+</script>

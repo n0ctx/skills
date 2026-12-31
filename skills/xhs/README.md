@@ -53,7 +53,11 @@ Keep the entire URL, especially `xsec_token`. Supports xhslink.cn/com, /explore/
 
 ## Verification and maintenance
 
-Run `go test ./...` and `go vet ./...`. With Chrome and FFmpeg, `XHS_TEST_BROWSER=1 go test -v -run TestBrowserSession -count=1` uses isolated browser profiles and simulated pages, not a live account. To check for upstream changes without depending on a permanently live fixture, set `XHS_TEST_URL` to a known public share and run `go test -count=1 -run TestLiveShare`. A preview is not a pass. Check against a second fresh share before concluding the parser broke.
+From this folder, run **`sh verify.sh`** (about a minute). It needs a local Go 1.23+ toolchain with the modules in go.sum already cached, Chrome or Chromium, ffmpeg and ffprobe. Nothing is installed. It runs uncached tests and vet with module downloads disabled. No login, QR scan or live URL is needed. `go test ./...` alone skips the browser scenarios and is not a release check.
+
+The [replay fixtures](testdata/README.md) reproduce known failures, not today's site. Chrome runs the page scripts in disposable profiles with requests intercepted before navigation. Each CLI command runs in a new process. The test checks both the output and the saved files. A passing run **cannot rule out a new site change**. When a real operation fails, preserve the smallest safe observation and reproduce the failure offline before updating expectations.
+
+Only with separate permission for one public share: set `XHS_TEST_URL` and run `go test -tags live -count=1 -run '^TestLiveShare$'`. The environment variable alone cannot enable network access. This checks anonymous reading only. Stop on any restriction; do not retry or substitute a signed-in session.
 
 In a local macOS test, 20 recent note shares from public GitHub issues (excluding profiles) yielded 19, 19 and 16 structured notes over three runs. Median successful uncached reads took 596–617 ms; cached reads took 14–15 ms. The last run hit login redirects. This small repeated sample is not a service-level guarantee. Seven notes were checked against separate HTML captures for exact caption, title, author, ID and image count where applicable. Six signed long-link variants worked in the first two runs; stripping the query failed on all three notes. Older shares can fail even with a token.
 

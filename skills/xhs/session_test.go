@@ -113,6 +113,10 @@ func TestNoLoginOnSearch(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+const fixtureCard = `{"id":"` + id + `","model_type":"note","xsec_token":"private+token=","note_card":{"type":"normal","display_title":"test title","user":{"nickname":"A"},"interact_info":{"liked_count":"12"}}}`
+const fixtureResponse = `{"success":true,"code":0,"data":{"items":[` + fixtureCard + `],"has_more":true}}`
+
 func TestParseSearch(t *testing.T) {
 	for _, v := range []string{`{"code":0,"success":true,"data":{"has_more":false}}`, `{"code":0,"success":true,"data":{"items":[],"has_more":false}}`} {
 		if r, e := parseSearch([]byte(v)); e != nil || len(r.Items) != 0 {
@@ -136,7 +140,7 @@ func TestParseSearch(t *testing.T) {
 func TestBrowserCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if e := withPage(ctx, t.TempDir(), backgroundPage, nil); !errors.Is(e, context.Canceled) {
+	if e := chrome(nil).open(ctx, t.TempDir(), backgroundPage, nil); !errors.Is(e, context.Canceled) {
 		t.Fatal(e)
 	}
 }

@@ -110,10 +110,9 @@ func (s *session) check(p pageInfo) error {
 	if p.loginPage() {
 		return failure{"login_redirect", "redirected to login; use xhs status --check before signing in again"}
 	}
-	if p.Guest {
-		return invalidSession
-	}
-	if p.User != "" && fingerprint(p.User) != s.Identity {
+	// As on profile reopen, a guest frame can precede account hydration.
+	// Wait for the matching user before accepting data; a 401 is definitive.
+	if !p.Guest && p.User != "" && fingerprint(p.User) != s.Identity {
 		return wrongAccount
 	}
 	return nil
@@ -159,7 +158,7 @@ func (s *session) detail(ctx context.Context, u *url.URL) (Note, error) {
 			if strings.HasPrefix(p.Path, "/404") {
 				return false, unavailable
 			}
-			if p.User == "" || p.Path != target.Path {
+			if p.Guest || p.User == "" || p.Path != target.Path {
 				return false, nil
 			}
 			var body string

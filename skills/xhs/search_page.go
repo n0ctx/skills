@@ -69,6 +69,7 @@ func (w *searchWatch) event(event any) {
 }
 func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pageNo int, previous network.RequestID) (results, error) {
 	var out results
+	var parsed network.RequestID
 	e := waitPage(b, func(p pageInfo) (bool, error) {
 		if e := s.check(p); e != nil {
 			return false, e
@@ -95,8 +96,10 @@ func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pa
 			}
 			return false, formatFailure
 		}
-		if p.User == "" {
-			return false, nil
+		// Refusals can arrive in an HTTP 200 before account hydration.
+		// Parse each completed request once, but never publish guest results.
+		if parsed == r.id {
+			return !p.Guest && p.User != "", nil
 		}
 		var req struct {
 			Keyword string
@@ -118,21 +121,25 @@ func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pa
 			return false, formatFailure
 		}
 		out, e = parseSearch(body)
-		return true, e
+		parsed = r.id
+		return !p.Guest && p.User != "", e
 	})
 	var f failure
 	if errors.As(e, &f) && f.Code == "page_timeout" {
 		r := w.snapshot()
 		switch {
 		case r.id == previous:
-			return out, failure{"search_not_observed", "no matching note search request observed; check for website changes"}
+			return results{}, failure{"search_not_observed", "no matching note search request observed; check for website changes"}
 		case !r.done:
-			return out, failure{"search_timeout", "note search did not finish; session not cleared"}
+			return results{}, failure{"search_timeout", "note search did not finish; session not cleared"}
 		default:
-			return out, failure{"search_unconfirmed", "search completed but page or account could not be confirmed"}
+			return results{}, failure{"search_unconfirmed", "search completed but page or account could not be confirmed"}
 		}
 	}
-	return out, e
+	if e != nil {
+		return results{}, e
+	}
+	return out, nil
 }
 func filterPage(b context.Context, group, label string) error {
 	var xy []float64

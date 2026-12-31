@@ -1,0 +1,12 @@
+{
+  "code": 0, "success": true,
+  "data": {
+    "items": [
+      {"id":"1234567890abcdef12345678","model_type":"note","xsec_token":"duplicate",
+       "note_card":{"type":"normal","display_title":"duplicate"}},
+      {"model_type":"note","note_card":{"note_id":"cccccccccccccccccccccccc","type":"normal",
+        "xsec_token":"second/token","display_title":"晴天咖啡","user":{"nickname":"乙"},"interact_info":{"liked_count":8}}}
+    ],
+    "has_more": false
+  }
+}

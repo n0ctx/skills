@@ -18,9 +18,11 @@ import (
 const signed = full + "?xsec_token=aa%3D"
 const payload = `window.__INITIAL_STATE__={"noteData":{"data":{"noteData":{"noteId":"` + id + `","desc":"caption","imageList":[{"url":"https://v.xhscdn.com/test"}]}}}}`
 
+var homeVars = []string{"HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "AppData", "LocalAppData", "USERPROFILE"}
+
 func isolate(t *testing.T) string {
 	dir := t.TempDir()
-	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "AppData", "LocalAppData", "USERPROFILE"} {
+	for _, k := range homeVars {
 		t.Setenv(k, dir)
 	}
 	base, e := os.UserCacheDir()
