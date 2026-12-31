@@ -68,6 +68,7 @@ func visit(ctx context.Context, target string) error {
 type pageInfo struct {
 	Origin, Path, Block, User string
 	Guest                     bool
+	Status                    int64
 }
 
 const inspectJS = `(()=>{
@@ -85,8 +86,24 @@ const inspectJS = `(()=>{
  let block='';
  if(path.startsWith('/website-login/error')||document.title==='安全限制')block='restricted';
  else if(/^\/(?:website-login\/captcha|captcha|verify|security-verification)/.test(path)||document.querySelector('#captcha-container,.captcha-modal,.verify-modal')||document.title==='安全验证')block='verify';
- return {origin:location.origin,path,block,user:typeof user==='string'?user:'',guest};
+ return {origin:location.origin,path,block,status:performance.getEntriesByType('navigation')[0]?.responseStatus||0,user:typeof user==='string'?user:'',guest};
 })()`
+
+// Both a navigation and a search POST can return a refusal before the
+// website renders any account or challenge UI.
+func refusal(status int64) error {
+	switch status {
+	case 401:
+		return invalidSession
+	case 403:
+		return restricted
+	case 429:
+		return limited
+	case 461, 471:
+		return challenge
+	}
+	return nil
+}
 
 func (p pageInfo) problem() error {
 	if p.Origin != site {
@@ -98,10 +115,10 @@ func (p pageInfo) problem() error {
 	case "restricted":
 		return restricted
 	}
-	return nil
+	return refusal(p.Status)
 }
 func (p pageInfo) loginPage() bool {
-	return p.Path == "/login" || p.Path == "/website-login" || strings.HasPrefix(p.Path, "/website-login/")
+	return p.Path == "/login" || strings.HasPrefix(p.Path, "/login/") || p.Path == "/website-login" || strings.HasPrefix(p.Path, "/website-login/")
 }
 func (s *session) check(p pageInfo) error {
 	if e := p.problem(); e != nil {

@@ -61,7 +61,10 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 			return err
 		}
 		timeout := 8 * time.Second
-		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" || scene == "moved" || scene == "guest" {
+		if scene == "verify-guest" {
+			timeout = 3 * time.Second
+		}
+		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" || scene == "moved" || scene == "guest" || scene == "denied" || scene == "blocked" || scene == "unauthorized" {
 			timeout = 2 * time.Second
 		}
 		timed, cancel := context.WithTimeout(b, timeout)
@@ -91,6 +94,9 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 	case "/api/sns/web/v2/user/me":
 		return sample("me.json"), 200
 	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
+		if scene == "duplicates" {
+			return "{\"code\":0,\"success\":true,\"data\":{\"items\":[" + fixtureCard + "," + fixtureCard + "],\"has_more\":false}}", 200
+		}
 		if scene == "guest-refusal" {
 			return `{"code":300012,"success":false}`, 200
 		}
@@ -123,11 +129,23 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 		}
 		return sample("page1.json"), 200
 	}
+	if scene == "denied" {
+		return "<title>Denied</title>", 403
+	}
+	if scene == "blocked" {
+		return "<title>Wait</title>", 429
+	}
+	if scene == "unauthorized" {
+		return "<title>Unauthorized</title>", 401
+	}
 	account := "fixture-user"
 	delay := 0
 	var body string
 	switch u.Path {
 	case "/explore":
+		if scene == "verify-guest" {
+			return sample("login.html"), 200
+		}
 		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
 			return `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch("/api/sns/web/v2/user/me")</script>`, 200
 		}

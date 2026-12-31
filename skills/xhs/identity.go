@@ -126,9 +126,12 @@ func (s *session) account(ctx context.Context, mode pageMode, path string) (stri
 					seen = time.Now()
 				}
 			}
-			if mode == backgroundPage {
+			if mode == backgroundPage || s.Identity != "" {
 				// A stale response cannot override the reopened page. A guest
 				// placeholder alone never proves expiry, even on a slow connection.
+				if p.loginPage() && mode == windowLogin {
+					return false, nil
+				}
 				if p.loginPage() {
 					return false, failure{"login_redirect", "login redirect; session validity unknown, check the official site"}
 				}

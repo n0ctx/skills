@@ -62,7 +62,9 @@ func (w *searchWatch) event(event any) {
 		}
 	case *network.EventLoadingFailed:
 		if r.id == v.RequestID {
-			r.status = 0
+			if refusal(r.status) == nil {
+				r.status = 0
+			}
 			r.done = true
 		}
 	}
@@ -78,17 +80,12 @@ func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pa
 		if !r.done || r.id == previous {
 			return false, nil
 		}
+		if err := refusal(r.status); err != nil {
+			return false, err
+		}
 		switch r.status {
 		case 0:
 			return false, webFailure
-		case 401:
-			return false, invalidSession
-		case 429:
-			return false, limited
-		case 461, 471:
-			return false, challenge
-		case 403:
-			return false, restricted
 		case 200:
 		default:
 			if r.status >= 500 {
@@ -184,19 +181,23 @@ func (s *session) collect(b context.Context, q query) (results, error) {
 	seen := map[string]bool{}
 	for pageNo := 1; ; pageNo++ {
 		before := len(out.Items)
-		for i, h := range part.Items {
+		for _, h := range part.Items {
 			if seen[h.Ref] {
 				continue
 			}
 			if q.kind != "all" && q.kind != h.Type {
 				return out, formatFailure
 			}
-			seen[h.Ref] = true
-			out.Items = append(out.Items, h)
 			if len(out.Items) == q.limit {
-				out.More = part.More || i+1 < len(part.Items)
+				out.More = true
 				return out, nil
 			}
+			seen[h.Ref] = true
+			out.Items = append(out.Items, h)
+		}
+		if len(out.Items) == q.limit {
+			out.More = part.More
+			return out, nil
 		}
 		if !part.More {
 			return out, nil
