@@ -76,8 +76,8 @@ func (w *searchWatch) event(event any) {
 		}
 	}
 }
-func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pageNo int, previous network.RequestID) (results, error) {
-	var out results
+func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pageNo int, previous network.RequestID) (collected, error) {
+	var out collected
 	var parsed network.RequestID
 	e := waitPage(b, func(p pageInfo) (bool, error) {
 		if e := s.check(p); e != nil {
@@ -133,15 +133,15 @@ func (s *session) nextPage(b context.Context, w *searchWatch, keyword string, pa
 		r := w.snapshot()
 		switch {
 		case r.id == previous:
-			return results{}, failure{"search_not_observed", "no matching note search request observed; check for website changes"}
+			return collected{}, failure{"search_not_observed", "no matching note search request observed; check for website changes"}
 		case !r.done:
-			return results{}, failure{"search_timeout", "note search did not finish; session not cleared"}
+			return collected{}, failure{"search_timeout", "note search did not finish; session not cleared"}
 		default:
-			return results{}, failure{"search_unconfirmed", "search completed but page or account could not be confirmed"}
+			return collected{}, failure{"search_unconfirmed", "search completed but page or account could not be confirmed"}
 		}
 	}
 	if e != nil {
-		return results{}, e
+		return collected{}, e
 	}
 	return out, nil
 }
@@ -158,10 +158,10 @@ func filterPage(b context.Context, group, label string) error {
 	}
 	return nil
 }
-func (s *session) collect(b context.Context, q query) (results, error) {
+func (s *session) collect(b context.Context, q query) (collected, error) {
 	w := new(searchWatch)
 	chromedp.ListenTarget(b, w.event)
-	out := results{Items: []hit{}}
+	out := collected{Items: []candidate{}}
 	if chromedp.Run(b, network.Enable()) != nil {
 		return out, webFailure
 	}
@@ -189,7 +189,7 @@ func (s *session) collect(b context.Context, q query) (results, error) {
 	for pageNo := 1; ; pageNo++ {
 		before := len(out.Items)
 		for _, h := range part.Items {
-			if seen[h.Ref] {
+			if seen[h.id] {
 				continue
 			}
 			if q.kind != "all" && q.kind != h.Type {
@@ -199,7 +199,7 @@ func (s *session) collect(b context.Context, q query) (results, error) {
 				out.More = true
 				return out, nil
 			}
-			seen[h.Ref] = true
+			seen[h.id] = true
 			out.Items = append(out.Items, h)
 		}
 		if len(out.Items) == q.limit {

@@ -191,10 +191,7 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 		}
 	}
 	defer func() { release() }()
-	u, e := input(fs.Arg(0))
-	if refPattern.MatchString(fs.Arg(0)) {
-		u, e = s.reference(fs.Arg(0))
-	}
+	u, e := s.resolveInput(fs.Arg(0))
 	if e != nil {
 		return e
 	}

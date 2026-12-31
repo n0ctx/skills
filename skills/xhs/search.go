@@ -22,13 +22,25 @@ type query struct {
 	limit               int
 	md, refresh         bool
 }
-type hit struct {
-	Ref    string `json:"ref"`
+type card struct {
 	Title  string `json:"title"`
 	Author string `json:"author"`
 	Type   string `json:"type"`
 	Likes  string `json:"likes,omitempty"`
-	target string
+}
+
+// Only publication can turn a collected target into a public reference.
+type candidate struct {
+	id, target string
+	card
+}
+type collected struct {
+	Items []candidate
+	More  bool
+}
+type hit struct {
+	Ref string `json:"ref"`
+	card
 }
 type results struct {
 	Items []hit `json:"items"`
@@ -137,29 +149,34 @@ func (s *session) search(ctx context.Context, q query) (results, error) {
 	if r, ok := s.cachedSearch(ctx, path, key, q); ok {
 		return r, nil
 	}
-	var r results
+	var page collected
 	e := withTraffic(ctx, false, func() error {
 		return s.readPage(ctx, func(b context.Context) error {
 			var err error
-			r, err = s.collect(b, q)
+			page, err = s.collect(b, q)
 			return err
 		})
 	})
 	if e != nil {
 		return results{}, e
 	}
+	return s.publishSearch(path, key, page)
+}
+
+func (s *session) publishSearch(path, key string, page collected) (results, error) {
+	r := results{Items: make([]hit, 0, len(page.Items)), More: page.More}
 	refs := cache(s.home().path("refs"))
 	if os.MkdirAll(string(refs), 0700) != nil {
 		return results{}, stateFailure
 	}
-	for i, h := range r.Items {
+	for _, h := range page.Items {
 		// Repeated searches for the exact same signed target share a file.
 		// Never rebind an older reference when the site rotates its token.
 		name := fingerprint(s.Dir + "\x00" + h.target)[:32]
 		if refs.write(refs.path(name), h.target) != nil {
 			return results{}, stateFailure
 		}
-		r.Items[i].Ref = "xhs:" + name
+		r.Items = append(r.Items, hit{Ref: "xhs:" + name, card: h.card})
 	}
 
 	if s.home().write(path, searchSnapshot{key, time.Now(), r}) != nil {
@@ -170,6 +187,15 @@ func (s *session) search(ctx context.Context, q query) (results, error) {
 
 var refPattern = regexp.MustCompile(`^xhs:[a-f0-9]{32}$`)
 
+func (s *session) resolveInput(raw string) (*url.URL, error) {
+	if refPattern.MatchString(raw) {
+		return s.reference(raw)
+	}
+	return input(raw)
+}
+
+// Older releases used random names. Resolve both formats by their stored
+// mapping, never by recomputing a name or substituting a newer token.
 func (s *session) reference(ref string) (*url.URL, error) {
 	if s == nil || !refPattern.MatchString(ref) {
 		return nil, staleRef
@@ -206,7 +232,7 @@ type searchItem struct {
 
 var noteID = regexp.MustCompile(`^[a-f0-9]{24}$`)
 
-func parseSearch(body []byte) (results, error) {
+func parseSearch(body []byte) (collected, error) {
 	var v struct {
 		Code    *int
 		Success bool
@@ -215,7 +241,7 @@ func parseSearch(body []byte) (results, error) {
 			More  *bool `json:"has_more"`
 		}
 	}
-	var out results
+	var out collected
 	if decodeCounts(body, &v) != nil || v.Code == nil {
 		return out, formatFailure
 	}
@@ -257,7 +283,7 @@ func parseSearch(body []byte) (results, error) {
 		if source == "" {
 			source = "pc_search"
 		}
-		h := hit{Title: c.Title, Author: c.User.Nickname, Type: c.Type, Ref: id, target: site + "/explore/" + id + "?" + url.Values{"xsec_token": {token}, "xsec_source": {source}}.Encode()}
+		h := candidate{card: card{Title: c.Title, Author: c.User.Nickname, Type: c.Type}, id: id, target: site + "/explore/" + id + "?" + url.Values{"xsec_token": {token}, "xsec_source": {source}}.Encode()}
 		switch h.Type {
 		case "normal", "image":
 			h.Type = "image"
