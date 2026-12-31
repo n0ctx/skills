@@ -1,0 +1,260 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+const freshFor = 10 * time.Minute
+const retainFor = 24 * time.Hour
+
+type record struct {
+	Alias  string `json:",omitempty"`
+	Note   Note
+	Images []Asset
+	Video  Asset
+}
+
+type cache string
+
+func (c cache) path(name string) string { return filepath.Join(string(c), name) }
+func (c cache) key(u *url.URL) string {
+	key := u.String()
+	if m := notePath.FindStringSubmatch(u.Path); m != nil {
+		// Equivalent signed links share a record; never grant an unsigned lookup a signed result.
+		if token := u.Query().Get("xsec_token"); token != "" {
+			key = m[1] + ":" + token
+		}
+	}
+	return c.path(fmt.Sprintf("%x.json", sha256.Sum256([]byte(key))))
+}
+
+func (c cache) load(u *url.URL) (Note, time.Time) {
+	return c.lookup(c.key(u), u, short(u))
+}
+func (c cache) lookup(p string, u *url.URL, follow bool) (Note, time.Time) {
+	f, e := os.Open(p)
+	if e != nil {
+		return Note{}, time.Time{}
+	}
+	defer f.Close()
+	st, e := f.Stat()
+	if e != nil || st.Size() > 8<<20 || time.Since(st.ModTime()) < 0 || time.Since(st.ModTime()) >= retainFor {
+		return Note{}, time.Time{}
+	}
+	var r record
+	if json.NewDecoder(f).Decode(&r) != nil {
+		return Note{}, time.Time{}
+	}
+	if follow && len(r.Alias) == 64 {
+		if _, e := hex.DecodeString(r.Alias); e == nil {
+			return c.lookup(c.path(r.Alias+".json"), u, false)
+		}
+	}
+	if r.Note.ID == "" || r.Note.Preview {
+		return Note{}, time.Time{}
+	}
+	if m := notePath.FindStringSubmatch(u.Path); m != nil && m[1] != r.Note.ID {
+		return Note{}, time.Time{}
+	}
+	r.Note.Images = r.Images
+	r.Note.Video = r.Video
+	return r.Note, st.ModTime()
+}
+func (c cache) write(path string, v any) error {
+	f, e := os.CreateTemp(string(c), ".tmp")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(f.Name())
+	e = json.NewEncoder(f).Encode(v)
+	closeErr := f.Close()
+	if e != nil {
+		return e
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), path)
+}
+func (c cache) alias(original, resolved *url.URL) {
+	key := filepath.Base(c.key(resolved))
+	c.write(c.key(original), record{Alias: key[:64]})
+}
+func (c cache) store(n Note, original, resolved *url.URL) {
+	if n.Preview {
+		return
+	}
+	r := record{Note: n, Images: n.Images, Video: n.Video}
+	if short(original) && resolved.Query().Get("xsec_token") != "" {
+		c.write(c.key(resolved), r)
+		c.alias(original, resolved)
+	} else {
+		c.write(c.key(original), r)
+	}
+	entries, _ := os.ReadDir(string(c))
+	for _, entry := range entries {
+		if len(entry.Name()) == 69 && filepath.Ext(entry.Name()) == ".json" {
+			if st, e := entry.Info(); e == nil && time.Since(st.ModTime()) >= retainFor {
+				_ = os.Remove(c.path(entry.Name()))
+			}
+		}
+	}
+}
+
+// Serialize cold web lookups across CLI processes, not downloads or warm reads.
+func (c cache) lock(ctx context.Context) (func(), error) {
+	for {
+		unlock, e := tryLock(c.path("lookup.lock"))
+		if e != nil || unlock != nil {
+			return unlock, e
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(60 * time.Millisecond):
+		}
+	}
+}
+
+type gate struct {
+	Next              time.Time
+	Pause             time.Time
+	Empty             time.Time
+	EmptyKey, EmptyID string
+	Reason            string
+}
+type paused struct{ gate }
+
+func (p paused) Error() string {
+	return fmt.Sprintf("%s; retry after %s", p.Reason, p.Pause.UTC().Format(time.RFC3339))
+}
+func (p paused) Unwrap() error { return limited }
+func (g *gate) observe(e error, now time.Time, key, id string) {
+	g.Next = now.Add(time.Second)
+	var t throttle
+	switch {
+	case errors.As(e, &t):
+		g.Pause = t.until
+		g.Reason = "rate limited"
+	case errors.Is(e, login):
+		g.Pause = now.Add(time.Minute)
+		g.Reason = "login redirect"
+	case errors.Is(e, shell):
+		// A single empty page can be note-specific. Consecutive empty pages
+		// followed by login redirects are a reason to slow down globally.
+		if g.EmptyID != id && !g.Empty.IsZero() && now.Sub(g.Empty) < 90*time.Second {
+			g.Pause = now.Add(time.Minute)
+			g.Reason = "repeated empty pages and login redirects"
+		}
+		g.Empty = now
+		g.EmptyKey = key
+		g.EmptyID = id
+	case e == nil:
+		g.Empty = time.Time{}
+	}
+}
+
+func readNote(ctx context.Context, u *url.URL, refresh bool) (Note, bool, error) {
+	base, err := os.UserCacheDir()
+	c := cache(filepath.Join(base, "xhs", "v2"))
+	if err != nil || os.MkdirAll(string(c), 0700) != nil {
+		n, e := fetch(ctx, u)
+		return n, false, e
+	}
+	if !refresh {
+		if n, at := c.load(u); n.ID != "" && time.Since(at) < freshFor {
+			return n, true, nil
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	unlock, e := c.lock(ctx)
+	if e != nil {
+		return Note{}, false, e
+	}
+	defer unlock()
+	var old Note
+	var at time.Time
+	if !refresh {
+		old, at = c.load(u)
+		if old.ID != "" && time.Since(at) < freshFor {
+			return old, true, nil
+		}
+	}
+	var g gate
+	state := c.path("web-state")
+	if b, e := os.ReadFile(state); e == nil {
+		_ = json.Unmarshal(b, &g)
+	}
+	fallback := func(e error) (Note, bool, error) {
+		if old.ID != "" && ctx.Err() == nil && (errors.Is(e, limited) || errors.Is(e, transient) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, login) || errors.Is(e, shell)) {
+			old.StaleAt = at.UTC().Format(time.RFC3339)
+			return old, true, nil
+		}
+		return Note{}, false, e
+	}
+	if time.Now().Before(g.Pause) {
+		return fallback(paused{g})
+	}
+	key := filepath.Base(c.key(u))
+	if g.EmptyKey == key && time.Since(g.Empty) < time.Minute {
+		return fallback(shell)
+	}
+	if delay := time.Until(g.Next); delay > 0 {
+		select {
+		case <-ctx.Done():
+			return Note{}, false, ctx.Err()
+		case <-time.After(min(delay, time.Second)):
+		}
+	}
+	// If killed after a request, or if a full disk prevents the final write,
+	// the next reader observes a finite pause instead of repeating the request.
+	pending := gate{Pause: time.Now().Add(2 * time.Minute), Reason: "interrupted lookup"}
+	if err := c.write(state, pending); err != nil {
+		return fallback(fmt.Errorf("%w: cannot save cooldown: %v", transient, err))
+	}
+	network, stop := context.WithTimeout(ctx, 32*time.Second)
+	defer stop()
+	resolved, e := resolve(network, u)
+	var n Note
+	var id string
+	if e == nil {
+		id = notePath.FindStringSubmatch(resolved.Path)[1]
+		if old.ID != id {
+			old = Note{}
+			at = time.Time{}
+		}
+		if short(u) && !refresh {
+			if other, stamp := c.load(resolved); stamp.After(at) && resolved.Query().Get("xsec_token") != "" {
+				old, at = other, stamp
+				if time.Since(at) < freshFor {
+					g.observe(nil, time.Now(), key, id)
+					_ = c.write(state, g)
+					c.alias(u, resolved)
+					return old, true, nil
+				}
+			}
+		}
+		n, e = detail(network, resolved)
+	}
+	g.observe(e, time.Now(), key, id)
+	// A failed replacement leaves the conservative pending marker in place.
+	_ = c.write(state, g)
+	if e != nil {
+		if g.Pause.After(time.Now()) {
+			return fallback(paused{g})
+		}
+		return fallback(e)
+	}
+	c.store(n, u, resolved)
+	return n, false, nil
+}

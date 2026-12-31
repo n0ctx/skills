@@ -13,6 +13,7 @@ Personal collection of agent skills. Each skill is a self-contained directory, w
 | reader-first-writing | Reader-centered writing and editing: clear, faithful to the author's claims, in the author's voice |
 | tavern-aesthetic | Immersive UI design for role-play, interactive fiction, and narrative pages |
 | writing-for-agents | Writing and revising text agents read and execute: prompts, SKILL.md, AGENTS.md, handoffs |
+| [xhs](skills/xhs) | Read public Xiaohongshu notes and save original images, video, frames or audio |
 
 The skills that improve a repository on their own (`garden`, `engineer`, `simplify`, `performance`, and eleven more) live in [n0ctx/code-garden](https://github.com/n0ctx/code-garden). Its `engineer` and `architect` replace `software-engineering` and `software-architecture`, whose last versions remain at the tag [`pre-gardening`](https://github.com/n0ctx/skills/tree/pre-gardening/skills).
 

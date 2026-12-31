@@ -1,0 +1,10 @@
+{
+  "name": "xhs",
+  "description": "Read public Xiaohongshu notes and save original images, video, frames or audio",
+  "version": "1.0.0",
+  "author": {
+    "name": "n0ctx"
+  },
+  "repository": "https://github.com/n0ctx/skills",
+  "skills": "./"
+}
