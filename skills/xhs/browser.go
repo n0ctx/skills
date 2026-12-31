@@ -242,7 +242,7 @@ func (s *session) detail(ctx context.Context, u *url.URL) (Note, error) {
 	var n Note
 	var inspectedHTML bool
 	target := url.URL{Scheme: "https", Host: "www.xiaohongshu.com", Path: "/explore/" + id, RawQuery: u.RawQuery}
-	e := withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error {
+	e := s.readPage(ctx, func(b context.Context) error {
 		if err := visit(b, target.String()); err != nil {
 			return err
 		}

@@ -285,9 +285,7 @@ func (s *session) signIn(ctx context.Context, mode pageMode, trace *loginTrace) 
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	next.Checked = time.Now().UTC()
-	next.Health = "verified"
-	if e = next.persist(); e != nil {
+	if e = next.observe(nil); e != nil {
 		return e
 	}
 	trace.mark("save")
@@ -298,27 +296,37 @@ func (s *session) signIn(ctx context.Context, mode pageMode, trace *loginTrace) 
 	return nil
 }
 
-// Only definitive identity evidence changes the assessment on an ordinary read.
-func (s *session) recordAccess(e error) error {
-	if e == nil || errors.Is(e, invalidSession) || errors.Is(e, wrongAccount) {
+// Ordinary reads only change health on definitive evidence. Login and
+// explicit checks record the time of inconclusive attempts as well.
+func (s *session) readPage(ctx context.Context, read func(context.Context) error) error {
+	e := withPage(ctx, s.profile(), backgroundPage, read)
+	if accessHealth(e) != "" {
 		if err := s.observe(e); err != nil {
 			return err
 		}
 	}
 	return e
 }
-func (s *session) observe(e error) error {
-	health := "unknown"
-	if s.Health == "expired" || s.Health == "changed" {
-		health = s.Health
+
+func accessHealth(e error) string {
+	switch {
+	case e == nil:
+		return "verified"
+	case errors.Is(e, invalidSession):
+		return "expired"
+	case errors.Is(e, wrongAccount):
+		return "changed"
 	}
-	switch e {
-	case nil:
-		health = "verified"
-	case invalidSession:
-		health = "expired"
-	case wrongAccount:
-		health = "changed"
+	return ""
+}
+
+func (s *session) observe(e error) error {
+	health := accessHealth(e)
+	if health == "" {
+		health = "unknown"
+		if s.Health == "expired" || s.Health == "changed" {
+			health = s.Health
+		}
 	}
 	s.Checked = time.Now().UTC()
 	s.Health = health

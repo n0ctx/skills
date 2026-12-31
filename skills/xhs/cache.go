@@ -289,7 +289,6 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 				n, e = detail(network, resolved)
 			} else {
 				n, e = s.detail(network, resolved)
-				e = s.recordAccess(e)
 			}
 		}
 		g.observe(e, time.Now(), key, id)

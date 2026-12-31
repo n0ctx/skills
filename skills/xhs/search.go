@@ -139,13 +139,13 @@ func (s *session) search(ctx context.Context, q query) (results, error) {
 	}
 	var r results
 	e := withTraffic(ctx, false, func() error {
-		return withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error {
+		return s.readPage(ctx, func(b context.Context) error {
 			var err error
 			r, err = s.collect(b, q)
 			return err
 		})
 	})
-	if e = s.recordAccess(e); e != nil {
+	if e != nil {
 		return results{}, e
 	}
 	refs := cache(s.home().path("refs"))
