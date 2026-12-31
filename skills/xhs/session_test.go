@@ -37,6 +37,7 @@ func TestSessionFailure(t *testing.T) {
 	for _, failure := range []error{webFailure, challenge, restricted, formatFailure, context.Canceled} {
 		withPage = func(context.Context, string, pageMode, func(context.Context) error) error { return failure }
 		for _, args := range [][]string{{"login"}, {"status", "--check"}, {"search", "杭州"}, {signed, "--refresh"}} {
+			resetTraffic(t)
 			if e := run(ctx, args, io.Discard); !errors.Is(e, failure) {
 				t.Errorf("%s: %v", args[0], e)
 			}

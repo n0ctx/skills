@@ -39,6 +39,7 @@ func (t throttle) Error() string {
 func (t throttle) Unwrap() error { return limited }
 func retryTime(s string) time.Time {
 	now := time.Now()
+	s = strings.TrimSpace(s)
 	if secs, e := strconv.ParseUint(s, 10, 32); e == nil && secs > 0 {
 		return now.Add(time.Duration(secs) * time.Second)
 	}
@@ -98,54 +99,66 @@ func input(s string) (*url.URL, error) {
 }
 
 // Redirects stay inside the same trust boundary. Never follow a login or error page.
+// One recovery attempt for an explicit temporary outage on a public
+// page. Never replay an ambiguous transport error, refusal or media GET.
+var serviceBusy = fmt.Errorf("%w: HTTP 503", transient)
+
 func request(ctx context.Context, u *url.URL, ua string, media bool) (*http.Response, error) {
+	res, err := requestOnce(ctx, u, ua, media)
+	if err != serviceBusy || media {
+		return res, err
+	}
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(time.Second):
+		return requestOnce(ctx, u, ua, media)
+	}
+}
+
+func requestOnce(ctx context.Context, u *url.URL, ua string, media bool) (*http.Response, error) {
 	if !allowed(u, media) {
 		return nil, unavailable
 	}
-	for i := 0; i < 2; i++ {
-		req, e := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
-		if e != nil {
-			return nil, invalid
-		}
-		req.Header.Set("User-Agent", ua)
-		if media {
-			req.Header.Set("Referer", "https://www.xiaohongshu.com/")
-		}
-		res, e := client.Do(req)
-		if e == nil {
-			code := res.StatusCode
-			if code == 200 || code >= 300 && code < 400 {
-				return res, nil
-			}
-			res.Body.Close()
-			if code == 429 || code == 503 && res.Header.Get("Retry-After") != "" {
-				return nil, throttle{retryTime(res.Header.Get("Retry-After"))}
-			}
-			if media && (code == 403 || code == 410) {
-				return nil, fmt.Errorf("%w: HTTP %d", expired, code)
-			}
-			if code == 401 {
-				return nil, login
-			}
-			if err := refusal(int64(code)); err != nil {
-				return nil, err
-			}
-			if code >= 500 && i == 1 {
-				return nil, fmt.Errorf("%w: %s HTTP %d", transient, u.Host, code)
-			}
-			if code < 500 {
-				return nil, fmt.Errorf("%s: HTTP %d", u.Host, code)
-			}
-		} else if i == 1 {
-			return nil, fmt.Errorf("%w: %s network failure", transient, u.Host)
-		}
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(350 * time.Millisecond):
-		}
+	req, e := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
+	if e != nil {
+		return nil, invalid
 	}
-	return nil, unavailable
+	req.Header.Set("User-Agent", ua)
+	if media {
+		req.Header.Set("Referer", site+"/")
+	}
+	res, e := client.Do(req)
+	if e != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, fmt.Errorf("%w: %s network failure", transient, u.Host)
+	}
+	code := res.StatusCode
+	if code == 200 || code >= 300 && code < 400 {
+		return res, nil
+	}
+	res.Body.Close()
+	if code == 429 || code == 503 && res.Header.Get("Retry-After") != "" {
+		return nil, throttle{retryTime(res.Header.Get("Retry-After"))}
+	}
+	if media && code == 410 {
+		return nil, fmt.Errorf("%w: HTTP %d", expired, code)
+	}
+	if code == 401 {
+		return nil, login
+	}
+	if err := refusal(int64(code)); err != nil {
+		return nil, err
+	}
+	if code == 503 {
+		return nil, serviceBusy
+	}
+	if code >= 500 {
+		return nil, fmt.Errorf("%w: %s HTTP %d", transient, u.Host, code)
+	}
+	return nil, fmt.Errorf("%s: HTTP %d", u.Host, code)
 }
 
 // Ignore title examples in scripts and comments. Only the first page title
@@ -275,7 +288,7 @@ func detail(ctx context.Context, u *url.URL) (Note, error) {
 		target := &url.URL{Scheme: "https", Host: "www.xiaohongshu.com", Path: variant.path + id, RawQuery: variant.query}
 		for i := 0; i < 3; i++ {
 			s, next, e := page(ctx, target, variant.ua)
-			if errors.Is(e, limited) || errors.Is(e, restricted) || errors.Is(e, challenge) {
+			if errors.Is(e, limited) || errors.Is(e, restricted) || errors.Is(e, challenge) || errors.Is(e, transient) || ctx.Err() != nil {
 				return Note{}, e
 			}
 			if errors.Is(e, login) {

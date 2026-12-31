@@ -49,6 +49,7 @@ func TestRefusalVariants(t *testing.T) {
 func TestMediaChallenge(t *testing.T) {
 	for _, code := range []int{461, 471} {
 		for _, live := range []bool{false, true} {
+			isolate(t)
 			calls := 0
 			mock(t, func(*http.Request) (int, string, string) {
 				calls++
@@ -82,6 +83,7 @@ func TestMediaRefusalPage(t *testing.T) {
 		{200, "", "<html><head><title>安全限制</title></head></html>", restricted},
 		{200, "", "<!DOCTYPE html><head>" + strings.Repeat(" ", 600) + "<title>安全验证</title></head>", challenge},
 	} {
+		isolate(t)
 		calls := 0
 		mock(t, func(*http.Request) (int, string, string) {
 			calls++

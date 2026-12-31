@@ -360,17 +360,21 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	if cmd == "login" || check {
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
-		if cmd == "login" {
-			mode := windowLogin
-			if headless {
-				mode = remoteLogin
-			}
-			e = s.login(ctx, mode, verify)
-		} else if s.Dir != "" {
-			_, e = s.account(ctx, backgroundPage, "/explore", nil)
-			if err := s.observe(e); err != nil {
-				return err
-			}
+		if cmd == "login" || s.Dir != "" {
+			e = withTraffic(ctx, verify, func() error {
+				if cmd == "login" {
+					mode := windowLogin
+					if headless {
+						mode = remoteLogin
+					}
+					return s.login(ctx, mode, verify)
+				}
+				_, e = s.account(ctx, backgroundPage, "/explore", nil)
+				if err := s.observe(e); err != nil {
+					return errors.Join(err, e)
+				}
+				return e
+			})
 		}
 		if e != nil {
 			return e
@@ -380,6 +384,21 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	result := map[string]any{"session": "absent"}
 	if s.Dir != "" {
 		result = map[string]any{"session": "saved", "health": s.Health, "checked_at": s.Checked}
+	}
+	if cmd == "status" {
+		c, err := trafficDir()
+		if err != nil {
+			return err
+		}
+		state, err := c.traffic()
+		if err != nil {
+			return err
+		}
+		if state.Outcome == "active" {
+			result["traffic"] = map[string]string{"outcome": "active_or_interrupted"}
+		} else if state.Until.After(time.Now()) && state.Outcome != "spacing" {
+			result["traffic"] = state
+		}
 	}
 	return json.NewEncoder(w).Encode(result)
 }

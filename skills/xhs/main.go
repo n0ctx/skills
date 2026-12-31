@@ -106,7 +106,16 @@ func (r result) markdown(w io.Writer) {
 	}
 	fmt.Fprintln(w)
 }
+
+type commandStart struct{}
+
+func publishedDuring(ctx context.Context, at time.Time) bool {
+	start, ok := ctx.Value(commandStart{}).(time.Time)
+	return ok && at.After(start)
+}
+
 func run(ctx context.Context, args []string, w io.Writer) error {
+	ctx = context.WithValue(ctx, commandStart{}, time.Now())
 	out := bufio.NewWriter(w)
 	if err := dispatch(ctx, args, out); err != nil {
 		return err
@@ -218,7 +227,9 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 				s = next
 				release = done
 			}
-			n, _, e = s.readNote(ctx, u, true)
+			// A 410 invalidates the copy used for this transfer, even if it
+			// was published after the original command began.
+			n, _, e = s.readNote(context.WithValue(ctx, commandStart{}, time.Now()), u, true)
 			release()
 			release = func() {}
 			if e == nil {

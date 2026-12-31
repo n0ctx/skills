@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chromedp/cdproto/network"
 	cdpage "github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
@@ -80,7 +81,70 @@ func (extra chrome) launch(parent context.Context, profile string, mode pageMode
 		defer done()
 		ctx = timed
 	}
-	return true, f(ctx)
+	// Stop the page action even if a refusal arrives while waiting for
+	// hydration, a filter change or a later search response.
+	action, abort := context.WithCancelCause(ctx)
+	defer abort(nil)
+	watch := make(responseWatch)
+	chromedp.ListenTarget(action, func(ev any) {
+		if err := watch.stop(ev); err != nil {
+			abort(err)
+		}
+	})
+	err = f(action)
+	if cause := context.Cause(action); cause != nil && ctx.Err() == nil {
+		return true, cause
+	}
+	return true, err
+}
+
+// CDP can deliver only ExtraInfo for CORS failures. Keep no headers,
+// request bodies or URLs, and forget IDs when the transfer finishes.
+type responseWatch map[network.RequestID]bool
+
+func watched(raw string, kind network.ResourceType) bool {
+	return kind == network.ResourceTypeDocument && strings.HasPrefix(raw, site+"/") || noteSearchEndpoint(raw) || loginEndpoint(raw) != ""
+}
+
+func (w responseWatch) stop(event any) error {
+	switch v := event.(type) {
+	case *network.EventRequestWillBeSent:
+		delete(w, v.RequestID)
+		if v.Request != nil && watched(v.Request.URL, v.Type) {
+			w[v.RequestID] = true
+		}
+	case *network.EventResponseReceivedExtraInfo:
+		if w[v.RequestID] {
+			return browserStop(v.StatusCode, v.Headers)
+		}
+	case *network.EventResponseReceived:
+		if r := v.Response; r != nil && (w[v.RequestID] || watched(r.URL, v.Type)) {
+			return browserStop(r.Status, r.Headers)
+		}
+	case *network.EventLoadingFinished:
+		delete(w, v.RequestID)
+	case *network.EventLoadingFailed:
+		delete(w, v.RequestID)
+	}
+	return nil
+}
+
+func browserStop(status int64, h network.Headers) error {
+	if status == 429 || status == 503 {
+		var delay string
+		for k, v := range h {
+			if strings.EqualFold(k, "Retry-After") {
+				delay, _ = v.(string)
+			}
+		}
+		if status == 429 || delay != "" {
+			return throttle{retryTime(delay)}
+		}
+	}
+	if status == 403 || status == 461 || status == 471 {
+		return refusal(status)
+	}
+	return nil
 }
 
 const site = "https://www.xiaohongshu.com"

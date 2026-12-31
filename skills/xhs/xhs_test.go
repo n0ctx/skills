@@ -143,7 +143,7 @@ func TestExpired(t *testing.T) {
 	mock(t, func(r *http.Request) (int, string, string) {
 		switch r.URL.Path {
 		case "/old":
-			return 403, "", ""
+			return 410, "", ""
 		case "/backup":
 			return 404, "", ""
 		case "/new":

@@ -23,6 +23,9 @@ func TestDocumentRefusal(t *testing.T) {
 		{"unauthorized", "session_expired", []string{searchURL}},
 	} {
 		t.Run(v.scene, func(t *testing.T) { cli{t, c.dir}.call("browser:"+v.scene, v.want, v.args...) })
+		if v.scene != "unauthorized" {
+			c.endPause(v.want)
+		}
 	}
 	c.call("local", "session_expired", searchURL)
 }

@@ -180,8 +180,7 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 			return Note{}, false, stateFailure
 		}
 	} else if err != nil || os.MkdirAll(string(c), 0700) != nil {
-		n, e := fetch(ctx, u)
-		return n, false, e
+		return Note{}, false, trafficFailure
 	}
 	if !refresh {
 		if n, at := c.load(u); n.ID != "" && time.Since(at) < freshFor {
@@ -197,7 +196,11 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 	defer unlock()
 	var old Note
 	var at time.Time
-	if !refresh {
+	if refresh {
+		if n, at := c.load(u); n.ID != "" && publishedDuring(ctx, at) && time.Since(at) < freshFor {
+			return n, true, nil
+		}
+	} else {
 		old, at = c.load(u)
 		if old.ID != "" && time.Since(at) < freshFor {
 			return old, true, nil
@@ -205,8 +208,16 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 	}
 	var g gate
 	state := c.path("web-state")
-	if b, e := os.ReadFile(state); e == nil {
-		_ = json.Unmarshal(b, &g)
+	if st, e := os.Lstat(state); e == nil {
+		if !st.Mode().IsRegular() || st.Size() > 4096 {
+			return Note{}, false, trafficFailure
+		}
+		b, err := os.ReadFile(state)
+		if err != nil || json.Unmarshal(b, &g) != nil {
+			return Note{}, false, trafficFailure
+		}
+	} else if !os.IsNotExist(e) {
+		return Note{}, false, trafficFailure
 	}
 	fallback := func(e error) (Note, bool, error) {
 		if old.ID != "" && ctx.Err() == nil && (errors.Is(e, limited) || errors.Is(e, transient) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, login) || errors.Is(e, shell)) {
@@ -216,6 +227,11 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 		return Note{}, false, e
 	}
 	if time.Now().Before(g.Pause) {
+		switch g.Reason {
+		case "login redirect", "rate limited", "interrupted lookup", "repeated empty pages and login redirects":
+		default:
+			return Note{}, false, trafficFailure
+		}
 		return fallback(paused{g})
 	}
 	key := filepath.Base(c.key(u))
@@ -229,57 +245,70 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 		case <-time.After(min(delay, time.Second)):
 		}
 	}
-	// If killed after a request, or if a full disk prevents the final write,
-	// the next reader observes a finite pause instead of repeating the request.
-	pending := gate{Pause: time.Now().Add(2 * time.Minute), Reason: "interrupted lookup"}
-	if err := c.write(state, pending); err != nil {
-		return fallback(fmt.Errorf("%w: cannot save cooldown: %v", transient, err))
-	}
-	network, stop := context.WithTimeout(ctx, 32*time.Second)
-	defer stop()
-	resolved, e := resolve(network, u)
 	var n Note
-	var id string
-	if e == nil {
-		id = notePath.FindStringSubmatch(resolved.Path)[1]
-		if short(u) {
-			// Rebind before fetching detail: even a failed refresh followed by
-			// cooldown must not fall back to a different token's copy.
-			if resolved.Query().Get("xsec_token") != "" {
-				c.alias(u, resolved)
-				if !refresh {
-					old, at = c.load(resolved)
+	var resolved *url.URL
+	var reused bool
+	e = withTraffic(ctx, false, func() error {
+		if err := c.write(state, g); err != nil {
+			return trafficFailure
+		}
+		network, stop := context.WithTimeout(ctx, 32*time.Second)
+		defer stop()
+		var e error
+		resolved, e = resolve(network, u)
+		var id string
+		if e == nil {
+			id = notePath.FindStringSubmatch(resolved.Path)[1]
+			if short(u) {
+				// Rebind before fetching detail: even a failed refresh followed by
+				// cooldown must not fall back to a different token's copy.
+				if resolved.Query().Get("xsec_token") != "" {
+					c.alias(u, resolved)
+					if !refresh {
+						old, at = c.load(resolved)
+					}
+				} else {
+					direct, stamp := c.lookup(c.key(u), resolved, false)
+					if direct.ID == "" {
+						_ = os.Remove(c.key(u))
+					}
+					if !refresh {
+						old, at = direct, stamp
+					}
 				}
+				if old.ID != "" && time.Since(at) < freshFor {
+					g.observe(nil, time.Now(), key, id)
+					if c.write(state, g) != nil {
+						return trafficFailure
+					}
+					n, reused = old, true
+					return nil
+				}
+			}
+			if s == nil {
+				n, e = detail(network, resolved)
 			} else {
-				direct, stamp := c.lookup(c.key(u), resolved, false)
-				if direct.ID == "" {
-					_ = os.Remove(c.key(u))
-				}
-				if !refresh {
-					old, at = direct, stamp
-				}
-			}
-			if old.ID != "" && time.Since(at) < freshFor {
-				g.observe(nil, time.Now(), key, id)
-				_ = c.write(state, g)
-				return old, true, nil
+				n, e = s.detail(network, resolved)
+				e = s.recordAccess(e)
 			}
 		}
-		if s == nil {
-			n, e = detail(network, resolved)
-		} else {
-			n, e = s.detail(network, resolved)
-			e = s.recordAccess(e)
+		g.observe(e, time.Now(), key, id)
+		if c.write(state, g) != nil {
+			return errors.Join(trafficFailure, e)
 		}
-	}
-	g.observe(e, time.Now(), key, id)
-	// A failed replacement leaves the conservative pending marker in place.
-	_ = c.write(state, g)
+		return e
+	})
 	if e != nil {
+		if errors.Is(e, trafficFailure) {
+			return Note{}, false, e
+		}
 		if g.Pause.After(time.Now()) {
 			return fallback(paused{g})
 		}
 		return fallback(e)
+	}
+	if reused {
+		return n, true, nil
 	}
 	c.store(n, u, resolved)
 	return n, false, nil

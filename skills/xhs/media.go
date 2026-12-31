@@ -235,13 +235,19 @@ func transfer(ctx context.Context, raw, path string, video bool, limit int64) (s
 var tooLarge = errors.New("media exceeds size limit; raise --max-mib")
 
 func stopDownload(e error) bool {
-	return errors.Is(e, limited) || errors.Is(e, challenge) || errors.Is(e, login) || errors.Is(e, restricted)
+	var f failure
+	return errors.As(e, &f) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, context.Canceled) || errors.Is(e, limited) || errors.Is(e, transient) || errors.Is(e, login)
 }
 
 func (o options) downloadMedia(ctx context.Context, a Asset, path string, video bool) (File, error) {
 	var last error = errors.New("no public media URL")
 	for _, src := range a.Sources {
-		p, e := transfer(ctx, src.URL, path, video, o.maxMiB<<20)
+		var p string
+		e := withTraffic(ctx, false, func() error {
+			var err error
+			p, err = transfer(ctx, src.URL, path, video, o.maxMiB<<20)
+			return err
+		})
 		if e == nil {
 			return File{Path: p, Quality: src.Quality}, nil
 		}

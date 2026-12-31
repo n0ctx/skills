@@ -51,6 +51,12 @@ func TestMain(m *testing.M) {
 			withPage = fixturePage
 			os.Setenv("XHS_SCENE", strings.TrimPrefix(scenario, "browser:"))
 		}
+		if scenario == "reset" {
+			c, err := trafficDir()
+			if err != nil || os.Remove(c.path("state")) != nil {
+				panic("missing simulated pause")
+			}
+		}
 		client.Transport = replayHTTP(scenario)
 		os.Args = append(os.Args[:1], os.Args[3:]...)
 		main()
@@ -89,6 +95,28 @@ func replayHTTP(scene string) http.RoundTripper {
 		body := ""
 		const mobileURL = "https://www.xiaohongshu.com/discovery/item/1234567890abcdef12345678?xsec_token=private%2Btoken%3D&xsec_source=pc_search"
 		switch {
+		case scene == "count" && r.URL.String() == mobileURL:
+			f, err := os.OpenFile("attempts", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+			if err != nil {
+				panic(err)
+			}
+			if _, err = f.WriteString("1"); err != nil {
+				panic(err)
+			}
+			if err = f.Close(); err != nil {
+				panic(err)
+			}
+			time.Sleep(400 * time.Millisecond)
+			body = sample("public.html")
+		case scene == "retry" && r.URL.String() == mobileURL:
+			status = 503
+			h.Set("Retry-After", "3600")
+		case scene == "hang":
+			if err := os.WriteFile("attempt", []byte("1"), 0600); err != nil {
+				panic(err)
+			}
+			<-r.Context().Done()
+			return nil, r.Context().Err()
 		case scene == "public" && calls == 1 && r.URL.String() == mobileURL:
 			body = sample("public.html")
 		case scene == "fallback" && calls == 1 && r.URL.String() == "https://www.xiaohongshu.com/discovery/item/1234567890abcdef12345678?xsec_token=aa%3D&xsec_source=app_share" && strings.Contains(r.UserAgent(), "iPhone"):

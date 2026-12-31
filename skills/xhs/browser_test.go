@@ -46,6 +46,9 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 					typ := "text/html; charset=utf-8"
 					headers := []*interception.HeaderEntry{{Name: "Cache-Control", Value: "no-store"}}
 					u, _ := url.Parse(r.Request.URL)
+					if scene == "service-busy" && status == 503 {
+						headers = append(headers, &interception.HeaderEntry{Name: "Retry-After", Value: "3600"})
+					}
 					if u.Path == "/login" {
 						headers = append(headers, &interception.HeaderEntry{Name: "Set-Cookie", Value: "fixture=local; Max-Age=3600; Path=/; Secure; SameSite=Lax"})
 					}
@@ -103,6 +106,9 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 	case "/api/sns/web/v1/login/qrcode/status":
 		return `{"token":"never-log-payload"}`, 200
 	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
+		if scene == "empty" {
+			return `{"code":0,"success":true,"data":{"items":[],"has_more":false}}`, 200
+		}
 		if scene == "duplicates" {
 			return `{"code":0,"success":true,"data":{"items":[` + fixtureCard + `,` + fixtureCard + `],"has_more":false}}`, 200
 		}
@@ -140,6 +146,9 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 	}
 	if scene == "denied" {
 		return "<title>Denied</title>", 403
+	}
+	if scene == "service-busy" {
+		return "<title>Busy</title>", 503
 	}
 	if scene == "blocked" {
 		return "<title>Wait</title>", 429
@@ -294,11 +303,14 @@ func TestBrowserSession(t *testing.T) {
 	expectNote(t, b, "private caption", 1)
 	checkFiles(t, b, c.dir, map[string]string{"image-01.png": testPNG(t)})
 	c.call("browser:verify", "verification_required", ref, "--refresh")
+	c.endPause("verification_required")
 	c.call("browser:drift", "upstream_changed", "search", query)
 	c.call("browser:moved", "search_not_observed", "search", query)
 	c.call("browser:guest", "search_unconfirmed", "search", query)
 	c.call("browser:restricted", "restricted", "search", query)
+	c.endPause("restricted")
 	c.call("browser:guest-refusal", "restricted", "search", query)
+	c.endPause("restricted")
 	c.call("browser:mismatch", "account_changed", "login")
 	mustVerify(c.call("local", "", "status"))
 	expectNote(t, c.call("cache", "", ref), "private caption", 1)
@@ -311,6 +323,7 @@ func TestBrowserSession(t *testing.T) {
 	c.call("browser:guest", "page_timeout", video)
 	mustVerify(c.call("local", "", "status"))
 	c.call("browser:verify", "verification_required", video)
+	c.endPause("verification_required")
 	detail := c.call("browser:clip", "", video)
 	if !bytes.Contains(detail, []byte(`"text":"a clip"`)) {
 		t.Fatalf("wrong video: %s", detail)
@@ -328,11 +341,12 @@ func TestBrowserSession(t *testing.T) {
 		}()
 		mustVerify(c.call("browser:check", "", "status", "--check"))
 	}()
-	c.call("browser:expired", "session_expired", "search", query)
+	c.call("browser:expired", "session_expired", "search", query, "--refresh")
 	c.call("local", "session_expired", ref)
 	mustVerify(c.call("browser:replace", "", "login"))
 	c.call("local", "invalid_reference", ref)
 	c.call("browser:verify", "verification_required", searchURL)
+	c.endPause("verification_required")
 	c.call("browser:changed", "account_changed", searchURL)
 	c.call("local", "account_changed", "search", query)
 	c.call("local", "", "logout")

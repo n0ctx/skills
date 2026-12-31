@@ -14,6 +14,7 @@ go test -mod=readonly -count=1 -v ./... >"$log" 2>&1 || result=$?
 awk '!/^Scan the temporary login QR /' "$log"
 [ "$result" -eq 0 ] || exit "$result"
 for test in TestBrowserSession TestReplayAnonymous TestRemoteLogin TestExpiredRemoteLogin TestReopenedGuest \
+    TestSearchReuseProcess TestBrowserServerDelay TestProcessRefresh TestRetryAcrossProcesses TestKilledOperation \
     TestDocumentRefusal TestVerifyGuest TestDuplicateLimit TestDoubleLoginDiagnostics TestDeviceLoginDiagnostics TestShortVideo TestLongerAudio; do
     grep -q "^--- PASS: $test " "$log" || { echo "Missing replay: $test" >&2; exit 1; }
 done

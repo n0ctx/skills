@@ -11,15 +11,16 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 )
 
-const searchHelp = `xhs search 'KEYWORD' [--limit 1..50] [--sort general|latest|likes] [--type all|image|video] [--md]
+const searchHelp = `xhs search 'KEYWORD' [--limit 1..50] [--sort general|latest|likes] [--type all|image|video] [--md] [--refresh]
 Requires xhs login. Returns up to 10 notes by default. Read a result with xhs 'REF'.`
 
 type query struct {
 	keyword, sort, kind string
 	limit               int
-	md                  bool
+	md, refresh         bool
 }
 type hit struct {
 	Ref    string `json:"ref"`
@@ -44,6 +45,7 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 	fs.IntVar(&q.limit, "limit", 10, "")
 	fs.StringVar(&q.sort, "sort", "general", "")
 	fs.StringVar(&q.kind, "type", "all", "")
+	fs.BoolVar(&q.refresh, "refresh", false, "")
 	fs.BoolVar(&q.md, "md", false, "")
 	var anon bool
 	fs.BoolVar(&anon, "anonymous", false, "")
@@ -72,23 +74,9 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 	if s == nil {
 		return noSession
 	}
-	var r results
-	e = withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error { var err error; r, err = s.collect(b, q); return err })
-	if e = s.recordAccess(e); e != nil {
+	r, e := s.search(ctx, q)
+	if e != nil {
 		return e
-	}
-	refs := cache(s.home().path("refs"))
-	if os.MkdirAll(string(refs), 0700) != nil {
-		return stateFailure
-	}
-	for i, h := range r.Items {
-		// Repeated searches for the exact same signed target share a file.
-		// Never rebind an older reference when the site rotates its token.
-		name := fingerprint(s.Dir + "\x00" + h.target)[:32]
-		if refs.write(refs.path(name), h.target) != nil {
-			return stateFailure
-		}
-		r.Items[i].Ref = "xhs:" + name
 	}
 	release()
 	if !q.md {
@@ -105,6 +93,79 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 		fmt.Fprintf(w, " · `%s`\n", h.Ref)
 	}
 	return nil
+}
+
+// One short-lived snapshot per profile; never persist keywords or signed
+// targets here. The session lease covers both lookup and publication.
+type searchSnapshot struct {
+	Key    string
+	At     time.Time
+	Result results
+}
+
+func (s *session) cachedSearch(ctx context.Context, path, key string, q query) (results, bool) {
+	st, err := os.Lstat(path)
+	if err != nil || !st.Mode().IsRegular() || st.Size() > 1<<20 {
+		return results{}, false
+	}
+	b, err := os.ReadFile(path)
+	var snap searchSnapshot
+	if err != nil || json.Unmarshal(b, &snap) != nil || snap.Key != key {
+		return results{}, false
+	}
+	if age := time.Since(snap.At); age < 0 || age >= 30*time.Second {
+		return results{}, false
+	}
+	if q.refresh && !publishedDuring(ctx, snap.At) {
+		return results{}, false
+	}
+	r := snap.Result
+	if r.Items == nil || len(r.Items) > q.limit || len(r.Items) == 0 && r.More {
+		return results{}, false
+	}
+	for _, h := range r.Items {
+		if _, err := s.reference(h.Ref); err != nil {
+			return results{}, false
+		}
+	}
+	return r, true
+}
+
+func (s *session) search(ctx context.Context, q query) (results, error) {
+	key := fingerprint(fmt.Sprintf("%d:%s:%s:%s", q.limit, q.sort, q.kind, q.keyword))
+	path := s.home().path("last-search")
+	if r, ok := s.cachedSearch(ctx, path, key, q); ok {
+		return r, nil
+	}
+	var r results
+	e := withTraffic(ctx, false, func() error {
+		return withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error {
+			var err error
+			r, err = s.collect(b, q)
+			return err
+		})
+	})
+	if e = s.recordAccess(e); e != nil {
+		return results{}, e
+	}
+	refs := cache(s.home().path("refs"))
+	if os.MkdirAll(string(refs), 0700) != nil {
+		return results{}, stateFailure
+	}
+	for i, h := range r.Items {
+		// Repeated searches for the exact same signed target share a file.
+		// Never rebind an older reference when the site rotates its token.
+		name := fingerprint(s.Dir + "\x00" + h.target)[:32]
+		if refs.write(refs.path(name), h.target) != nil {
+			return results{}, stateFailure
+		}
+		r.Items[i].Ref = "xhs:" + name
+	}
+
+	if s.home().write(path, searchSnapshot{key, time.Now(), r}) != nil {
+		return results{}, stateFailure
+	}
+	return r, nil
 }
 
 var refPattern = regexp.MustCompile(`^xhs:[a-f0-9]{32}$`)
