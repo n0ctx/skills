@@ -270,7 +270,9 @@ func derive(ctx context.Context, video, dir string, o options) ([]File, error) {
 		}
 		for i := 0; i < o.frames; i++ {
 			pos := duration * (float64(i) + 0.5) / float64(o.frames)
-			if e := run(fmt.Sprintf("frame-%02d.jpg", i+1), "-ss", fmt.Sprintf("%.6f", pos), "-i", video, "-frames:v", "1", "-q:v", "2"); e != nil {
+			// Keep preroll from the seek. Rounding later timestamps up makes
+			// output time zero the frame visible at pos, even inside the last frame.
+			if e := run(fmt.Sprintf("frame-%02d.jpg", i+1), "-ss", fmt.Sprintf("%.6f", pos), "-noaccurate_seek", "-i", video, "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2"); e != nil {
 				return nil, e
 			}
 		}
