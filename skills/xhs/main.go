@@ -128,6 +128,14 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 	if e != nil {
 		return fmt.Errorf("%w; see xhs --help", e)
 	}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "image" && o.image < 1 {
+			e = errors.New("--image must be at least 1")
+		}
+	})
+	if e != nil {
+		return e
+	}
 	if o.maxMiB < 1 || o.maxMiB > 1<<30 {
 		return errors.New("--max-mib must be between 1 and 1073741824")
 	}

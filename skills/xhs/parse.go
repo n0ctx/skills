@@ -52,7 +52,9 @@ func (a *Asset) add(raw, q string) {
 	if strings.HasPrefix(raw, "//") {
 		raw = "https:" + raw
 	}
-	raw = strings.Replace(raw, "http://", "https://", 1)
+	if rest, ok := strings.CutPrefix(raw, "http://"); ok {
+		raw = "https://" + rest
+	}
 	u, err := url.Parse(raw)
 	if err != nil || !allowed(u, true) || strings.HasSuffix(strings.ToLower(u.Path), ".m3u8") {
 		return
@@ -161,9 +163,10 @@ func (r rawNote) normalize(id string) Note {
 			n.Tags = append(n.Tags, t.Name)
 		}
 	}
-	for k, v := range map[string]string{"likedCount": "likes", "collectedCount": "saves", "commentCount": "comments", "sharedCount": "shares", "shareCount": "shares"} {
-		if x := r.InteractInfo[k]; x != nil && x != "" {
-			n.Counts[v] = x
+	// Apply the current spelling last so conflicting aliases are deterministic.
+	for _, field := range [][2]string{{"likedCount", "likes"}, {"collectedCount", "saves"}, {"commentCount", "comments"}, {"sharedCount", "shares"}, {"shareCount", "shares"}} {
+		if x := r.InteractInfo[field[0]]; x != nil && x != "" {
+			n.Counts[field[1]] = x
 		}
 	}
 	for _, im := range r.ImageList {
@@ -178,6 +181,10 @@ func (r rawNote) normalize(id string) Note {
 
 var stateStart = regexp.MustCompile(`window\.(?:__INITIAL_STATE__|__SETUP_SERVER_STATE__)\s*=\s*`)
 var jsTokens = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\bundefined\b|new (?:Map|Set)\(\[(?:[^"()]|"(?:[^"\\]|\\.)*")*\]\)`)
+
+func (r rawNote) matches(id string) bool {
+	return r.NoteID == id && (r.Title != "" || r.Desc != "" || len(r.ImageList) > 0 || len(movie(r).Sources) > 0)
+}
 
 func decodeState(s, id string) (rawNote, bool) {
 	var state struct {
@@ -206,12 +213,12 @@ func decodeState(s, id string) (rawNote, bool) {
 		keyed.NoteID = id
 	}
 	for _, r := range []rawNote{state.NoteData.Data.NoteData, state.NoteData.Data.Note, state.Setup.NoteData, keyed} {
-		if r.NoteID == id && (r.Title != "" || r.Desc != "" || len(r.ImageList) > 0 || r.Video.Consumer.OriginVideoKey != "") {
+		if r.matches(id) {
 			return r, true
 		}
 	}
 	for _, v := range state.Note.NoteDetailMap {
-		if v.Note.NoteID == id && (v.Note.Desc != "" || v.Note.Title != "" || len(v.Note.ImageList) > 0) {
+		if v.Note.matches(id) {
 			return v.Note, true
 		}
 	}

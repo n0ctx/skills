@@ -234,19 +234,27 @@ func (s *session) readNote(ctx context.Context, u *url.URL, refresh bool) (Note,
 	var id string
 	if e == nil {
 		id = notePath.FindStringSubmatch(resolved.Path)[1]
-		if old.ID != id {
-			old = Note{}
-			at = time.Time{}
-		}
-		if short(u) && !refresh {
-			if other, stamp := c.load(resolved); stamp.After(at) && resolved.Query().Get("xsec_token") != "" {
-				old, at = other, stamp
-				if time.Since(at) < freshFor {
-					g.observe(nil, time.Now(), key, id)
-					_ = c.write(state, g)
-					c.alias(u, resolved)
-					return old, true, nil
+		if short(u) {
+			// Rebind before fetching detail: even a failed refresh followed by
+			// cooldown must not fall back to a different token's copy.
+			if resolved.Query().Get("xsec_token") != "" {
+				c.alias(u, resolved)
+				if !refresh {
+					old, at = c.load(resolved)
 				}
+			} else {
+				direct, stamp := c.lookup(c.key(u), resolved, false)
+				if direct.ID == "" {
+					_ = os.Remove(c.key(u))
+				}
+				if !refresh {
+					old, at = direct, stamp
+				}
+			}
+			if old.ID != "" && time.Since(at) < freshFor {
+				g.observe(nil, time.Now(), key, id)
+				_ = c.write(state, g)
+				return old, true, nil
 			}
 		}
 		if s == nil {

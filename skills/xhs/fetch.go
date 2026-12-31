@@ -61,8 +61,15 @@ func allowed(u *url.URL, media bool) bool {
 	}
 	return (u.Host == "www.xiaohongshu.com" || u.Host == "xiaohongshu.com" || u.Host == "m.xiaohongshu.com") && notePath.MatchString(u.Path)
 }
+
+// In URLs, &copy= and &not... are literal parameter names, not HTML
+// entities. Decode only complete, semicolon-terminated escapes.
+var entity = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z0-9]+);`)
+
+func unescapeURL(s string) string { return entity.ReplaceAllStringFunc(s, html.UnescapeString) }
+
 func input(s string) (*url.URL, error) {
-	raw := strings.TrimRight(link.FindString(html.UnescapeString(s)), ".")
+	raw := strings.TrimRight(link.FindString(unescapeURL(s)), ".")
 	if !strings.HasPrefix(raw, "http") {
 		raw = "https://" + raw
 	}
@@ -101,6 +108,14 @@ func request(ctx context.Context, u *url.URL, ua string, media bool) (*http.Resp
 			if code == 429 || code == 503 && res.Header.Get("Retry-After") != "" {
 				return nil, throttle{retryTime(res.Header.Get("Retry-After"))}
 			}
+			if !media {
+				if code == 401 {
+					return nil, login
+				}
+				if err := refusal(int64(code)); err != nil {
+					return nil, err
+				}
+			}
 			if media && (code == 403 || code == 410) {
 				return nil, fmt.Errorf("%w: HTTP %d", expired, code)
 			}
@@ -121,6 +136,29 @@ func request(ctx context.Context, u *url.URL, ua string, media bool) (*http.Resp
 	}
 	return nil, unavailable
 }
+
+var blockTitle = regexp.MustCompile(`(?i)<title(?:\s[^>]*)?>\s*(安全限制|安全验证)\s*</title>`)
+
+func redirectProblem(u *url.URL) error {
+	switch u.Host {
+	case "www.xiaohongshu.com", "xiaohongshu.com", "m.xiaohongshu.com", "xhslink.cn", "xhslink.com":
+	default:
+		return nil
+	}
+	if strings.HasPrefix(u.Path, "/website-login/error") {
+		return restricted
+	}
+	for _, prefix := range []string{"/website-login/captcha", "/captcha", "/verify", "/security-verification"} {
+		if strings.HasPrefix(u.Path, prefix) {
+			return challenge
+		}
+	}
+	if (pageInfo{Path: u.Path}).loginPage() {
+		return login
+	}
+	return nil
+}
+
 func page(ctx context.Context, u *url.URL, ua string) (string, *url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -130,7 +168,7 @@ func page(ctx context.Context, u *url.URL, ua string) (string, *url.URL, error) 
 	}
 	defer r.Body.Close()
 	if next, e := r.Location(); e == nil && r.StatusCode != 200 {
-		return "", next, nil
+		return "", next, redirectProblem(next)
 	}
 	const limit = 8 << 20
 	b, e := io.ReadAll(io.LimitReader(r.Body, limit+1))
@@ -140,11 +178,17 @@ func page(ctx context.Context, u *url.URL, ua string) (string, *url.URL, error) 
 	if len(b) > limit {
 		return "", nil, errors.New("incomplete or oversized page")
 	}
+	if m := blockTitle.FindSubmatch(b); m != nil {
+		if string(m[1]) == "安全验证" {
+			return "", nil, challenge
+		}
+		return "", nil, restricted
+	}
 	if short(u) {
 		if m := pointer.FindSubmatch(b); m != nil {
-			next, e := u.Parse(html.UnescapeString(string(m[1])))
+			next, e := u.Parse(unescapeURL(string(m[1])))
 			if e == nil {
-				return "", next, nil
+				return "", next, redirectProblem(next)
 			}
 		}
 		return "", nil, invalid
@@ -193,29 +237,23 @@ func detail(ctx context.Context, u *url.URL) (Note, error) {
 		target := &url.URL{Scheme: "https", Host: "www.xiaohongshu.com", Path: variant.path + id, RawQuery: variant.query}
 		for i := 0; i < 3; i++ {
 			s, next, e := page(ctx, target, variant.ua)
-			if errors.Is(e, limited) {
+			if errors.Is(e, limited) || errors.Is(e, restricted) || errors.Is(e, challenge) {
 				return Note{}, e
+			}
+			if errors.Is(e, login) {
+				if preview.ID != "" {
+					return preview, nil
+				}
+				if variant.ua == desktop && emptyMobile {
+					return Note{}, shell
+				}
+				return Note{}, login
 			}
 			if e != nil {
 				last = e
 				break
 			}
 			if next != nil {
-				if next.Host == target.Host && strings.HasPrefix(next.Path, "/login") {
-					if preview.ID != "" {
-						return preview, nil
-					}
-					if variant.ua == mobile {
-						return Note{}, login
-					}
-					if emptyMobile {
-						return Note{}, shell
-					}
-					if last == unavailable {
-						last = login
-					}
-					break
-				}
 				if next.Query().Get("error_code") == "300031" && last == unavailable {
 					last = fmt.Errorf("300031: %w", unavailable)
 				}
