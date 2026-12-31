@@ -22,6 +22,30 @@ type failure struct {
 
 func (e failure) Error() string { return e.Message }
 
+// Only a bounded numeric code crosses the site boundary. Rebuild all
+// guidance locally, including when reading a pause from another process.
+var validSiteCode = regexp.MustCompile(`^[0-9]{1,10}$`)
+
+type siteRestriction struct {
+	failure
+	SiteCode string `json:"site_code"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+func (r siteRestriction) Unwrap() error { return restricted }
+
+func restriction(code string) error {
+	if !validSiteCode.MatchString(code) {
+		return restricted
+	}
+	r := siteRestriction{failure: restricted, SiteCode: code}
+	if code == "300012" {
+		r.Reason = "ip_at_risk"
+		r.Message = "Xiaohongshu flagged this network (IP at risk). This does not mean your login has expired. Check the network before retrying."
+	}
+	return r
+}
+
 var (
 	noSession      = failure{"login_required", "run xhs login first"}
 	invalidSession = failure{"session_expired", "site reports a signed-out session; run xhs login"}
@@ -398,6 +422,13 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 			result["traffic"] = map[string]string{"outcome": "active_or_interrupted"}
 		} else if state.Until.After(time.Now()) && state.Outcome != "spacing" {
 			result["traffic"] = state
+			if r, ok := restriction(state.SiteCode).(siteRestriction); ok {
+				result["traffic"] = struct {
+					Outcome string    `json:"outcome"`
+					Until   time.Time `json:"until"`
+					siteRestriction
+				}{state.Outcome, state.Until, r}
+			}
 		}
 	}
 	return json.NewEncoder(w).Encode(result)

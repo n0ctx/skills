@@ -163,7 +163,7 @@ func visit(ctx context.Context, target string) error {
 }
 
 type pageInfo struct {
-	Origin, Path, Block, User                          string
+	Origin, Path, Block, User, SiteCode                string
 	Guest                                              bool
 	Status                                             int64
 	QR, LoginPrompt, SuccessNotice, DeviceVerification bool
@@ -184,7 +184,9 @@ const inspectJS = `(()=>{
  let block='';
  if(path.startsWith('/website-login/error')||document.title==='安全限制')block='restricted';
  else if(/^\/(?:website-login\/captcha|captcha|verify|security-verification)/.test(path)||document.querySelector('#captcha-container,.captcha-modal,.verify-modal')||document.title==='安全验证')block='verify';
- return {origin:location.origin,path,block,status:performance.getEntriesByType('navigation')[0]?.responseStatus||0,user:typeof user==='string'?user:'',guest};
+ const codes=/^\/website-login\/error\/?$/.test(path)?new URLSearchParams(location.search).getAll('error_code'):[];
+ const siteCode=codes.length===1&&codes[0].length<=10?codes[0]:'';
+ return {origin:location.origin,path,block,siteCode,status:performance.getEntriesByType('navigation')[0]?.responseStatus||0,user:typeof user==='string'?user:'',guest};
 })()`
 
 // Both a navigation and a search POST can return a refusal before the
@@ -211,7 +213,7 @@ func (p pageInfo) problem() error {
 	case "verify":
 		return challenge
 	case "restricted":
-		return restricted
+		return restriction(p.SiteCode)
 	}
 	return refusal(p.Status)
 }

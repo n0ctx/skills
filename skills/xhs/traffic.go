@@ -12,8 +12,9 @@ import (
 // Lock order: session (if any), note cache (if any), traffic. No browser,
 // cache or session lock may be acquired by a traffic callback.
 type trafficState struct {
-	Outcome string    `json:"outcome"`
-	Until   time.Time `json:"until"`
+	Outcome  string    `json:"outcome"`
+	Until    time.Time `json:"until"`
+	SiteCode string    `json:"site_code,omitempty"`
 }
 
 var trafficFailure = failure{"traffic_storage", "cannot safely read or save request state; check local xhs/traffic storage before retrying"}
@@ -42,6 +43,9 @@ func (c cache) traffic() (trafficState, error) {
 	}
 	switch s.Outcome {
 	case "active", "spacing", "interrupted", "limited", "verification", "restricted":
+		if s.Outcome != "restricted" || !validSiteCode.MatchString(s.SiteCode) {
+			s.SiteCode = ""
+		}
 		return s, nil
 	}
 	return trafficState{}, trafficFailure
@@ -59,7 +63,7 @@ func (s trafficState) wait(ctx context.Context, verify bool) error {
 		}
 		return challenge
 	case "restricted":
-		return restricted
+		return restriction(s.SiteCode)
 	case "limited":
 		return throttle{s.Until}
 	case "interrupted":
@@ -78,17 +82,19 @@ func outcome(err error, now time.Time) trafficState {
 	var f failure
 	switch {
 	case errors.As(err, &t):
-		return trafficState{"limited", t.until}
+		return trafficState{Outcome: "limited", Until: t.until}
 	case errors.Is(err, limited):
-		return trafficState{"limited", now.Add(2 * time.Minute)}
+		return trafficState{Outcome: "limited", Until: now.Add(2 * time.Minute)}
 	case errors.Is(err, challenge):
-		return trafficState{"verification", now.Add(10 * time.Minute)}
+		return trafficState{Outcome: "verification", Until: now.Add(10 * time.Minute)}
 	case errors.Is(err, restricted) || errors.As(err, &f) && f.Code == "search_refused":
-		return trafficState{"restricted", now.Add(10 * time.Minute)}
+		var r siteRestriction
+		errors.As(err, &r)
+		return trafficState{Outcome: "restricted", Until: now.Add(10 * time.Minute), SiteCode: r.SiteCode}
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return trafficState{"interrupted", now.Add(2 * time.Minute)}
+		return trafficState{Outcome: "interrupted", Until: now.Add(2 * time.Minute)}
 	}
-	return trafficState{"spacing", now.Add(time.Second)}
+	return trafficState{Outcome: "spacing", Until: now.Add(time.Second)}
 }
 
 func withTraffic(ctx context.Context, verify bool, do func() error) error {
@@ -114,7 +120,7 @@ func withTraffic(ctx context.Context, verify bool, do func() error) error {
 	// An active marker under an exclusive lock belongs to a dead owner.
 	// Its start time cannot bound when the last request left the machine.
 	if prev.Outcome == "active" {
-		prev = trafficState{"interrupted", time.Now().UTC().Add(2 * time.Minute)}
+		prev = trafficState{Outcome: "interrupted", Until: time.Now().UTC().Add(2 * time.Minute)}
 		if c.write(path, prev) != nil {
 			return trafficFailure
 		}
@@ -122,7 +128,7 @@ func withTraffic(ctx context.Context, verify bool, do func() error) error {
 	if err = prev.wait(wait, verify); err != nil {
 		return err
 	}
-	pending := trafficState{"active", time.Now().UTC()}
+	pending := trafficState{Outcome: "active", Until: time.Now().UTC()}
 	if prev.Outcome == "verification" && prev.Until.After(pending.Until) {
 		pending = prev
 	}

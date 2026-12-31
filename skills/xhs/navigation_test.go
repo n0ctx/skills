@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/chromedp/cdproto/network"
@@ -28,6 +29,56 @@ func TestDocumentRefusal(t *testing.T) {
 		}
 	}
 	c.call("local", "session_expired", searchURL)
+}
+
+func TestRestrictionReason(t *testing.T) {
+	if os.Getenv("XHS_TEST_BROWSER") != "1" {
+		t.Skip("offline Chrome")
+	}
+	c := newCLI(t)
+	c.call("browser:check", "", "login")
+	for _, v := range []struct {
+		scene, code string
+		check       bool
+	}{
+		{"redirect:300012", "300012", false},
+		{"redirect:300012", "300012", true},
+		{"redirect:300012&deny=1", "300012", false},
+		{"redirect:319999", "319999", false},
+		{"redirect:300012x", "", false},
+		{"redirect:300012&error_code=42", "", true},
+		{"guest-refusal", "300012", false},
+		{"restricted", "", false},
+	} {
+		args := []string{"search", "咖啡 + 茶"}
+		if v.check {
+			args = []string{"status", "--check"}
+		}
+		first := c.call("browser:"+v.scene, "restricted", args...)
+		next := c.call("local", "restricted", "search", "different query")
+		status := c.call("local", "", "status")
+		var s struct{ Traffic json.RawMessage }
+		if json.Unmarshal(status, &s) != nil {
+			t.Fatal("invalid status")
+		}
+		for _, b := range [][]byte{first, next, s.Traffic} {
+			var r struct {
+				SiteCode      string `json:"site_code"`
+				Reason, Error string
+			}
+			if json.Unmarshal(b, &r) != nil || r.SiteCode != v.code || strings.Contains(string(b), "never-log") || strings.Contains(string(b), "/website-login/error") {
+				t.Errorf("%s: %s", v.scene, b)
+			}
+			if v.code == "300012" {
+				if r.Reason != "ip_at_risk" || !strings.Contains(r.Error, "network") || !strings.Contains(r.Error, "login") {
+					t.Errorf("%s missing IP guidance: %s", v.scene, b)
+				}
+			} else if r.Reason != "" || strings.Contains(r.Error, "IP") {
+				t.Errorf("false IP diagnosis: %s", b)
+			}
+		}
+		c.call("reset", "", "status")
+	}
 }
 
 func TestVerifyGuest(t *testing.T) {

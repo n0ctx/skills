@@ -223,7 +223,7 @@ func parseSearch(body []byte) (results, error) {
 	case -100, -101:
 		return out, failure{"login_required", "search rejected the session; check xhs status --check before signing in again"}
 	case 300012:
-		return out, restricted
+		return out, restriction("300012")
 	case 0:
 	default:
 		return out, failure{"search_refused", "search refused by Xiaohongshu; stop before retrying"}
