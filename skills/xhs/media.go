@@ -343,7 +343,7 @@ func derive(ctx context.Context, video, dir string, o options) ([]File, error) {
 			for j := 0; j < count; j++ {
 				name := fmt.Sprintf("frame-%02d.jpg", i+j+1)
 				names = append(names, name)
-				args = append(args, "-map", fmt.Sprintf("%d:V:0", j), "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2", filepath.Join(dir, name))
+				args = append(args, "-map", fmt.Sprintf("%d:V:0", j), "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2", "-update", "1", filepath.Join(dir, name))
 			}
 			if err := run(names, args); err != nil {
 				if count == 1 || ctx.Err() != nil {

@@ -138,8 +138,14 @@ func withTraffic(ctx context.Context, verify bool, do func() error) error {
 	err = do()
 	next := outcome(err, time.Now().UTC())
 	next.Until = next.Until.UTC()
-	if verify && err != nil && prev.Outcome == "verification" && next.Outcome == "spacing" && prev.Until.After(next.Until) {
-		next = prev
+	if verify && err != nil && prev.Outcome == "verification" && prev.Until.After(next.Until) {
+		// A failed attempt cannot clear verification early. A new rate
+		// limit or interrupted operation must also block manual retries.
+		if next.Outcome == "spacing" {
+			next = prev
+		} else {
+			next.Until = prev.Until
+		}
 	}
 	if c.write(path, next) != nil {
 		return errors.Join(trafficFailure, err)

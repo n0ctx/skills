@@ -264,7 +264,7 @@ func (s *session) login(ctx context.Context, mode pageMode, verify bool) (err er
 	if verify {
 		_, err = s.account(ctx, mode, "/explore", trace)
 		if e := s.observe(err); e != nil {
-			return e
+			return errors.Join(e, err)
 		}
 		return err
 	}

@@ -245,6 +245,10 @@ func (s *session) readNote(ctx context.Context, u *url.URL, after time.Time) (No
 		return Note{}, false, trafficFailure
 	}
 	fallback := func(e error) (Note, bool, error) {
+		// Short-link and gate refusals can happen before Chrome opens a tab.
+		if ctx.Value(batchKey{}) != nil && errors.Is(e, limited) {
+			return Note{}, false, e
+		}
 		if old.ID != "" && ctx.Err() == nil && (errors.Is(e, limited) || errors.Is(e, transient) || errors.Is(e, context.DeadlineExceeded) || errors.Is(e, login) || errors.Is(e, shell)) {
 			old.StaleAt = at.UTC().Format(time.RFC3339)
 			return old, true, nil
