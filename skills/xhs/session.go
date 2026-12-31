@@ -127,37 +127,6 @@ func (s *session) clean() error {
 	}
 	return nil
 }
-func (s *session) account(ctx context.Context, visible bool, path string) (string, error) {
-	var id string
-	e := withPage(ctx, s.profile(), visible, func(b context.Context) error {
-		if e := visit(b, site+path); e != nil {
-			return e
-		}
-		return waitPage(b, func(p pageInfo) (bool, error) {
-			if visible && p.Block == "verify" {
-				return false, nil
-			}
-			if e := p.problem(); e != nil {
-				return false, e
-			}
-			if p.User != "" && !p.Guest && (!p.loginPage() || visible && p.Path == "/login") {
-				id = fingerprint(p.User)
-				return true, nil
-			}
-			if !visible && p.loginPage() {
-				return false, failure{"login_redirect", "login redirect; session validity unknown, check the official site"}
-			}
-			if !visible && p.Guest {
-				return false, invalidSession
-			}
-			return false, nil
-		})
-	})
-	if e == nil && s.Identity != "" && id != s.Identity {
-		return "", wrongAccount
-	}
-	return id, e
-}
 func (s *session) signIn(ctx context.Context) error {
 	d, e := os.MkdirTemp(string(s.root), "profile-")
 	if e != nil {
@@ -169,7 +138,12 @@ func (s *session) signIn(ctx context.Context) error {
 			_ = os.RemoveAll(d)
 		}
 	}()
-	id, e := next.account(ctx, true, "/login")
+	scan, cancel := context.WithTimeout(ctx, 8*time.Minute)
+	id, e := next.account(scan, true, "/login")
+	cancel()
+	if errors.Is(scan.Err(), context.DeadlineExceeded) {
+		return failure{"login_timeout", "no confirmed account was detected before the login window timed out"}
+	}
 	if e != nil {
 		return e
 	}
@@ -242,7 +216,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 		}
 	}
 	if cmd == "login" || check {
-		ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 		if cmd == "login" && !verify {
 			e = s.signIn(ctx)

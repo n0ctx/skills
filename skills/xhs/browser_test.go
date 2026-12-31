@@ -55,6 +55,24 @@ func fixturePage(ctx context.Context, dir string, _ bool, runPage func(context.C
 					if strings.HasPrefix(typ, "text/html") {
 						body = `<html><body><script>window.__INITIAL_STATE__={user:{userInfo:{value:document.cookie.includes('fixture=local')?{userId:'fixture-user',guest:false}:{guest:true}}}}</script>` + body + `</body></html>`
 					}
+					switch u.Path {
+					case "/login":
+						// The phone confirms and the website fetches the account, but the original page stays a guest.
+						body = `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch('/api/sns/web/v2/user/me').then(r=>r.json())</script>`
+					case "/api/sns/web/v2/user/me":
+						typ = "application/json"
+						body = `{"success":true,"code":0,"data":{"guest":false,"basic_info":{"user_id":"fixture-user"}}}`
+					case "/explore":
+						if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
+							body = `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch("/api/sns/web/v2/user/me")</script>`
+							break
+						}
+						delay := 700
+						if os.Getenv("XHS_FIXTURE_SLOW") == "1" {
+							delay = 5200
+						}
+						body += `<script>const u=window.__INITIAL_STATE__.user;const account=u.userInfo.value;u.userInfo={value:{guest:true}};setTimeout(()=>{u.userInfo={_value:{guest:account.guest,basic_info:{user_id:account.userId}}}},` + fmt.Sprint(delay) + `)</script>`
+					}
 					headers = append(headers, &interception.HeaderEntry{Name: "Content-Type", Value: typ})
 					_ = chromedp.Run(b, interception.FulfillRequest(r.RequestID, 200).WithResponseHeaders(headers).WithBody(base64.StdEncoding.EncodeToString([]byte(body))))
 				}()
@@ -63,7 +81,11 @@ func fixturePage(ctx context.Context, dir string, _ bool, runPage func(context.C
 		if e := chromedp.Run(b, interception.Enable()); e != nil {
 			return e
 		}
-		timed, cancel := context.WithTimeout(b, 8*time.Second)
+		timeout := 8 * time.Second
+		if os.Getenv("XHS_FIXTURE_CONFLICT") == "1" {
+			timeout = 2 * time.Second
+		}
+		timed, cancel := context.WithTimeout(b, timeout)
 		defer cancel()
 		return runPage(timed)
 	})
@@ -132,7 +154,9 @@ func TestBrowserSession(t *testing.T) {
 	t.Setenv("XHS_FIXTURE_MOVIE", movie)
 	call(signed, "--download", "--out", t.TempDir())
 	call(signed)
+	t.Setenv("XHS_FIXTURE_SLOW", "1")
 	call("login")
+	t.Setenv("XHS_FIXTURE_SLOW", "")
 	call("status", "--check")
 	var r results
 	if json.Unmarshal(call("search", "咖啡", "--sort", "latest", "--type", "image", "--limit", "2"), &r) != nil || len(r.Items) != 2 {

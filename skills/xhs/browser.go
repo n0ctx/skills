@@ -64,12 +64,20 @@ type pageInfo struct {
 
 const inspectJS = `(()=>{
  const read=v=>v?.value??v?._value??v;
- const u=read(read(window.__INITIAL_STATE__?.user)?.userInfo);
+ const state=read(window.__INITIAL_STATE__);
+ const account=read(state?.user);
+ const u=read(account?.userInfo);
+ const basic=read(u?.basic_info??u?.basicInfo);
+ const logged=read(account?.loggedIn);
+ const guest=read(u?.guest)===true||logged===false;
+ const self=document.querySelector('.main-container .user a.link-wrapper[href^="/user/profile/"]');
+ const ownID=self?.pathname?.match(/^\/user\/profile\/([a-f0-9]{24})\/?$/)?.[1];
+ const user=read(u?.userId)||read(u?.user_id)||basic?.user_id||basic?.userId||(logged===true&&ownID)||'';
  const path=location.pathname;
  let block='';
  if(path.startsWith('/website-login/error')||document.title==='安全限制')block='restricted';
  else if(/^\/(?:website-login\/captcha|captcha|verify|security-verification)/.test(path)||document.querySelector('#captcha-container,.captcha-modal,.verify-modal')||document.title==='安全验证')block='verify';
- return {origin:location.origin,path,block,user:String(u?.userId||u?.user_id||''),guest:u?.guest===true};
+ return {origin:location.origin,path,block,user:typeof user==='string'?user:'',guest};
 })()`
 
 func (p pageInfo) problem() error {
