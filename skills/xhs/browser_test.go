@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image/jpeg"
 	"net/url"
@@ -29,10 +30,18 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 	}
 	scene := os.Getenv("XHS_SCENE")
 	return testBrowser.open(ctx, dir, mode, func(b context.Context) error {
+		mismatch := make(chan error, 1)
 		chromedp.ListenTarget(b, func(ev any) {
 			if r, ok := ev.(*interception.EventRequestPaused); ok {
 				go func() {
 					body, status := browserReply(scene, r)
+					if status == 0 {
+						select {
+						case mismatch <- errors.New(body):
+						default:
+						}
+						body, status = "<title>安全限制</title>", 400
+					}
 					typ := "text/html; charset=utf-8"
 					headers := []*interception.HeaderEntry{{Name: "Cache-Control", Value: "no-store"}}
 					u, _ := url.Parse(r.Request.URL)
@@ -57,7 +66,13 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 		}
 		timed, cancel := context.WithTimeout(b, timeout)
 		defer cancel()
-		return runPage(timed)
+		err := runPage(timed)
+		select {
+		case problem := <-mismatch:
+			return problem
+		default:
+			return err
+		}
 	})
 }
 
@@ -131,11 +146,11 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 			delay = 650
 		}
 	case "/explore/1234567890abcdef12345678":
+		if problem := referenceMismatch(u, "private+token=", "pc_search"); problem != "" {
+			return problem, 0
+		}
 		if scene == "verify" {
 			return "<title>安全验证</title>", 200
-		}
-		if u.Query().Get("xsec_token") != "private+token=" || u.Query().Get("xsec_source") != "pc_search" {
-			return "<title>安全限制</title>", 200
 		}
 		delay = 650
 		body = sample("detail.html")
@@ -143,11 +158,11 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 			account = "unrelated"
 		}
 	case "/explore/bbbbbbbbbbbbbbbbbbbbbbbb":
+		if problem := referenceMismatch(u, "clip/token", "fixture_video"); problem != "" {
+			return problem, 0
+		}
 		if scene == "verify" {
 			return "<title>安全验证</title>", 200
-		}
-		if u.Query().Get("xsec_token") != "clip/token" || u.Query().Get("xsec_source") != "fixture_video" {
-			return "<title>安全限制</title>", 200
 		}
 		body = sample("clip.html")
 	default:
@@ -163,6 +178,21 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
    setTimeout(()=>user.userInfo={_value:{guest:false,basic_info:{user_id:%q}}},%d)
  }
  </script>`, account, delay) + body, 200
+}
+
+// A replay mismatch is a test failure, not a simulated site restriction.
+func referenceMismatch(u *url.URL, token, source string) string {
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return "offline replay: malformed reference query"
+	}
+	if q.Get("xsec_token") != token || len(q["xsec_token"]) != 1 {
+		return "offline replay: selected reference lost or changed its token"
+	}
+	if q.Get("xsec_source") != source || len(q["xsec_source"]) != 1 {
+		return "offline replay: selected reference lost or changed xsec_source"
+	}
+	return ""
 }
 
 func TestBrowserSession(t *testing.T) {
