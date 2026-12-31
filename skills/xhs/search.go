@@ -75,7 +75,7 @@ func searchCommand(ctx context.Context, args []string, w io.Writer) error {
 		return noSession
 	}
 	var r results
-	e = withPage(ctx, s.profile(), false, func(b context.Context) error { var err error; r, err = s.collect(b, q); return err })
+	e = withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error { var err error; r, err = s.collect(b, q); return err })
 	if e = s.recordAccess(e); e != nil {
 		return e
 	}

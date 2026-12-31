@@ -20,9 +20,12 @@ import (
 
 // Only used by the test binary. Intercept every page request before navigation.
 // A server-issued persistent test cookie must survive a real browser restart.
-func fixturePage(ctx context.Context, dir string, _ bool, runPage func(context.Context) error) error {
+func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(context.Context) error) error {
 	testBrowser := chrome{chromedp.Flag("use-mock-keychain", true), chromedp.Flag("host-resolver-rules", "MAP * ~NOTFOUND"), chromedp.Flag("no-proxy-server", true)}
-	return testBrowser.open(ctx, dir, false, func(b context.Context) error {
+	if mode == windowLogin {
+		mode = backgroundPage
+	}
+	return testBrowser.open(ctx, dir, mode, func(b context.Context) error {
 		chromedp.ListenTarget(b, func(ev any) {
 			if r, ok := ev.(*interception.EventRequestPaused); ok {
 				go func() {
@@ -58,7 +61,10 @@ func fixturePage(ctx context.Context, dir string, _ bool, runPage func(context.C
 					switch u.Path {
 					case "/login":
 						// The phone confirms and the website fetches the account, but the original page stays a guest.
-						body = `<script>window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};fetch('/api/sns/web/v2/user/me').then(r=>r.json())</script>`
+						body = `<canvas class="qrcode-img" width="128" height="128"></canvas><script>const c=document.querySelector('canvas');c.getContext('2d').fillRect(0,0,128,128);const img=new Image();img.className='qrcode-img';img.src=c.toDataURL();c.replaceWith(img);window.__INITIAL_STATE__={user:{userInfo:{value:{guest:true}}}};if(document.visibilityState==='visible')setTimeout(()=>fetch('/api/sns/web/v2/user/me').then(r=>r.json()),800)</script>`
+						if os.Getenv("XHS_FIXTURE_EXPIRE") == "1" {
+							body += `<script>setTimeout(()=>document.body.innerText='二维码已过期',500)</script>`
+						}
 					case "/api/sns/web/v2/user/me":
 						typ = "application/json"
 						body = `{"success":true,"code":0,"data":{"guest":false,"basic_info":{"user_id":"fixture-user"}}}`

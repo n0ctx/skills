@@ -83,9 +83,9 @@ func accountIdentity(body []byte) string {
 	return fingerprint(id)
 }
 
-func (s *session) account(ctx context.Context, visible bool, path string) (string, error) {
+func (s *session) account(ctx context.Context, mode pageMode, path string) (string, error) {
 	var identity string
-	err := withPage(ctx, s.profile(), visible, func(b context.Context) error {
+	err := withPage(ctx, s.profile(), mode, func(b context.Context) error {
 		w := new(identityWatch)
 		chromedp.ListenTarget(b, w.event)
 		if chromedp.Run(b, network.Enable()) != nil {
@@ -95,8 +95,13 @@ func (s *session) account(ctx context.Context, visible bool, path string) (strin
 			return err
 		}
 		var seen time.Time
+		var qr loginQR
+		if mode == remoteLogin {
+			qr.path = s.home().path("login.png")
+			defer qr.remove()
+		}
 		return waitPage(b, func(p pageInfo) (bool, error) {
-			if visible && p.Origin == site && p.Block == "verify" {
+			if mode == windowLogin && p.Origin == site && p.Block == "verify" {
 				identity = ""
 				return false, nil
 			}
@@ -121,13 +126,18 @@ func (s *session) account(ctx context.Context, visible bool, path string) (strin
 					seen = time.Now()
 				}
 			}
-			if !visible {
+			if mode == backgroundPage {
 				// A stale response cannot override the reopened page. A guest
 				// placeholder alone never proves expiry, even on a slow connection.
 				if p.loginPage() {
 					return false, failure{"login_redirect", "login redirect; session validity unknown, check the official site"}
 				}
 				return identity != "" && p.User != "" && !p.Guest, nil
+			}
+			if mode == remoteLogin && identity == "" && p.loginPage() {
+				if err := qr.update(b); err != nil {
+					return false, err
+				}
 			}
 			if identity != "" {
 				return time.Since(seen) >= time.Second, nil

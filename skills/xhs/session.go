@@ -127,7 +127,7 @@ func (s *session) clean() error {
 	}
 	return nil
 }
-func (s *session) signIn(ctx context.Context) error {
+func (s *session) signIn(ctx context.Context, mode pageMode) error {
 	d, e := os.MkdirTemp(string(s.root), "profile-")
 	if e != nil {
 		return stateFailure
@@ -139,7 +139,7 @@ func (s *session) signIn(ctx context.Context) error {
 		}
 	}()
 	scan, cancel := context.WithTimeout(ctx, 8*time.Minute)
-	id, e := next.account(scan, true, "/login")
+	id, e := next.account(scan, mode, "/login")
 	cancel()
 	if errors.Is(scan.Err(), context.DeadlineExceeded) {
 		return failure{"login_timeout", "no confirmed account was detected before the login window timed out"}
@@ -149,7 +149,7 @@ func (s *session) signIn(ctx context.Context) error {
 	}
 	next.Identity = id
 	// A QR confirmation is not a login. Reopen the exact profile and verify identity.
-	if _, e = next.account(ctx, false, "/explore"); e != nil {
+	if _, e = next.account(ctx, backgroundPage, "/explore"); e != nil {
 		return e
 	}
 	if ctx.Err() != nil {
@@ -192,9 +192,10 @@ func (s *session) observe(e error) error {
 }
 func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	cmd := args[0]
+	headless := cmd == "login" && len(args) == 2 && args[1] == "--headless"
 	verify := cmd == "login" && len(args) == 2 && args[1] == "--verify"
 	check := cmd == "status" && len(args) == 2 && args[1] == "--check"
-	if len(args) != 1 && !verify && !check {
+	if len(args) != 1 && !verify && !check && !headless {
 		if len(args) == 2 && args[1] == "--help" {
 			fmt.Fprintln(w, authHelp)
 			return nil
@@ -219,13 +220,21 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 		if cmd == "login" && !verify {
-			e = s.signIn(ctx)
+			mode := windowLogin
+			if headless {
+				mode = remoteLogin
+			}
+			e = s.signIn(ctx, mode)
 		} else if s.Dir == "" {
 			if verify {
 				return noSession
 			}
 		} else {
-			_, e = s.account(ctx, verify, "/explore")
+			mode := backgroundPage
+			if verify {
+				mode = windowLogin
+			}
+			_, e = s.account(ctx, mode, "/explore")
 			if err := s.observe(e); err != nil {
 				return err
 			}
@@ -241,6 +250,7 @@ func authCommand(ctx context.Context, args []string, w io.Writer) error {
 	return json.NewEncoder(w).Encode(result)
 }
 
-const authHelp = `xhs login [--verify]   scan in a dedicated Chrome window; --verify opens the existing session
+const authHelp = `xhs login [--headless] scan in Chrome or use a temporary private QR image (path on stderr)
+xhs login --verify     open the existing session for manual verification
 xhs status [--check]   last known health; --check verifies online
 xhs logout             clear local login, references and private cache`

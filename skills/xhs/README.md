@@ -18,6 +18,7 @@ For an offline installation, `xhs skill` prints the embedded Markdown. `xhs skil
 
 ```sh
 xhs login                              # scan and confirm in the official window
+xhs login --headless                   # private temporary QR image, no window
 xhs status                             # local, no network
 xhs search '杭州咖啡' --limit 5
 xhs search '杭州咖啡' --sort latest --type image --md
@@ -26,7 +27,7 @@ xhs 'FULL SHARE' --anonymous           # explicitly ignore the session
 xhs logout
 ```
 
-Signed-in web operations require local Chrome or Chromium. Only login opens a visible window. Use the Xiaohongshu app yourself. Never send a QR code or credentials to an agent. After confirmation the CLI reopens the isolated profile and checks that the non-guest account matches before replacing a previous login. Cancel with Ctrl-C. A failed login does not replace your profile. No other browser profile is imported. Use `xhs status --check` for a live check; the ordinary status is only the last recorded assessment. If asked to verify, stop and follow the official flow (`xhs login --verify` opens the saved profile). A restriction or redirect does not prove expiry.
+Signed-in web operations require local Chrome or Chromium. For a locked desktop use `xhs login --headless`. Open the temporary PNG whose path appears on stderr. It is removed when the scan ends. Treat it as sensitive; only scan a login you initiated. Use normal window mode if the site requires manual interaction. Use the Xiaohongshu app yourself. Never send a QR code or credentials to an agent. After confirmation the CLI reopens the isolated profile and checks that the non-guest account matches before replacing a previous login. Cancel with Ctrl-C. A failed login does not replace your profile. No other browser profile is imported. Use `xhs status --check` for a live check; the ordinary status is only the last recorded assessment. If asked to verify, stop and follow the official flow (`xhs login --verify` opens the saved profile). A restriction or redirect does not prove expiry.
 
 Search returns JSON cards and local references, not full notes or media. Sort: `general`, `latest`, `likes`. Type: `all`, `image`, `video`. Limit: 1–50 (default 10). Pages load as needed, at most five. Filters can cause extra page requests. `has_more` indicates more candidates, not a resumable cursor. References are local to one login; if one stops working, search again. Search and signed-in reads depend on website behavior, not an official API contract. Do not retry a challenge or restriction.
 

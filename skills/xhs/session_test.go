@@ -35,7 +35,7 @@ func TestSessionFailure(t *testing.T) {
 	old := withPage
 	defer func() { withPage = old }()
 	for _, failure := range []error{webFailure, challenge, restricted, formatFailure, context.Canceled} {
-		withPage = func(context.Context, string, bool, func(context.Context) error) error { return failure }
+		withPage = func(context.Context, string, pageMode, func(context.Context) error) error { return failure }
 		for _, args := range [][]string{{"login"}, {"status", "--check"}, {"search", "杭州"}, {signed, "--refresh"}} {
 			if e := run(ctx, args, io.Discard); !errors.Is(e, failure) {
 				t.Errorf("%s: %v", args[0], e)
@@ -136,7 +136,7 @@ func TestParseSearch(t *testing.T) {
 func TestBrowserCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if e := withPage(ctx, t.TempDir(), false, nil); !errors.Is(e, context.Canceled) {
+	if e := withPage(ctx, t.TempDir(), backgroundPage, nil); !errors.Is(e, context.Canceled) {
 		t.Fatal(e)
 	}
 }

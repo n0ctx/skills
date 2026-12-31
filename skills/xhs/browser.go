@@ -16,9 +16,17 @@ var withPage = chrome(nil).open
 
 type chrome []chromedp.ExecAllocatorOption
 
-func (extra chrome) open(parent context.Context, profile string, visible bool, f func(context.Context) error) error {
+type pageMode int
+
+const (
+	backgroundPage pageMode = iota
+	windowLogin
+	remoteLogin
+)
+
+func (extra chrome) open(parent context.Context, profile string, mode pageMode, f func(context.Context) error) error {
 	opts := []chromedp.ExecAllocatorOption{chromedp.UserDataDir(profile), chromedp.NoFirstRun, chromedp.NoDefaultBrowserCheck, chromedp.Flag("disable-sync", true), chromedp.Flag("disable-extensions", true), chromedp.Flag("disable-background-networking", true), chromedp.Flag("enable-automation", true)}
-	if !visible {
+	if mode != windowLogin {
 		opts = append(opts, chromedp.Headless)
 	}
 	if err := parent.Err(); err != nil {
@@ -34,7 +42,7 @@ func (extra chrome) open(parent context.Context, profile string, visible bool, f
 	}
 	defer func() { c, cancel := context.WithTimeout(b, 5*time.Second); defer cancel(); _ = chromedp.Cancel(c) }()
 	ctx := b
-	if !visible {
+	if mode == backgroundPage {
 		timed, done := context.WithTimeout(ctx, 55*time.Second)
 		defer done()
 		ctx = timed
@@ -140,7 +148,7 @@ func (s *session) detail(ctx context.Context, u *url.URL) (Note, error) {
 	var n Note
 	var inspectedHTML bool
 	target := url.URL{Scheme: "https", Host: "www.xiaohongshu.com", Path: "/explore/" + id, RawQuery: u.RawQuery}
-	e := withPage(ctx, s.profile(), false, func(b context.Context) error {
+	e := withPage(ctx, s.profile(), backgroundPage, func(b context.Context) error {
 		if err := visit(b, target.String()); err != nil {
 			return err
 		}
