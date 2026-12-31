@@ -158,7 +158,7 @@ func parseSearch(body []byte) (results, error) {
 		}
 	}
 	var out results
-	if json.Unmarshal(body, &v) != nil || v.Code == nil {
+	if decodeCounts(body, &v) != nil || v.Code == nil {
 		return out, formatFailure
 	}
 	switch *v.Code {
@@ -210,8 +210,8 @@ func parseSearch(body []byte) (results, error) {
 		switch n := c.Counts.Likes.(type) {
 		case string:
 			h.Likes = n
-		case float64:
-			h.Likes = fmt.Sprint(n)
+		case json.Number:
+			h.Likes = n.String()
 		}
 		out.Items = append(out.Items, h)
 	}

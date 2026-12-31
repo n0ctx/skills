@@ -95,7 +95,7 @@ func browserReply(scene string, r *interception.EventRequestPaused) (string, int
 		return sample("me.json"), 200
 	case "/api/sns/web/v1/search/notes", "/api/sns/web/v2/search/notes":
 		if scene == "duplicates" {
-			return "{\"code\":0,\"success\":true,\"data\":{\"items\":[" + fixtureCard + "," + fixtureCard + "],\"has_more\":false}}", 200
+			return `{"code":0,"success":true,"data":{"items":[` + fixtureCard + `,` + fixtureCard + `],"has_more":false}}`, 200
 		}
 		if scene == "guest-refusal" {
 			return `{"code":300012,"success":false}`, 200

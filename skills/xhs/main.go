@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -37,10 +38,16 @@ func project(n Note, files []File, urls bool) result {
 		assets = []Asset{n.Video}
 	} else {
 		r.ImageCount = len(assets)
+		savedMotion := map[int]bool{}
+		for _, f := range files {
+			if f.motionIndex > 0 {
+				savedMotion[f.motionIndex] = true
+			}
+		}
 		for i, a := range assets {
-			if len(a.Live) > 0 {
+			if len(a.Live) > 0 || savedMotion[i+1] {
 				r.LiveCount++
-				if urls {
+				if urls && len(a.Live) > 0 {
 					if r.LiveURLs == nil {
 						r.LiveURLs = map[int]string{}
 					}
@@ -67,14 +74,24 @@ func (r result) markdown(w io.Writer) {
 	if r.Preview {
 		fmt.Fprint(w, "> Preview only; text or media may be incomplete.\n\n")
 	}
-	fmt.Fprintf(w, "# %s\n\n%s · [%s](https://www.xiaohongshu.com/explore/%s)", r.Title, r.Author, r.Type, r.ID)
+	if r.Title != "" {
+		fmt.Fprintf(w, "# %s\n\n", r.Title)
+	}
+	if r.Author != "" {
+		fmt.Fprintf(w, "%s · ", r.Author)
+	}
+	fmt.Fprintf(w, "[%s](https://www.xiaohongshu.com/explore/%s)", r.Type, r.ID)
 	if r.Time > 0 {
 		fmt.Fprint(w, " · ", time.UnixMilli(r.Time).UTC().Format("2006-01-02"))
 	}
-	if r.ImageCount > 0 {
+	if r.ImageCount == 1 {
+		fmt.Fprint(w, " · 1 image")
+	} else if r.ImageCount > 0 {
 		fmt.Fprintf(w, " · %d images", r.ImageCount)
 	}
-	if r.LiveCount > 0 {
+	if r.LiveCount == 1 {
+		fmt.Fprint(w, " · 1 Live Photo")
+	} else if r.LiveCount > 0 {
 		fmt.Fprintf(w, " · %d Live Photos", r.LiveCount)
 	}
 	fmt.Fprintf(w, "\n\n%s\n", r.Text)
@@ -90,6 +107,14 @@ func (r result) markdown(w io.Writer) {
 	fmt.Fprintln(w)
 }
 func run(ctx context.Context, args []string, w io.Writer) error {
+	out := bufio.NewWriter(w)
+	if err := dispatch(ctx, args, out); err != nil {
+		return err
+	}
+	return out.Flush()
+}
+
+func dispatch(ctx context.Context, args []string, w io.Writer) error {
 	if len(args) > 0 {
 		switch args[0] {
 		case "skill":
@@ -129,6 +154,9 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 		return fmt.Errorf("%w; see xhs --help", e)
 	}
 	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "frames" && o.frames == 0 {
+			e = errors.New("--frames must be between 1 and 32")
+		}
 		if f.Name == "image" && o.image < 1 {
 			e = errors.New("--image must be at least 1")
 		}
@@ -136,11 +164,14 @@ func run(ctx context.Context, args []string, w io.Writer) error {
 	if e != nil {
 		return e
 	}
+	if (o.image > 0 || o.live) && (o.audio || o.frames > 0) {
+		return errors.New("--image and --live cannot be combined with --audio or --frames")
+	}
 	if o.maxMiB < 1 || o.maxMiB > 1<<30 {
 		return errors.New("--max-mib must be between 1 and 1073741824")
 	}
 	if fs.NArg() != 1 || o.frames < 0 || o.frames > 32 {
-		return errors.New("expected one quoted share and 0–32 frames; see xhs --help")
+		return errors.New("expected one quoted share and 1–32 frames when requested; see xhs --help")
 	}
 	var s *session
 	release := func() {}

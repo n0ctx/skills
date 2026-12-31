@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"html"
 	"net/url"
@@ -163,7 +164,7 @@ func (r rawNote) normalize(id string) Note {
 			n.Tags = append(n.Tags, t.Name)
 		}
 	}
-	// Apply the current spelling last so conflicting aliases are deterministic.
+	// Prefer shareCount when both spellings are present.
 	for _, field := range [][2]string{{"likedCount", "likes"}, {"collectedCount", "saves"}, {"commentCount", "comments"}, {"sharedCount", "shares"}, {"shareCount", "shares"}} {
 		if x := r.InteractInfo[field[0]]; x != nil && x != "" {
 			n.Counts[field[1]] = x
@@ -186,15 +187,28 @@ func (r rawNote) matches(id string) bool {
 	return r.NoteID == id && (r.Title != "" || r.Desc != "" || len(r.ImageList) > 0 || len(movie(r).Sources) > 0)
 }
 
+// Keep numeric display counts exact (including values beyond float64).
+func decodeCounts(data []byte, dst any) error {
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	if err := d.Decode(dst); err != nil {
+		return err
+	}
+	if len(bytes.TrimSpace(data[d.InputOffset():])) != 0 {
+		return formatFailure
+	}
+	return nil
+}
+
 func decodeState(s, id string) (rawNote, bool) {
 	var state struct {
 		NoteData struct {
-			Data struct{ NoteData, Note rawNote }
+			Data struct{ NoteData, Note json.RawMessage }
 		}
 		Note struct {
-			NoteDetailMap map[string]struct{ Note rawNote }
+			NoteDetailMap map[string]json.RawMessage
 		}
-		Setup struct{ NoteData rawNote } `json:"LAUNCHER_SSR_STORE_PAGE_DATA"`
+		Setup struct{ NoteData json.RawMessage } `json:"LAUNCHER_SSR_STORE_PAGE_DATA"`
 	}
 	if !json.Valid([]byte(s)) {
 		s = jsTokens.ReplaceAllStringFunc(s, func(v string) string {
@@ -208,18 +222,32 @@ func decodeState(s, id string) (rawNote, bool) {
 	if json.NewDecoder(strings.NewReader(s)).Decode(&state) != nil {
 		return rawNote{}, false
 	}
-	keyed := state.Note.NoteDetailMap[id].Note
-	if keyed.NoteID == "" {
-		keyed.NoteID = id
-	}
-	for _, r := range []rawNote{state.NoteData.Data.NoteData, state.NoteData.Data.Note, state.Setup.NoteData, keyed} {
-		if r.matches(id) {
+	// A malformed recommendation must not invalidate the requested note.
+	for _, data := range []json.RawMessage{state.NoteData.Data.NoteData, state.NoteData.Data.Note, state.Setup.NoteData} {
+		var r rawNote
+		if len(data) > 0 && decodeCounts(data, &r) == nil && r.matches(id) {
 			return r, true
 		}
 	}
-	for _, v := range state.Note.NoteDetailMap {
-		if v.Note.matches(id) {
-			return v.Note, true
+	cards := state.Note.NoteDetailMap
+	decodeCard := func(key string) (rawNote, bool) {
+		var v struct{ Note rawNote }
+		if decodeCounts(cards[key], &v) != nil {
+			return rawNote{}, false
+		}
+		if v.Note.NoteID == "" && key == id {
+			v.Note.NoteID = id
+		}
+		return v.Note, v.Note.matches(id)
+	}
+	if r, ok := decodeCard(id); ok {
+		return r, true
+	}
+	for key := range cards {
+		if key != id {
+			if r, ok := decodeCard(key); ok {
+				return r, true
+			}
 		}
 	}
 	return rawNote{}, false
@@ -243,10 +271,16 @@ func parsePage(page, id string) Note {
 		var key, value string
 		for _, m := range attr.FindAllStringSubmatch(tag, -1) {
 			if strings.EqualFold(m[1], "content") {
-				value = html.UnescapeString(m[2] + m[3])
+				value = m[2] + m[3]
 			} else {
 				key = m[2] + m[3]
 			}
+		}
+		switch key {
+		case "og:image", "og:video", "og:video:url":
+			value = unescapeURL(value)
+		default:
+			value = html.UnescapeString(value)
 		}
 		switch key {
 		case "og:title":

@@ -53,8 +53,15 @@ func (w *searchWatch) event(event any) {
 			*r = searchReply{id: v.RequestID}
 		}
 	case *network.EventResponseReceived:
-		if r.id == v.RequestID {
+		if r.id == v.RequestID && !r.done {
 			r.status = v.Response.Status
+			r.done = refusal(r.status) != nil
+		}
+	case *network.EventResponseReceivedExtraInfo:
+		// On CORS failures Chrome may deliver only the extra headers.
+		if r.id == v.RequestID && refusal(v.StatusCode) != nil {
+			r.status = v.StatusCode
+			r.done = true
 		}
 	case *network.EventLoadingFinished:
 		if r.id == v.RequestID {

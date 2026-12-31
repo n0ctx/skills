@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -17,8 +18,9 @@ import (
 )
 
 type File struct {
-	Path    string `json:"path"`
-	Quality string `json:"quality,omitempty"`
+	Path        string `json:"path"`
+	Quality     string `json:"quality,omitempty"`
+	motionIndex int    // 1-based source image, including motion found only in the JPEG
 }
 
 func extension(b []byte, video bool) string {
@@ -173,6 +175,9 @@ func transfer(ctx context.Context, raw, path string, video bool, limit int64) (s
 			if e != nil {
 				return "", unavailable
 			}
+			if e = redirectProblem(u); e != nil {
+				return "", e
+			}
 			continue
 		}
 		defer r.Body.Close()
@@ -186,6 +191,13 @@ func transfer(ctx context.Context, raw, path string, video bool, limit int64) (s
 		}
 		ext := extension(head[:size], video)
 		if ext == "" {
+			if bytes.HasPrefix(bytes.TrimSpace(head[:size]), []byte("<")) || strings.HasPrefix(r.Header.Get("Content-Type"), "text/html") {
+				page := io.MultiReader(bytes.NewReader(head[:size]), r.Body)
+				data, _ := io.ReadAll(io.LimitReader(page, min(limit, pageLimit)))
+				if e := titleProblem(data); e != nil {
+					return "", e
+				}
+			}
 			return "", errors.New("unexpected media format")
 		}
 		path += ext
@@ -222,18 +234,22 @@ func transfer(ctx context.Context, raw, path string, video bool, limit int64) (s
 
 var tooLarge = errors.New("media exceeds size limit; raise --max-mib")
 
+func stopDownload(e error) bool {
+	return errors.Is(e, limited) || errors.Is(e, challenge) || errors.Is(e, login) || errors.Is(e, restricted)
+}
+
 func (o options) downloadMedia(ctx context.Context, a Asset, path string, video bool) (File, error) {
 	var last error = errors.New("no public media URL")
 	for _, src := range a.Sources {
 		p, e := transfer(ctx, src.URL, path, video, o.maxMiB<<20)
 		if e == nil {
-			return File{p, src.Quality}, nil
+			return File{Path: p, Quality: src.Quality}, nil
 		}
 		if errors.Is(e, expired) || (!errors.Is(last, expired) && !errors.Is(last, tooLarge)) {
 			last = e
 		}
 		var pe *os.PathError
-		if errors.As(e, &pe) || errors.Is(e, limited) || ctx.Err() != nil {
+		if errors.As(e, &pe) || stopDownload(e) || ctx.Err() != nil {
 			last = e
 			break
 		}
@@ -263,16 +279,23 @@ func derive(ctx context.Context, video, dir string, o options) ([]File, error) {
 		}
 	}
 	if o.frames > 0 {
-		b, e := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-show_entries", "format=duration", "-of", "csv=p=0", video).Output()
-		duration, err := strconv.ParseFloat(strings.TrimSpace(string(b)), 64)
-		if e != nil || err != nil || !(duration > 0) {
+		b, e := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-select_streams", "V:0", "-show_entries", "stream=duration:format=duration", "-of", "csv=p=0", video).Output()
+		// Prefer the selected video track. A longer audio tail has no frames.
+		var duration float64
+		for _, field := range strings.Fields(string(b)) {
+			if d, err := strconv.ParseFloat(field, 64); err == nil && d > 0 {
+				duration = d
+				break
+			}
+		}
+		if e != nil || duration <= 0 {
 			return nil, errors.New("ffprobe: no video duration")
 		}
 		for i := 0; i < o.frames; i++ {
 			pos := duration * (float64(i) + 0.5) / float64(o.frames)
 			// Keep preroll from the seek. Rounding later timestamps up makes
 			// output time zero the frame visible at pos, even inside the last frame.
-			if e := run(fmt.Sprintf("frame-%02d.jpg", i+1), "-ss", fmt.Sprintf("%.6f", pos), "-noaccurate_seek", "-i", video, "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2"); e != nil {
+			if e := run(fmt.Sprintf("frame-%02d.jpg", i+1), "-ss", fmt.Sprintf("%.6f", pos), "-noaccurate_seek", "-i", video, "-map", "0:V:0", "-vf", "fps=1:start_time=0:round=up:eof_action=pass", "-frames:v", "1", "-q:v", "2"); e != nil {
 				return nil, e
 			}
 		}
@@ -317,10 +340,10 @@ func save(ctx context.Context, n Note, o options) (files []File, err error) {
 			}
 			keep := !o.live || o.download
 			var still File
-			embedded := len(a.Live) > 0 && len(a.Sources) > 0 && strings.Contains(a.Sources[0].URL, "/notes_pre_post/")
+			embedded := len(a.Sources) > 0 && strings.Contains(a.Sources[0].URL, "/notes_pre_post/")
 			if keep || embedded {
 				still, e = o.downloadMedia(ctx, a, filepath.Join(dir, fmt.Sprintf("image-%02d", i+1)), false)
-				if e != nil && (keep || errors.Is(e, limited)) {
+				if e != nil && (keep || len(a.Live) == 0 || stopDownload(e)) {
 					return nil, e
 				}
 				if keep {
@@ -329,15 +352,19 @@ func save(ctx context.Context, n Note, o options) (files []File, err error) {
 					defer os.Remove(still.Path)
 				}
 			}
-			if o.live && len(a.Live) > 0 {
+			if o.live && (still.Path != "" || len(a.Live) > 0) {
 				path := filepath.Join(dir, fmt.Sprintf("live-%02d", i+1))
-				clip := File{path + ".mp4", "original"}
+				clip := File{Path: path + ".mp4", Quality: "original"}
 				if !saveMotion(still.Path, clip.Path) {
+					if len(a.Live) == 0 {
+						continue
+					}
 					clip, e = o.downloadMedia(ctx, Asset{Sources: a.Live}, path, true)
 					if e != nil {
 						return nil, e
 					}
 				}
+				clip.motionIndex = i + 1
 				files = append(files, clip)
 				clips++
 			}

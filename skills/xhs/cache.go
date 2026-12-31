@@ -28,7 +28,7 @@ type cache string
 func (c cache) path(name string) string { return filepath.Join(string(c), name) }
 func (c cache) key(u *url.URL) string {
 	key := u.String()
-	if m := notePath.FindStringSubmatch(u.Path); m != nil {
+	if m := notePath.FindStringSubmatch(u.Path); !short(u) && m != nil {
 		// Equivalent signed links share a record; never grant an unsigned lookup a signed result.
 		if token := u.Query().Get("xsec_token"); token != "" {
 			key = m[1] + ":" + token
@@ -51,7 +51,9 @@ func (c cache) lookup(p string, u *url.URL, follow bool) (Note, time.Time) {
 		return Note{}, time.Time{}
 	}
 	var r record
-	if json.NewDecoder(f).Decode(&r) != nil {
+	dec := json.NewDecoder(f)
+	dec.UseNumber()
+	if dec.Decode(&r) != nil {
 		return Note{}, time.Time{}
 	}
 	if follow && len(r.Alias) == 64 {
@@ -62,7 +64,7 @@ func (c cache) lookup(p string, u *url.URL, follow bool) (Note, time.Time) {
 	if r.Note.ID == "" || r.Note.Preview {
 		return Note{}, time.Time{}
 	}
-	if m := notePath.FindStringSubmatch(u.Path); m != nil && m[1] != r.Note.ID {
+	if m := notePath.FindStringSubmatch(u.Path); !short(u) && m != nil && m[1] != r.Note.ID {
 		return Note{}, time.Time{}
 	}
 	r.Note.Images = r.Images

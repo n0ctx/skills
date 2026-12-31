@@ -36,6 +36,8 @@ func TestVerifyGuest(t *testing.T) {
 	c.call("browser:expired", "session_expired", "search", "咖啡 + 茶")
 	c.call("browser:verify-guest", "page_timeout", "login", "--verify")
 	c.call("local", "session_expired", searchURL)
+	c.call("browser:check", "", "login", "--verify")
+	c.call("browser:duplicates", "", "search", "咖啡 + 茶", "--limit", "1")
 }
 
 func TestDuplicateLimit(t *testing.T) {

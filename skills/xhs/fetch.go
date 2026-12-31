@@ -20,7 +20,7 @@ const desktop = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537
 var client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 var notePath = regexp.MustCompile(`^/(?:explore|discovery/item|user/profile/[0-9a-f]{24})/([0-9a-f]{24})/?$`)
 var shortPath = regexp.MustCompile(`^/(?:[A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+/?$`)
-var link = regexp.MustCompile(`(?:https?://)?(?:(?:www\.|m\.)?xiaohongshu\.com|xhslink\.(?:cn|com))/[A-Za-z0-9_./?=%&+~-]+`)
+var link = regexp.MustCompile(`(?:^|[^a-zA-Z0-9_./@-])((?:https?://)?(?:(?:www\.|m\.)?xiaohongshu\.com|xhslink\.(?:cn|com))/[A-Za-z0-9_./%~-]+(?:\?[A-Za-z0-9_./?=%&+~:$!*,;@'()-]*)?)`)
 var pointer = regexp.MustCompile(`(?i)<a\s+[^>]*href=["']([^"']+)["']`)
 var invalid = errors.New("expected a full xhslink.cn/com share or xiaohongshu.com note URL")
 var unavailable = errors.New("note unavailable publicly; try a fresh Copy Link share including xsec_token")
@@ -69,7 +69,20 @@ var entity = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z0-9]+);`)
 func unescapeURL(s string) string { return entity.ReplaceAllStringFunc(s, html.UnescapeString) }
 
 func input(s string) (*url.URL, error) {
-	raw := strings.TrimRight(link.FindString(unescapeURL(s)), ".")
+	s = strings.TrimSpace(unescapeURL(s))
+	match := link.FindStringSubmatch(s)
+	if match == nil {
+		return nil, invalid
+	}
+	raw := match[1]
+	// A standalone URL's query is opaque. Strip prose delimiters only
+	// from embedded links or paths that cannot contain them.
+	if raw != s || !strings.Contains(raw, "?") {
+		raw = strings.TrimRight(raw, ".,;!'")
+		if strings.HasSuffix(raw, ")") && strings.Count(raw, ")") > strings.Count(raw, "(") {
+			raw = strings.TrimSuffix(raw, ")")
+		}
+	}
 	if !strings.HasPrefix(raw, "http") {
 		raw = "https://" + raw
 	}
@@ -108,16 +121,14 @@ func request(ctx context.Context, u *url.URL, ua string, media bool) (*http.Resp
 			if code == 429 || code == 503 && res.Header.Get("Retry-After") != "" {
 				return nil, throttle{retryTime(res.Header.Get("Retry-After"))}
 			}
-			if !media {
-				if code == 401 {
-					return nil, login
-				}
-				if err := refusal(int64(code)); err != nil {
-					return nil, err
-				}
-			}
 			if media && (code == 403 || code == 410) {
 				return nil, fmt.Errorf("%w: HTTP %d", expired, code)
+			}
+			if code == 401 {
+				return nil, login
+			}
+			if err := refusal(int64(code)); err != nil {
+				return nil, err
 			}
 			if code >= 500 && i == 1 {
 				return nil, fmt.Errorf("%w: %s HTTP %d", transient, u.Host, code)
@@ -137,13 +148,42 @@ func request(ctx context.Context, u *url.URL, ua string, media bool) (*http.Resp
 	return nil, unavailable
 }
 
-var blockTitle = regexp.MustCompile(`(?i)<title(?:\s[^>]*)?>\s*(安全限制|安全验证)\s*</title>`)
+// Ignore title examples in scripts and comments. Only the first page title
+// describes the document; a note caption is not a refusal.
+const tagEnd = `(?:[^"'>]|"[^"]*"|'[^']*')*>`
+
+var titleToken = regexp.MustCompile(`(?is)<!--.*?-->|<script\b` + tagEnd + `.*?</script\s*>|<style\b` + tagEnd + `.*?</style\s*>|<title\b` + tagEnd + `(.*?)</title\s*>|(</head\s*>|<body\b)|<[a-z]` + tagEnd)
+
+func titleProblem(b []byte) error {
+	for {
+		loc := titleToken.FindSubmatchIndex(b)
+		if loc == nil {
+			return nil
+		}
+		if loc[2] >= 0 {
+			switch strings.TrimSpace(html.UnescapeString(string(b[loc[2]:loc[3]]))) {
+			case "安全验证":
+				return challenge
+			case "安全限制":
+				return restricted
+			}
+			return nil
+		}
+		if loc[4] >= 0 {
+			return nil
+		}
+		b = b[loc[1]:]
+	}
+}
 
 func redirectProblem(u *url.URL) error {
-	switch u.Host {
-	case "www.xiaohongshu.com", "xiaohongshu.com", "m.xiaohongshu.com", "xhslink.cn", "xhslink.com":
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	switch host {
+	case "www.xiaohongshu.com", "xiaohongshu.com", "m.xiaohongshu.com", "xhslink.cn", "xhslink.com", "ci.xiaohongshu.com":
 	default:
-		return nil
+		if !strings.HasSuffix(host, ".xhscdn.com") {
+			return nil
+		}
 	}
 	if strings.HasPrefix(u.Path, "/website-login/error") {
 		return restricted
@@ -159,6 +199,8 @@ func redirectProblem(u *url.URL) error {
 	return nil
 }
 
+const pageLimit = 8 << 20
+
 func page(ctx context.Context, u *url.URL, ua string) (string, *url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -170,19 +212,15 @@ func page(ctx context.Context, u *url.URL, ua string) (string, *url.URL, error) 
 	if next, e := r.Location(); e == nil && r.StatusCode != 200 {
 		return "", next, redirectProblem(next)
 	}
-	const limit = 8 << 20
-	b, e := io.ReadAll(io.LimitReader(r.Body, limit+1))
+	b, e := io.ReadAll(io.LimitReader(r.Body, pageLimit+1))
 	if e != nil {
 		return "", nil, fmt.Errorf("%w: incomplete page", transient)
 	}
-	if len(b) > limit {
+	if len(b) > pageLimit {
 		return "", nil, errors.New("incomplete or oversized page")
 	}
-	if m := blockTitle.FindSubmatch(b); m != nil {
-		if string(m[1]) == "安全验证" {
-			return "", nil, challenge
-		}
-		return "", nil, restricted
+	if e := titleProblem(b); e != nil {
+		return "", nil, e
 	}
 	if short(u) {
 		if m := pointer.FindSubmatch(b); m != nil {
