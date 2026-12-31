@@ -51,7 +51,7 @@ func TestCollapse(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if e := run(context.Background(), []string{strings.Replace(signed, "/explore/", "/discovery/item/", 1) + "&tracking=1"}, io.Discard); e != nil {
+	if e := run(context.Background(), []string{strings.Replace(signed, "/explore/", "/discovery/item/", 1) + "&xsec_source=app_share"}, io.Discard); e != nil {
 		t.Fatal(e)
 	}
 	if calls.Load() != 2 {
