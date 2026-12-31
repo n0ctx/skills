@@ -12,7 +12,7 @@ import (
 // Check actual call sites rather than enforcing a directory layout.
 func TestPolicyOwners(t *testing.T) {
 	owners := map[string]string{"withPage": "account readPage",
-		"readNote":      "loadNote",
+		"readNote":      "loadNote readBatch",
 		"reference":     "cachedSearch resolveInput",
 		"retryTime":     "responseStop",
 		"publishSearch": "search", "save": "read", "references": "publishSearch reference"}

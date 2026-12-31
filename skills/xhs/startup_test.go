@@ -23,9 +23,9 @@ func TestStuckStartup(t *testing.T) {
 	b := chrome{chromedp.ExecPath(script)}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	started, err := b.launch(ctx, filepath.Join(dir, "browser"), backgroundPage, nil, 150*time.Millisecond)
-	if started || err != startupFailure || ctx.Err() != nil {
-		t.Fatalf("started=%t err=%v parent=%v", started, err, ctx.Err())
+	started, err := b.launch(ctx, filepath.Join(dir, "browser"), backgroundPage, 150*time.Millisecond)
+	if started != nil || err != startupFailure || ctx.Err() != nil {
+		t.Fatalf("started=%t err=%v parent=%v", started != nil, err, ctx.Err())
 	}
 }
 

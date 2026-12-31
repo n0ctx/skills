@@ -122,6 +122,8 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 			return skillCommand(ctx, args[1:], w)
 		case "login", "logout", "status":
 			return authCommand(ctx, args, w)
+		case "batch":
+			return batchCommand(ctx, args[1:], w)
 		case "search":
 			return searchCommand(ctx, args[1:], w)
 		}
@@ -150,7 +152,7 @@ func dispatch(ctx context.Context, args []string, w io.Writer) error {
 		o.after = started
 	}
 	if errors.Is(e, flag.ErrHelp) || len(args) == 0 {
-		fmt.Fprintln(w, "xhs 'SHARE TEXT OR NOTE URL OR REF' [options]\n"+authHelp+"\n"+searchHelp+"\nxhs skill [install [--replace]]    print or install the embedded Agent Skill\nUses a saved session when available; otherwise reads anonymously. Default: JSON. No media saved unless requested.")
+		fmt.Fprintln(w, "xhs 'SHARE TEXT OR NOTE URL OR REF' [options]\n"+authHelp+"\n"+batchHelp+"\n"+searchHelp+"\nxhs skill [install [--replace]]    print or install the embedded Agent Skill\nUses a saved session when available; otherwise reads anonymously. Default: JSON. No media saved unless requested.")
 		fs.SetOutput(w)
 		fs.PrintDefaults()
 		return nil

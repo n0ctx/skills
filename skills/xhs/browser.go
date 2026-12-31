@@ -28,54 +28,75 @@ const (
 var startupFailure = errors.New("cannot start dedicated Chrome or Chromium; install a supported browser or close the xhs window")
 
 func (extra chrome) open(parent context.Context, profile string, mode pageMode, f func(context.Context) error) error {
+	if scope, ok := parent.Value(batchKey{}).(*browserBatch); ok && mode == backgroundPage {
+		return scope.page(parent, extra, profile, f)
+	}
+	proc, err := extra.start(parent, profile, mode)
+	if err != nil {
+		return err
+	}
+	defer proc.close()
+	return runPageAction(proc.ctx, mode, f)
+}
+
+type browserProcess struct {
+	ctx   context.Context
+	close func()
+}
+
+func (extra chrome) start(parent context.Context, profile string, mode pageMode) (*browserProcess, error) {
 	// A local loader crash can kill Chrome before it exposes a debugging port.
 	// Retry the empty browser once, never a page action or a site refusal.
 	const startupLimit = 15 * time.Second
-	started, err := extra.launch(parent, profile, mode, f, startupLimit)
-	if started || err != startupFailure {
-		return err
+	proc, err := extra.launch(parent, profile, mode, startupLimit)
+	if err != startupFailure {
+		return proc, err
 	}
 	select {
 	case <-parent.Done():
-		return parent.Err()
+		return nil, parent.Err()
 	case <-time.After(250 * time.Millisecond):
 	}
-	_, err = extra.launch(parent, profile, mode, f, startupLimit)
-	return err
+	return extra.launch(parent, profile, mode, startupLimit)
 }
 
-func (extra chrome) launch(parent context.Context, profile string, mode pageMode, f func(context.Context) error, limit time.Duration) (bool, error) {
+func (extra chrome) launch(parent context.Context, profile string, mode pageMode, limit time.Duration) (*browserProcess, error) {
 	opts := []chromedp.ExecAllocatorOption{chromedp.UserDataDir(profile), chromedp.NoFirstRun, chromedp.NoDefaultBrowserCheck, chromedp.Flag("disable-sync", true), chromedp.Flag("disable-extensions", true), chromedp.Flag("disable-background-networking", true), chromedp.Flag("enable-automation", true)}
 	if mode != windowLogin {
 		opts = append(opts, chromedp.Headless)
 	}
 	if err := parent.Err(); err != nil {
-		return false, err
+		return nil, err
 	}
 	opts, closeOwner, err := watchOwner(opts, profile)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	defer closeOwner()
 	opts = append(opts, extra...)
 	// The allocator limits port discovery and dialing, but not the first
 	// CDP commands. Stop a wedged launch without timing out the scan itself.
 	lifetime, kill := context.WithCancel(parent)
-	defer kill()
 	alloc, release := chromedp.NewExecAllocator(lifetime, opts...)
-	defer release()
 	b, stop := chromedp.NewContext(alloc, chromedp.WithErrorf(func(string, ...any) {}))
-	defer stop()
+	cleanup := func() { stop(); release(); kill(); closeOwner() }
 	watchdog := time.AfterFunc(limit, kill)
 	err = chromedp.Run(b)
 	if !watchdog.Stop() || err != nil {
+		cleanup()
 		if parent.Err() != nil {
-			return false, parent.Err()
+			return nil, parent.Err()
 		}
-		return false, startupFailure
+		return nil, startupFailure
 	}
-	defer func() { c, cancel := context.WithTimeout(b, 5*time.Second); defer cancel(); _ = chromedp.Cancel(c) }()
-	ctx := b
+	return &browserProcess{ctx: b, close: func() {
+		defer cleanup()
+		c, cancel := context.WithTimeout(b, 5*time.Second)
+		defer cancel()
+		_ = chromedp.Cancel(c)
+	}}, nil
+}
+
+func runPageAction(ctx context.Context, mode pageMode, f func(context.Context) error) error {
 	if mode == backgroundPage {
 		timed, done := context.WithTimeout(ctx, 55*time.Second)
 		defer done()
@@ -91,11 +112,11 @@ func (extra chrome) launch(parent context.Context, profile string, mode pageMode
 			abort(err)
 		}
 	})
-	err = f(action)
+	err := f(action)
 	if cause := context.Cause(action); cause != nil && ctx.Err() == nil {
-		return true, cause
+		return cause
 	}
-	return true, err
+	return err
 }
 
 // CDP can deliver only ExtraInfo for CORS failures. Keep no headers,

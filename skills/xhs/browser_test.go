@@ -31,6 +31,19 @@ func fixturePage(ctx context.Context, dir string, mode pageMode, runPage func(co
 	}
 	scene := os.Getenv("XHS_SCENE")
 	return testBrowser.open(ctx, dir, launchMode, func(b context.Context) error {
+		if strings.HasPrefix(scene, "batch") {
+			info := chromedp.FromContext(b)
+			marker := fmt.Sprintf("%d %s\n", info.Browser.Process().Pid, info.Target.TargetID)
+			file, err := os.OpenFile("batch-pages", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+			if err != nil {
+				return err
+			}
+			_, err = file.WriteString(marker)
+			file.Close()
+			if err != nil {
+				return err
+			}
+		}
 		mismatch := make(chan error, 1)
 		chromedp.ListenTarget(b, func(ev any) {
 			if r, ok := ev.(*interception.EventRequestPaused); ok {
@@ -232,6 +245,9 @@ func browserReply(scene string, mode pageMode, r *interception.EventRequestPause
 			account = "unrelated"
 		}
 	case "/explore/bbbbbbbbbbbbbbbbbbbbbbbb":
+		if scene == "batch-stop" {
+			return "", 403
+		}
 		if problem := referenceMismatch(u, "clip/token", "fixture_video"); problem != "" {
 			return problem, 0
 		}
