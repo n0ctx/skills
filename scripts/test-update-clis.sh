@@ -20,6 +20,7 @@ cat >"$root/tools/go" <<'GO'
 case "$1 $2" in
   "version -m") printf '\tmod\tx\t%s\th1:x\n' "$(sed -n '2s/^# //p' "$3")" ;;
   "mod download")
+    [ -z "${STALL:-}" ] || { trap '' ALRM; exec sleep 20; } # like Go, ignores SIGALRM
     version=${4##*@}
     [ "$version" = latest ] && version=$(cat "$FAKE/latest")
     [ -d "$FAKE/$version" ] || { echo '"Error": "not found"'; exit 1; }
@@ -91,6 +92,14 @@ release $v2 two 0
 begin $v1 $v2
 echo junk >"$bin/xhs"
 expect "repairs a damaged program" 0 "updated from" $v2
+[ ! -e "$state/xhs.previous" ] || { echo "FAIL does not back up a damaged program"; failed=1; }
+
+begin $v1 $v2
+export STALL=1 CHECK_LIMIT=1
+started=$(date +%s)
+expect "gives up on a stalled download" 1 "check failed" $v1
+[ $(($(date +%s) - started)) -lt 10 ] || { echo "FAIL gives up in time"; failed=1; }
+unset STALL CHECK_LIMIT
 
 begin $v1 $v2
 SLOW=2 "$script" run >/dev/null 2>&1 &

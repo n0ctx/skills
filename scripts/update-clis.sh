@@ -34,8 +34,20 @@ field() { sed -n "s/^[[:space:]]*\"$1\": \"\(.*\)\",\{0,1\}\$/\1/p"; }
 # The commit time inside a Go pseudo-version, such as 20270102132657.
 stamp() { printf '%s' "$1" | sed -n 's/.*[.-]\([0-9]\{14\}\)-[0-9a-f]\{12\}.*/\1/p'; }
 
-# A stalled download must not hold the lock forever.
-limited() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
+# limited SECONDS COMMAND...: a stalled download must not hold the lock forever. Go ignores SIGALRM,
+# so the parent has to kill it.
+limited() {
+  perl -e '
+    my $seconds = shift;
+    my $pid = fork;
+    die "fork: $!\n" unless defined $pid;
+    unless ($pid) { exec @ARGV; exit 127 }
+    $SIG{$_} = sub { kill "KILL", $pid } for qw(ALRM INT TERM HUP);
+    alarm $seconds;
+    1 while waitpid($pid, 0) == -1 && $!{EINTR};
+    exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+  ' "$@"
+}
 
 # The body is a subshell, so its trap and temporary folder stay private.
 update() (
@@ -47,7 +59,7 @@ update() (
   staged=
   trap 'rm -rf "$tmp" ${staged:+"$staged"}' EXIT
   cd "$tmp" || exit 1 # away from any go.mod
-  if ! limited 300 go mod download -json "$REPO/$name@latest" >info 2>err; then
+  if ! limited "${CHECK_LIMIT:-300}" go mod download -json "$REPO/$name@latest" >info 2>err; then
     note "$name: check failed: $(cat info err | tr '\n\t' '  ' | tail -c 300)"
     exit 1
   fi
@@ -83,8 +95,9 @@ update() (
   fi
   # Keep one old copy, and rename into place so no caller sees half a program.
   staged=$(mktemp "$BIN/.$name.XXXXXX") || exit 1
-  if cp -p "$current" "$STATE/$name.previous" && cp "$tmp/bin/$name" "$staged" &&
-    chmod 755 "$staged" && mv -f "$staged" "$current"; then
+  # A damaged program must not replace the last good copy.
+  if { ! "$current" --help >/dev/null 2>&1 || cp -p "$current" "$STATE/$name.previous"; } &&
+    cp "$tmp/bin/$name" "$staged" && chmod 755 "$staged" && mv -f "$staged" "$current"; then
     note "$name: updated from ${installed:-an unknown version} to $version"
   else
     note "$name: could not replace $current"
