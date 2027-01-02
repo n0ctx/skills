@@ -8,6 +8,24 @@ permissions:
   contents: read
 
 jobs:
+  programs:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        skill: [bili, xhs]
+    defaults:
+      run:
+        working-directory: skills/${{ matrix.skill }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: skills/${{ matrix.skill }}/go.mod
+          cache-dependency-path: skills/${{ matrix.skill }}/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: go vet ./...
+      - run: go test -count=1 ./...
   check:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +38,8 @@ jobs:
           python-version: "3.12"
       - run: node scripts/validate.mjs
       - run: bash -n scripts/link.sh
+      - run: shellcheck scripts/update-clis.sh scripts/test-update-clis.sh
+      - run: scripts/test-update-clis.sh
       - name: guard-ratchet tools (pinned; integration tests skip any tool that is missing)
         run: python3 -m pip install lizard==1.26.1 ruff==0.17.6 semgrep==1.186.0 zizmor==1.32.0 pytest==9.2.0 pytest-cov==7.1.0
       - name: guard-ratchet JavaScript examples

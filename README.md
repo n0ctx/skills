@@ -85,6 +85,16 @@ With no flags, all skills are symlinked into `~/.agents/skills`. Missing target 
 | skills CLI | `npx skills update` |
 | plugin marketplace | `/plugin marketplace update n0ctx-skills` |
 
+The Skill and its program update separately. On macOS, keep the `bili` and `xhs` programs in `~/.local/bin` current with:
+
+```bash
+scripts/update-clis.sh install   # update now, then every hour and at login
+scripts/update-clis.sh run       # update once, no schedule
+scripts/update-clis.sh status    # versions, schedule and recent results
+```
+
+It needs Go. It rebuilds a program only when its files changed, tries the new one before replacing the old one, and keeps the previous copy. Local builds in `~/.local/bin` are replaced too. Programs that are not there are skipped; if you used `go install`, first run `GOBIN=~/.local/bin go install …`. The schedule runs a copy of the script, so after the script itself changes, run `install` again.
+
 ## Uninstall
 
 - CLI: `npx skills remove guard-ratchet -g`
@@ -102,6 +112,8 @@ skills/
     └── scripts/                    # Optional; executable scripts
 .claude-plugin/marketplace.json     # Marketplace catalog, one plugin per skill
 scripts/link.sh                     # Local installer
+scripts/update-clis.sh              # Keeps the bili and xhs programs current on macOS
+scripts/test-update-clis.sh         # Offline test of the updater, run by CI
 scripts/validate.mjs                # Consistency check, run by CI
 ```
 
