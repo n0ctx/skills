@@ -180,7 +180,7 @@ func (t *loginTrace) valid() bool {
 		return false
 	}
 	switch t.Result {
-	case "pending", "saved", "failed", "canceled", "timeout", "rate_limited", "browser_start_failed",
+	case "pending", "saved", "failed", "canceled", "timeout", "rate_limited", "browser_start_failed", "keychain_locked",
 		"login_timeout", "login_redirect", "page_timeout", "qr_expired", "qr_unavailable", "session_expired", "session_storage",
 		"account_changed", "restricted", "verification_required", "network_error", "upstream_changed":
 	default:

@@ -253,6 +253,12 @@ func (s *session) login(ctx context.Context, mode pageMode, verify bool) (err er
 	if verify && s.Dir == "" {
 		return noSession
 	}
+	if !keychainOpen(ctx) { // before replacing the last login's trace
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return keychainLocked
+	}
 	trace := newLoginTrace(s.root, mode, verify)
 	defer func() {
 		if err != nil && ctx.Err() != nil {
@@ -345,6 +351,9 @@ func accessHealth(e error) string {
 }
 
 func (s *session) observe(e error) error {
+	if errors.Is(e, keychainLocked) {
+		return nil // nothing was checked
+	}
 	health := accessHealth(e)
 	if health == "" {
 		health = "unknown"

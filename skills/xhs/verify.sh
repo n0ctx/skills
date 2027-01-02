@@ -13,7 +13,7 @@ go test -mod=readonly -count=1 -v ./... >"$log" 2>&1 || result=$?
 # Hide the simulated QR prompt. Preserve Go's exit status even without pipefail.
 awk '!/^Scan the temporary login QR /' "$log"
 [ "$result" -eq 0 ] || exit "$result"
-for test in TestBrowserSession TestReplayAnonymous TestRemoteLogin TestExpiredRemoteLogin TestReopenedGuest \
+for test in TestBrowserSession TestLockedKeychain TestReplayAnonymous TestRemoteLogin TestExpiredRemoteLogin TestReopenedGuest \
     TestSearchReuseProcess TestBrowserServerDelay TestProcessRefresh TestRetryAcrossProcesses TestKilledOperation \
     TestBatchReuse TestBatchStop TestDocumentRefusal TestRestrictionReason TestVerifyGuest TestDuplicateLimit TestDoubleLoginDiagnostics TestDeviceLoginDiagnostics TestShortVideo TestLongerAudio; do
     grep -q "^--- PASS: $test " "$log" || { echo "Missing replay: $test" >&2; exit 1; }

@@ -68,6 +68,12 @@ func (extra chrome) launch(parent context.Context, profile string, mode pageMode
 	if err := parent.Err(); err != nil {
 		return nil, err
 	}
+	if !keychainOpen(parent) {
+		if err := parent.Err(); err != nil {
+			return nil, err
+		}
+		return nil, keychainLocked
+	}
 	opts, closeOwner, err := watchOwner(opts, profile)
 	if err != nil {
 		return nil, err

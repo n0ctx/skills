@@ -35,6 +35,7 @@ var httpBlock = transport(func(*http.Request) (*http.Response, error) {
 func TestMain(m *testing.M) {
 	http.DefaultTransport = httpBlock
 	client.Transport = httpBlock
+	keychainOpen = func(context.Context) bool { return true } // tests use a mock keychain
 	withPage = func(context.Context, string, pageMode, func(context.Context) error) error {
 		panic("offline test attempted unrecorded browser access")
 	}
