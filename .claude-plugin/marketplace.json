@@ -7,6 +7,11 @@
   "description": "Personal agent skills: planning, research, design, writing, and source guards",
   "plugins": [
     {
+      "name": "bili",
+      "source": "./skills/bili",
+      "description": "Search Bilibili videos and read subtitles, chapters, frames and audio"
+    },
+    {
       "name": "character-creator",
       "source": "./skills/character-creator",
       "description": "Complete, playable AI roleplay characters: character bible, Character Card V2 with lorebook, opening messages, dialogue examples, probe testing"

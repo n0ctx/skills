@@ -1,0 +1,10 @@
+{
+  "name": "bili",
+  "description": "Search Bilibili videos and read subtitles, chapters, frames and audio",
+  "version": "1.0.0",
+  "author": {
+    "name": "n0ctx"
+  },
+  "repository": "https://github.com/n0ctx/skills",
+  "skills": "./"
+}

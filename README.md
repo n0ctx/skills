@@ -6,6 +6,7 @@ Personal collection of agent skills. Each skill is a self-contained directory, w
 
 | Skill | Purpose |
 |---|---|
+| [bili](skills/bili) | Search Bilibili videos and read subtitles, chapters, frames and audio |
 | character-creator | Complete, playable AI roleplay characters: character bible, Character Card V2 with lorebook, openings, example dialogue, probe testing; original, canon and real-person routes |
 | dag-engineering | Planning and control for large multi-session engineering work |
 | equity-research | Independent equity research and investment decisions: research playbook by route, checkable dossier with acceptance criteria, resumable research home (CLI) with tamper-checked forecasts, scorecard and cross-company lessons, offline interactive HTML reports |
